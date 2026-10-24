@@ -2,6 +2,7 @@ import frappe
 from frappe.permissions import SYSTEM_USER_ROLE, get_doctypes_with_read
 
 from suite.drive.utils import get_principals, principal_list
+from frappe.database.query import RawCriterion
 
 
 def file_permission_criterion(user=None, table=None):
@@ -23,7 +24,7 @@ def file_permission_criterion(user=None, table=None):
         criteria.append(
             f"`{file_sql}`.`attached_to_doctype` IN ({', '.join(frappe.db.escape(dt) for dt in read_doctypes)})"
         )
-    return " or ".join(criteria)
+    return RawCriterion(" or ".join(criteria))
 
 
 def filter_file(user=None):
