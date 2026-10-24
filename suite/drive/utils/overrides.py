@@ -11,27 +11,19 @@ def file_permission_criterion(user=None, table=None):
         return None
 
     file = table or frappe.qb.DocType("File")
-    permission = frappe.qb.DocType("Drive Permission")
-    share = frappe.qb.DocType("DocShare")
-    criterion = (
-        (file.is_private == 0)
-        | (file.owner == user)
-        | file.name.isin(
-            frappe.qb.from_(permission)
-            .select(permission.entity)
-            .where(
-                permission.user.isin(get_principals(user)) & (permission.read == 1) & (permission.deny == 0)
-            )
-        )
-        | file.name.isin(
-            frappe.qb.from_(share)
-            .select(share.share_name)
-            .where((share.share_doctype == "File") & (share.user == user) & (share.read == 1))
-        )
-    )
+    file_sql = file.get_sql() if hasattr(file, "get_sql") else str(file)
+    criteria = [
+        f"`{file_sql}`.`is_private` = 0",
+        f"`{file_sql}`.`owner` = {frappe.db.escape(user)}",
+        f"`{file_sql}`.`name` IN (SELECT `entity` FROM `tabDrive Permission` WHERE `user` IN ({principal_list(user)}) AND `read` = 1 AND `deny` = 0)",
+        f"`{file_sql}`.`name` IN (SELECT `share_name` FROM `tabDocShare` WHERE `share_doctype` = 'File' AND `user` = {frappe.db.escape(user)} AND `read` = 1)",
+    ]
     if SYSTEM_USER_ROLE in roles:
-        criterion |= file.attached_to_doctype.isin(get_doctypes_with_read(user) or [""])
-    return criterion
+        read_doctypes = get_doctypes_with_read(user) or [""]
+        criteria.append(
+            f"`{file_sql}`.`attached_to_doctype` IN ({', '.join(frappe.db.escape(dt) for dt in read_doctypes)})"
+        )
+    return " or ".join(criteria)
 
 
 def filter_file(user=None):
