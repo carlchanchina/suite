@@ -24,7 +24,7 @@ def file_permission_criterion(user=None, table=None):
         criteria.append(
             f"`{file_sql}`.`attached_to_doctype` IN ({', '.join(frappe.db.escape(dt) for dt in read_doctypes)})"
         )
-    return RawCriterion(" or ".join(criteria))
+    return RawCriterion("(" + " or ".join(criteria) + ")")
 
 
 def filter_file(user=None):
