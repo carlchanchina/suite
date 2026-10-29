@@ -8,11 +8,12 @@
       :update-options="UPDATE_OPTS"
       autoresize
     />
-    <div v-else class="cv-empty">No data</div>
+    <div v-else class="cv-empty">{{ __("No data") }}</div>
   </div>
 </template>
 
 <script setup>
+import { translate as __ } from '@/boot/translation'
 // Thin presentational wrapper around `vue-echarts`. Receives a ChartConfig
 // and a matrix of source values; converts them to an ECharts option via
 // `engine/chart-data.js`. Everything reactive — when the matrix or config

@@ -34,6 +34,7 @@
     :entities="activeEntity ? [activeEntity] : selectedEntitities" />
 </template>
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import ListView from '@/apps/drive/components/ListView.vue'
 import GridView from '@/apps/drive/components/GridView.vue'
 import DriveToolBar from '@/apps/drive/components/DriveToolBar.vue'
@@ -119,12 +120,12 @@ const sortId = computed(() => route.params.entityName || route.name)
 const inIframe = inject('inIframe', false)
 const DEFAULT_SORT = inIframe
   ? {
-    label: 'Name',
+    label: __('Name'),
     field: 'name',
     ascending: true,
   }
   : {
-    label: 'Modified',
+    label: __('Modified'),
     field: 'modified',
     ascending: false,
   }
@@ -516,14 +517,14 @@ const actionItems = computed(() => {
   if (route.name === 'drive-Trash') {
     return [
       {
-        label: 'Restore',
+        label: __('Restore'),
         icon: LucideRotateCcw,
         action: (entities) => confirmRestore(entities, { onSuccess: () => removeFromList(entities) }),
         multi: true,
         important: true,
       },
       {
-        label: 'Delete forever',
+        label: __('Delete forever'),
         icon: LucideTrash,
         action: (entities) => confirmDeleteForever(entities, { onSuccess: () => removeFromList(entities) }),
         isEnabled: () => route.name === 'drive-Trash',

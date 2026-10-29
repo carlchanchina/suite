@@ -12,6 +12,7 @@ export default defineConfig({
 			"frappe-ui/experimental": path.resolve(__dirname, "src/test/frappe-ui-experimental-stub.ts"),
 			"frappe-ui": path.resolve(__dirname, "recorder/frappeUi.ts"),
 			"~icons/lucide/scan": path.resolve(__dirname, "src/test/icon-stub.ts"),
+			"~icons/lucide/alert-circle": path.resolve(__dirname, "src/test/icon-stub.ts"),
 			"~icons/lucide/chevron-down": path.resolve(__dirname, "src/test/icon-stub.ts"),
 			"~icons/lucide/clock": path.resolve(__dirname, "src/test/icon-stub.ts"),
 			"~icons/lucide/download": path.resolve(__dirname, "src/test/icon-stub.ts"),

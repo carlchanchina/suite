@@ -306,10 +306,14 @@ def disk_settings(**kwargs):
         "bucket": None,
         "endpoint_url": None,
         "signature_version": "s3v4",
+        "onlyoffice_server_url": None,
+        "onlyoffice_jwt_secret": None,
     }
     settings.enabled = 1
     for field, value in kwargs.items():
-        if field in field_map and value:
+        if field == "onlyoffice_server_url":
+            settings.onlyoffice_server_url = (value or "").strip().rstrip("/")
+        elif field in field_map and value:
             setattr(settings, field, value)
         elif field == "backend_type":
             # If backend is s3, enable it. Otherwise, disable.

@@ -300,14 +300,20 @@ def get_file_content(entity_name: str, trigger_download: bool = False, token: st
             "file_url",
             "is_private",
             "mime_type",
+            "content_doctype",
         ],
         as_dict=1,
     )
 
-    if not file or file.file_type in FORBIDDEN_DOWNLOAD_TYPES or file.status != STATUS_ACTIVE:
+    uploaded_office = bool(
+        file and file.file_url and not file.content_doctype
+        and file.file_type in ("Document", "Presentation")
+        and Path(file.file_name).suffix.lower() in {".docx", ".doc", ".odt", ".rtf", ".pptx", ".ppt", ".odp"}
+    )
+    if not file or (file.file_type in FORBIDDEN_DOWNLOAD_TYPES and not uploaded_office) or file.status != STATUS_ACTIVE:
         frappe.throw("Not found", frappe.DoesNotExistError)
 
-    if file.file_type == "Document":
+    if file.file_type == "Document" and not uploaded_office:
         frappe.local.response["type"] = "redirect"
         frappe.local.response["location"] = "/drive/w/" + file.name
         return

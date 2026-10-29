@@ -70,12 +70,12 @@
     <Dialog
       v-if="showErrorDialog"
       v-model:open="showErrorDialog"
-      title="Upload failed"
+      :title="__('Upload failed')"
       :message="selectedUpload.error"
       size="sm"
       :actions="[
         {
-          label: 'OK',
+          label: __('OK'),
           variant: 'solid',
           onClick: () => {
             showErrorDialog = false
@@ -86,6 +86,7 @@
   </div>
 </template>
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import { Dialog, Button} from 'frappe-ui'
 import ProgressRing from '@/apps/drive/components/ProgressRing.vue'
 import LucideInfo from '~icons/lucide/info'

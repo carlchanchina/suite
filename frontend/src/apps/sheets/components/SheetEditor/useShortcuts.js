@@ -1,3 +1,4 @@
+import { translate as __ } from '@/boot/translation'
 import { useKeyboardShortcut } from 'frappe-ui'
 
 /**
@@ -78,11 +79,11 @@ export function useShortcuts(actions) {
   // Shortcuts frappe-ui can match on `e.key`, registered with handler + label.
   useKeyboardShortcut([
     // View / tools — available even in read-only.
-    { combo: 'Mod+S',  description: 'Save',            group: 'View', handler: onSave },
+    { combo: 'Mod+S',  description: __('Save'),            group: __('View'), handler: onSave },
     {
       combo: 'Mod+F',
-      description: 'Find & replace',
-      group: 'View',
+      description: __('Find & replace'),
+      group: __('View'),
       allowInInput: true,
       handler: () => {
         document.activeElement?.blur?.()
@@ -90,31 +91,31 @@ export function useShortcuts(actions) {
         else if (showFindReplace) showFindReplace.value = true
       },
     },
-    { combo: 'Mod+Backtick', description: 'Show formulas', group: 'View', handler: toggleShowFormulas },
-    { combo: 'Mod+Equal', description: 'Zoom in', group: 'View', handler: () => zoomBy(+0.1) },
-    { combo: 'Mod+Shift+Equal', description: 'Zoom in', group: 'View', handler: () => zoomBy(+0.1) },
-    { combo: 'Mod+Minus', description: 'Zoom out', group: 'View', handler: () => zoomBy(-0.1) },
-    { combo: 'Mod+Digit0',  description: 'Reset zoom',      group: 'View', handler: resetZoom },
+    { combo: 'Mod+Backtick', description: __('Show formulas'), group: __('View'), handler: toggleShowFormulas },
+    { combo: 'Mod+Equal', description: __('Zoom in'), group: __('View'), handler: () => zoomBy(+0.1) },
+    { combo: 'Mod+Shift+Equal', description: __('Zoom in'), group: __('View'), handler: () => zoomBy(+0.1) },
+    { combo: 'Mod+Minus', description: __('Zoom out'), group: __('View'), handler: () => zoomBy(-0.1) },
+    { combo: 'Mod+Digit0',  description: __('Reset zoom'),      group: __('View'), handler: resetZoom },
 
     // Editing — mutating, so hidden + inert while read-only.
-    { combo: 'Mod+Z', description: 'Undo',                    group: 'Editing', enabled: notReadOnly, handler: undo },
-    { combo: 'Mod+Shift+Z', description: 'Redo',                    group: 'Editing', enabled: notReadOnly, handler: redo },
-    { combo: 'Mod+Y', description: 'Redo',                    group: 'Editing', enabled: notReadOnly, handler: redo },
-    { combo: 'F4',                         description: 'Repeat last action',      group: 'Editing', enabled: notReadOnly, handler: repeatLast },
-    { combo: 'Mod+D', description: 'Fill down',               group: 'Editing', enabled: notReadOnly, handler: fillDown },
-    { combo: 'Mod+R', description: 'Fill right',              group: 'Editing', enabled: notReadOnly, handler: fillRight },
-    { combo: 'Mod+E', description: 'Smart Fill from examples', group: 'Editing', enabled: notReadOnly, handler: () => runSmartFill?.() },
-    { combo: 'Mod+Shift+V', description: 'Paste values only',       group: 'Editing', enabled: notReadOnly, handler: () => pasteValues?.() },
-    { combo: 'Mod+L', description: 'Insert hyperlink',        group: 'Editing', enabled: notReadOnly, handler: openHyperlinkDialog },
-    { combo: 'Shift+F2', description: 'Add / edit comment',      group: 'Editing', enabled: notReadOnly, handler: openCommentPanel },
-    { combo: 'Alt+ArrowDown', description: 'Quick filter on column',  group: 'Editing', enabled: notReadOnly, handler: openQuickFilterForActive },
-    { combo: 'Mod+Alt+Shift+H', description: 'Version history', group: 'Editing', enabled: notReadOnly, handler: openVersionHistory },
+    { combo: 'Mod+Z', description: __('Undo'),                    group: 'Editing', enabled: notReadOnly, handler: undo },
+    { combo: 'Mod+Shift+Z', description: __('Redo'),                    group: 'Editing', enabled: notReadOnly, handler: redo },
+    { combo: 'Mod+Y', description: __('Redo'),                    group: 'Editing', enabled: notReadOnly, handler: redo },
+    { combo: 'F4',                         description: __('Repeat last action'),      group: 'Editing', enabled: notReadOnly, handler: repeatLast },
+    { combo: 'Mod+D', description: __('Fill down'),               group: 'Editing', enabled: notReadOnly, handler: fillDown },
+    { combo: 'Mod+R', description: __('Fill right'),              group: 'Editing', enabled: notReadOnly, handler: fillRight },
+    { combo: 'Mod+E', description: __('Smart Fill from examples'), group: 'Editing', enabled: notReadOnly, handler: () => runSmartFill?.() },
+    { combo: 'Mod+Shift+V', description: __('Paste values only'),       group: 'Editing', enabled: notReadOnly, handler: () => pasteValues?.() },
+    { combo: 'Mod+L', description: __('Insert hyperlink'),        group: 'Editing', enabled: notReadOnly, handler: openHyperlinkDialog },
+    { combo: 'Shift+F2', description: __('Add / edit comment'),      group: 'Editing', enabled: notReadOnly, handler: openCommentPanel },
+    { combo: 'Alt+ArrowDown', description: __('Quick filter on column'),  group: 'Editing', enabled: notReadOnly, handler: openQuickFilterForActive },
+    { combo: 'Mod+Alt+Shift+H', description: __('Version history'), group: 'Editing', enabled: notReadOnly, handler: openVersionHistory },
 
     // Formatting — mutating.
-    { combo: 'Mod+B', description: 'Bold',          group: 'Formatting', enabled: notReadOnly, handler: () => toggleFmt('bold') },
-    { combo: 'Mod+I', description: 'Italic',        group: 'Formatting', enabled: notReadOnly, handler: () => toggleFmt('italic') },
-    { combo: 'Mod+U', description: 'Underline',     group: 'Formatting', enabled: notReadOnly, handler: () => toggleFmt('underline') },
-    { combo: 'Mod+Shift+X', description: 'Strikethrough', group: 'Formatting', enabled: notReadOnly, handler: () => toggleFmt('strikethrough') },
+    { combo: 'Mod+B', description: __('Bold'),          group: 'Formatting', enabled: notReadOnly, handler: () => toggleFmt('bold') },
+    { combo: 'Mod+I', description: __('Italic'),        group: 'Formatting', enabled: notReadOnly, handler: () => toggleFmt('italic') },
+    { combo: 'Mod+U', description: __('Underline'),     group: 'Formatting', enabled: notReadOnly, handler: () => toggleFmt('underline') },
+    { combo: 'Mod+Shift+X', description: __('Strikethrough'), group: 'Formatting', enabled: notReadOnly, handler: () => toggleFmt('strikethrough') },
   ])
 
   // ── Display-only entries ─────────────────────────────────────────────────────
@@ -123,42 +124,42 @@ export function useShortcuts(actions) {
   // passive — they never intercept a keystroke, they just populate the modal.
   useKeyboardShortcut([
     // Navigation (grid canvas)
-    { combo: 'ArrowUp',    description: 'Move selection', group: 'Navigation', preventDefault: false },
-    { combo: 'ArrowDown',  description: 'Move selection', group: 'Navigation', preventDefault: false },
-    { combo: 'ArrowLeft',  description: 'Move selection', group: 'Navigation', preventDefault: false },
-    { combo: 'ArrowRight', description: 'Move selection', group: 'Navigation', preventDefault: false },
-    { combo: 'Shift+ArrowRight', description: 'Extend selection',       group: 'Navigation', preventDefault: false },
-    { combo: 'Mod+ArrowLeft',  description: 'Jump to data-region edge', group: 'Navigation', preventDefault: false },
-    { combo: 'Mod+Home',       description: 'Jump to start / end',    group: 'Navigation', preventDefault: false },
-    { combo: 'Mod+End',        description: 'Jump to start / end',    group: 'Navigation', preventDefault: false },
-    { combo: 'PageDown',   description: 'Scroll one screen', group: 'Navigation', preventDefault: false },
-    { combo: 'PageUp',     description: 'Scroll one screen', group: 'Navigation', preventDefault: false },
+    { combo: 'ArrowUp',    description: __('Move selection'), group: 'Navigation', preventDefault: false },
+    { combo: 'ArrowDown',  description: __('Move selection'), group: 'Navigation', preventDefault: false },
+    { combo: 'ArrowLeft',  description: __('Move selection'), group: 'Navigation', preventDefault: false },
+    { combo: 'ArrowRight', description: __('Move selection'), group: 'Navigation', preventDefault: false },
+    { combo: 'Shift+ArrowRight', description: __('Extend selection'),       group: 'Navigation', preventDefault: false },
+    { combo: 'Mod+ArrowLeft',  description: __('Jump to data-region edge'), group: 'Navigation', preventDefault: false },
+    { combo: 'Mod+Home',       description: __('Jump to start / end'),    group: 'Navigation', preventDefault: false },
+    { combo: 'Mod+End',        description: __('Jump to start / end'),    group: 'Navigation', preventDefault: false },
+    { combo: 'PageDown',   description: __('Scroll one screen'), group: 'Navigation', preventDefault: false },
+    { combo: 'PageUp',     description: __('Scroll one screen'), group: 'Navigation', preventDefault: false },
 
     // Selection (grid canvas)
-    { combo: 'Shift+Space', description: 'Select row',          group: 'Selection', preventDefault: false },
-    { combo: 'Mod+Space', description: 'Select column',       group: 'Selection', preventDefault: false },
-    { combo: 'Mod+A', description: 'Select data / all',   group: 'Selection', preventDefault: false },
-    { combo: 'Mod+Shift+Space', description: 'Select entire sheet', group: 'Selection', preventDefault: false },
+    { combo: 'Shift+Space', description: __('Select row'),          group: 'Selection', preventDefault: false },
+    { combo: 'Mod+Space', description: __('Select column'),       group: 'Selection', preventDefault: false },
+    { combo: 'Mod+A', description: __('Select data / all'),   group: 'Selection', preventDefault: false },
+    { combo: 'Mod+Shift+Space', description: __('Select entire sheet'), group: 'Selection', preventDefault: false },
 
     // Editing (grid canvas / native clipboard / residual handler)
-    { combo: 'F2',                         description: 'Edit cell',            group: 'Editing', preventDefault: false },
-    { combo: 'Delete',                     description: 'Clear cell',           group: 'Editing', preventDefault: false },
-    { combo: 'Backspace',                  description: 'Clear cell',           group: 'Editing', preventDefault: false },
-    { combo: 'Enter',                      description: 'Edit cell / commit + move down', group: 'Editing', preventDefault: false },
-    { combo: 'Tab',                        description: 'Commit + move right',  group: 'Editing', preventDefault: false },
-    { combo: 'Alt+Enter', description: 'New line in cell',     group: 'Editing', enabled: notReadOnly, preventDefault: false },
-    { combo: 'Mod+C', description: 'Copy',                 group: 'Editing', preventDefault: false },
-    { combo: 'Mod+X', description: 'Cut',                  group: 'Editing', enabled: notReadOnly, preventDefault: false },
-    { combo: 'Mod+V', description: 'Paste',                group: 'Editing', enabled: notReadOnly, preventDefault: false },
-    { combo: 'Mod+Alt+Equal', description: 'Insert rows / columns', group: 'Editing', enabled: notReadOnly, preventDefault: false },
-    { combo: 'Mod+Alt+Minus', description: 'Delete rows / columns', group: 'Editing', enabled: notReadOnly, preventDefault: false },
+    { combo: 'F2',                         description: __('Edit cell'),            group: 'Editing', preventDefault: false },
+    { combo: 'Delete',                     description: __('Clear cell'),           group: 'Editing', preventDefault: false },
+    { combo: 'Backspace',                  description: __('Clear cell'),           group: 'Editing', preventDefault: false },
+    { combo: 'Enter',                      description: __('Edit cell / commit + move down'), group: 'Editing', preventDefault: false },
+    { combo: 'Tab',                        description: __('Commit + move right'),  group: 'Editing', preventDefault: false },
+    { combo: 'Alt+Enter', description: __('New line in cell'),     group: 'Editing', enabled: notReadOnly, preventDefault: false },
+    { combo: 'Mod+C', description: __('Copy'),                 group: 'Editing', preventDefault: false },
+    { combo: 'Mod+X', description: __('Cut'),                  group: 'Editing', enabled: notReadOnly, preventDefault: false },
+    { combo: 'Mod+V', description: __('Paste'),                group: 'Editing', enabled: notReadOnly, preventDefault: false },
+    { combo: 'Mod+Alt+Equal', description: __('Insert rows / columns'), group: 'Editing', enabled: notReadOnly, preventDefault: false },
+    { combo: 'Mod+Alt+Minus', description: __('Delete rows / columns'), group: 'Editing', enabled: notReadOnly, preventDefault: false },
 
     // Number formats (Ctrl+Shift+1..5) — handled via e.code below; here for display.
-    { combo: 'Mod+Shift+Digit1', description: 'Format as number',   group: 'Formatting', enabled: notReadOnly, preventDefault: false },
-    { combo: 'Mod+Shift+Digit2', description: 'Format as time',     group: 'Formatting', enabled: notReadOnly, preventDefault: false },
-    { combo: 'Mod+Shift+Digit3', description: 'Format as date',     group: 'Formatting', enabled: notReadOnly, preventDefault: false },
-    { combo: 'Mod+Shift+Digit4', description: 'Format as currency', group: 'Formatting', enabled: notReadOnly, preventDefault: false },
-    { combo: 'Mod+Shift+Digit5', description: 'Format as percent',  group: 'Formatting', enabled: notReadOnly, preventDefault: false },
+    { combo: 'Mod+Shift+Digit1', description: __('Format as number'),   group: 'Formatting', enabled: notReadOnly, preventDefault: false },
+    { combo: 'Mod+Shift+Digit2', description: __('Format as time'),     group: 'Formatting', enabled: notReadOnly, preventDefault: false },
+    { combo: 'Mod+Shift+Digit3', description: __('Format as date'),     group: 'Formatting', enabled: notReadOnly, preventDefault: false },
+    { combo: 'Mod+Shift+Digit4', description: __('Format as currency'), group: 'Formatting', enabled: notReadOnly, preventDefault: false },
+    { combo: 'Mod+Shift+Digit5', description: __('Format as percent'),  group: 'Formatting', enabled: notReadOnly, preventDefault: false },
   ])
 
   // ── Residual handler (window keydown) ────────────────────────────────────────

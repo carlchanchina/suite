@@ -22,6 +22,8 @@ class DriveDiskSettings(Document):
         enabled: DF.Check
         endpoint_url: DF.Data | None
         flat: DF.Check
+        onlyoffice_jwt_secret: DF.Password | None
+        onlyoffice_server_url: DF.Data | None
         preview_size: DF.Int
         quota: DF.Int
         root_folder: DF.Data | None

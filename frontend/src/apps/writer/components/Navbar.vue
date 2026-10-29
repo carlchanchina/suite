@@ -33,7 +33,7 @@
       <slot name="content" />
       <Button
         v-if="isOffline"
-        label="You're offline"
+        :label="__('You\'re offline')"
         variant="solid"
         size="sm"
         class="pointer-events-none"
@@ -59,7 +59,7 @@
           v-if="!isLoggedIn"
           class="hidden md:block"
           variant="solid"
-          label="Try out Drive"
+          :label="__('Try out Drive')"
           @click="
             open('https://frappecloud.com/dashboard/signup?product=drive')
           "
@@ -67,7 +67,7 @@
       </template>
       <Button
         v-else-if="$route.name === 'writer-home'"
-        label="New"
+        :label="__('New')"
         variant="solid"
         :icon-left="h(LucidePlus, { class: 'size-4' })"
         @click="
@@ -87,7 +87,7 @@
         :button="{
           variant: 'ghost',
           icon: LucideMoreHorizontal,
-          label: 'Document actions',
+          label: __('Document actions'),
         }"
       />
     </div>
@@ -106,6 +106,7 @@
   </nav>
 </template>
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import { Button, Dropdown } from 'frappe-ui'
 import EditableBreadcrumbs from '@/apps/drive/components/EditableBreadcrumbs.vue'
 import { getFileLink } from '@/apps/drive/sdk'
@@ -197,11 +198,11 @@ const exportDocx = () => {
   }
 
   createDialog({
-    title: 'Export DOCX',
-    message: 'This document has multiple tabs. Export just the current tab, or all of them?',
+    title: __('Export DOCX'),
+    message: __('This document has multiple tabs. Export just the current tab, or all of them?'),
     actions: [
       {
-        label: 'All Tabs',
+        label: __('All Tabs'),
         variant: 'outline',
         onClick: ({ close }) => {
           downloadDocxFromHtml(editor.value.getHTML(), filename, settings)
@@ -209,7 +210,7 @@ const exportDocx = () => {
         },
       },
       {
-        label: 'Current Tab',
+        label: __('Current Tab'),
         variant: 'solid',
         onClick: ({ close }) => {
           downloadDocxFromHtml(editor.value.commands.getCurrentTabHTML(), filename, settings)
@@ -238,7 +239,7 @@ const navbarMenuOptions = computed(() => [
       ...(sessionStore.isLoggedIn
         ? [
             {
-              label: 'Log out',
+              label: __('Log out'),
               icon: 'lucide-log-out',
               onClick: () => sessionStore.logout.submit(),
             },
@@ -248,7 +249,7 @@ const navbarMenuOptions = computed(() => [
   },
 ])
 const formattedCrumbs = computed(() => {
-  const ORIG = { label: 'Writer', href: '/writer' }
+  const ORIG = { label: __('Writer'), href: '/writer' }
   if (!props.breadcrumbs.length) return [ORIG]
   return [
     ORIG,
@@ -356,12 +357,12 @@ const fileActions = computed(() =>
           hideLabel: true,
           options: dynamicList([
             {
-              label: 'View',
+              label: __('View'),
               icon: LucideView,
               cond: props.file.doc.write,
               submenu: [
                 {
-                  label: 'Lock',
+                  label: __('Lock'),
                   switch: true,
                   switchValue: props.document.doc.settings.lock,
                   icon: LucideLock,
@@ -373,7 +374,7 @@ const fileActions = computed(() =>
                   },
                 },
                 {
-                  label: 'Wide',
+                  label: __('Wide'),
                   icon: LucideRulerDimensionLine,
                   switch: true,
                   switchValue: props.document.doc.settings.wide,
@@ -387,7 +388,7 @@ const fileActions = computed(() =>
               ],
             },
             {
-              label: 'Export',
+              label: __('Export'),
               icon: LucideDownload,
               submenu: [
                 {
@@ -403,7 +404,7 @@ const fileActions = computed(() =>
                   onClick: () => exportDocx(),
                 },
                 {
-                  label: 'Folder',
+                  label: __('Folder'),
                   icon: LucideFolderArchive,
                   onClick: () => {
                     downloadZippedHTML(
@@ -414,20 +415,20 @@ const fileActions = computed(() =>
                   },
                 },
                 {
-                  label: 'Markdown',
+                  label: __('Markdown'),
                   icon: LucideMarkdown,
                   onClick: () => downloadMD(editor, props.file.doc.file_name),
                 },
                 {
                   onClick: exportBlog,
-                  label: 'Blog',
+                  label: __('Blog'),
                   icon: LucideFileUser,
                   cond: apps.data && apps.data.find((k) => k.name === 'blog'),
                 },
               ],
             },
             {
-              label: 'Import',
+              label: __('Import'),
               icon: LucideUpload,
               cond: props.file.doc.write,
               submenu: [
@@ -440,13 +441,13 @@ const fileActions = computed(() =>
             },
             {
               icon: LucideHistory,
-              label: 'Versions',
+              label: __('Versions'),
               cond: props.file.doc.write,
               onClick: () => (showVersions.value = true),
             },
             {
               icon: LucideLayoutTemplate,
-              label: 'Templates',
+              label: __('Templates'),
               cond: props.file.doc.write,
               onClick: () => (showTemplates.value = true),
             },
@@ -458,7 +459,7 @@ const fileActions = computed(() =>
           options: [
             {
               onClick: () => clearCache(),
-              label: 'Clear Cache',
+              label: __('Clear Cache'),
               icon: LucideListRestart,
             },
             {

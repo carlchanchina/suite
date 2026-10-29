@@ -1,10 +1,10 @@
 <template>
-  <FormControl v-model="versionName" autofocus label="Name:" autocomplete="off">
+  <FormControl v-model="versionName" autofocus :label="__('Name:')" autocomplete="off">
     <template #prefix>
       <LucideVersion class="size-4" />
     </template>
   </FormControl>
-  <Button type="submit" label="Create" variant="solid" class="w-full mt-5" :loading="document.newVersion.loading"
+  <Button type="submit" :label="__('Create')" variant="solid" class="w-full mt-5" :loading="document.newVersion.loading"
     :disabled="!versionName" @click="
       async () => {
         const version = await document.newVersion.submit({
@@ -17,6 +17,7 @@
     " />
 </template>
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import { ref } from 'vue'
 import { Button, FormControl } from 'frappe-ui'
 import { clearDialogs } from '@/apps/writer/utils/dialogs'

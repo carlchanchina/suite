@@ -43,7 +43,7 @@
           <input class="sn-cp-hex" :value="hexBody" maxlength="6" placeholder="rrggbb" spellcheck="false"
                  @input="hexBody = norm($event.target.value)"
                  @keydown.enter.prevent="commitHex(close)" @blur="commitHex(null)" />
-          <Tooltip text="Custom colour">
+          <Tooltip :text="__('Custom colour')">
             <label class="sn-cp-iconbtn">
               <FeatherIcon name="plus" class="sn-cp-icon" />
               <input type="color" :value="nativeValue()" @input="choose($event.target.value, null)" />
@@ -56,6 +56,7 @@
 </template>
 
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import { ref, watch } from 'vue'
 import { Popover, Tooltip } from 'frappe-ui'
 import { Icon as FeatherIcon } from 'frappe-ui/experimental'

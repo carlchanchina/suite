@@ -10,7 +10,7 @@
               v-model="query"
               @update:model-value="activeIndex = 0"
               type="text"
-              placeholder="Search templates..."
+              :placeholder="__('Search templates...')"
               @keydown="onKeyDown"
               autocomplete="off"
             >
@@ -71,17 +71,17 @@
               <KeyboardShortcut bg>
                 <LucideArrowUp class="size-4" />
               </KeyboardShortcut>
-              <span class="ml-1">to navigate</span>
+              <span class="ml-1">{{ __("to navigate") }}</span>
             </div>
             <div class="flex items-center gap-1">
               <KeyboardShortcut bg>
                 <LucideCornerDownLeft class="size-4" />
               </KeyboardShortcut>
-              <span class="ml-1">to insert</span>
+              <span class="ml-1">{{ __("to insert") }}</span>
             </div>
             <div class="flex items-center gap-1">
               <KeyboardShortcut bg>esc</KeyboardShortcut>
-              <span class="ml-1">to close</span>
+              <span class="ml-1">{{ __("to close") }}</span>
             </div>
           </div>
         </div>
@@ -91,6 +91,7 @@
 </template>
 
 <script setup lang="ts">
+import { translate as __ } from '@/boot/translation'
 import { ref, computed, watch, nextTick, useTemplateRef } from 'vue'
 import fuzzysort from 'fuzzysort'
 import { Dialog, TextInput } from 'frappe-ui'

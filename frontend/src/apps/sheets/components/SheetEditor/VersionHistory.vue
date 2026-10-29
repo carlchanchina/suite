@@ -1,7 +1,7 @@
 <template>
 	<aside v-if="open" class="sn-vh-panel" @click.stop>
 		<header class="sn-vh-header">
-			<div class="sn-vh-title">Version history</div>
+			<div class="sn-vh-title">{{ __("Version history") }}</div>
 			<Button variant="ghost" size="sm" icon="lucide-x" @click="$emit('close')" />
 		</header>
 
@@ -9,11 +9,11 @@
 			<Select v-model="filter" :options="FILTER_OPTIONS" size="sm" />
 		</div>
 
-		<div v-if="loading" class="sn-vh-empty">Loading…</div>
+		<div v-if="loading" class="sn-vh-empty">{{ __("Loading…") }}</div>
 		<div v-else-if="error" class="sn-vh-empty sn-vh-error">{{ error }}</div>
 		<div v-else-if="!visibleGroups.length" class="sn-vh-empty">
 			<div class="sn-vh-empty-title">
-				{{ filter === 'named' ? 'No named versions yet.' : 'No saved versions yet.' }}
+				{{ filter === 'named' ? __('No named versions yet.') : __('No saved versions yet.') }}
 			</div>
 			<div class="sn-vh-empty-hint">
 				Edits are autosaved continuously — your data is safe.
@@ -69,7 +69,7 @@
 			@click.stop
 		>
 			<button class="sn-vh-menu-item" @click="actionFromMenu('name')">
-				{{ menuRow?.version_name ? 'Rename this version' : 'Name this version' }}
+				{{ menuRow?.version_name ? __('Rename this version') : __('Name this version') }}
 			</button>
 			<button class="sn-vh-menu-item" @click="actionFromMenu('copy')">
 				Make a copy
@@ -82,12 +82,13 @@
 </template>
 
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import { computed, ref, watch } from 'vue'
 import { Avatar, Button, Select } from 'frappe-ui'
 
 const FILTER_OPTIONS = [
-	{ label: 'All versions',          value: 'all' },
-	{ label: 'Named versions only',   value: 'named' },
+	{ label: __('All versions'),          value: 'all' },
+	{ label: __('Named versions only'),   value: 'named' },
 ]
 
 const props = defineProps({

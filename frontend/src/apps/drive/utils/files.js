@@ -158,7 +158,7 @@ export const openEntity = (entity, new_tab = false) => {
       params: { presentationId: entity.content_docname },
     })
   } else if (
-    entity.file_type === 'Document' ||
+    isWriterDocument(entity) ||
     entity.file_type === 'Markdown'
   ) {
     router.push({ name: 'writer-document', params: { id: entity.name } })

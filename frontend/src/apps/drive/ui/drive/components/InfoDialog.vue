@@ -6,7 +6,7 @@
       </h3>
     </template>
     <ul class="space-y-3 text-sm mb-4 text-ink-gray-8">
-        <span class="text-base-semibold">Information</span>
+        <span class="text-base-semibold">{{ __("Information") }}</span>
         <li>
           <span class="inline-block w-24 text-ink-gray-5">{{ __('Owner') }}:</span>
           <span class="col-span-1">
@@ -60,7 +60,7 @@
         </li>
       </ul>
       <div class="flex justify-between items-center">
-        <span class="text-base-semibold text-ink-gray-8">Access</span>
+        <span class="text-base-semibold text-ink-gray-8">{{ __("Access") }}</span>
         <Button v-if="entity.share" :variant="'subtle'" size="sm"
           class="rounded-4 flex justify-center items-center scale-[90%]" @click="emitter.emit('share')">
           {{ __('Manage') }}
@@ -100,15 +100,15 @@
         <div>
           <span class="text-base-semibold">{{ __('Developer') }}</span>
           <Button variant="subtle" size="sm" class="scale-[90%] float-right">
-            <a :href="'/app/file/' + entity.name" target="_blank">Open in Desk</a>
+            <a :href="'/app/file/' + entity.name" target="_blank">{{ __("Open in Desk") }}</a>
           </Button>
         </div>
         <li>
-          <span class="inline-block w-24">ID:</span>
+          <span class="inline-block w-24">{{ __("ID:") }}</span>
           <span class="col-span-1">{{ entity.name }}</span>
         </li>
         <li>
-          <span class="inline-block w-24">Disk path:</span>
+          <span class="inline-block w-24">{{ __("Disk path:") }}</span>
           <span class="col-span-1">{{ entity.storage_path }}</span>
         </li>
       </ul>
@@ -116,6 +116,7 @@
 </template>
 
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import {
   Dialog,
   Button,
@@ -162,17 +163,17 @@ const accessConfig = {
   site: {
     icon: LucideBuilding2,
     color: 'bg-surface-blue-2 text-ink-blue-5',
-    label: 'Site',
+    label: __('Site'),
   },
   public: {
     icon: LucideGlobe2,
     color: 'bg-surface-red-2 text-ink-red-6',
-    label: 'Public',
+    label: __('Public'),
   },
   restricted: {
     icon: LucideLock,
     color: 'text-ink-gray-7 bg-surface-gray-4',
-    label: 'Restricted',
+    label: __('Restricted'),
   },
 }
 </script>

@@ -23,7 +23,7 @@ from pathlib import Path
 import frappe
 import mimemapper
 from werkzeug.datastructures import FileStorage
-from werkzeug.wrappers import Response
+from werkzeug.wrappers import Request, Response
 
 from suite.drive.api.activity import create_new_activity_log
 from suite.drive.api.files import get_upload_path
@@ -39,7 +39,7 @@ from suite.drive.utils import (
 from suite.drive.utils.files import FileManager, get_s3_key, get_s3_url, storage_key, stored_on_disk
 from suite.drive.webdav import pathmap, perms
 from suite.drive.webdav.conditional import evaluate_preconditions
-from suite.drive.webdav.context import DavContext
+from suite.drive.webdav.context import BufferedBody, DavContext
 from suite.drive.webdav.errors import (
     BadRequest,
     Conflict,
@@ -220,7 +220,65 @@ def _create(ctx: DavContext, resolved, scratch: Path, size: int, sha256: str) ->
     return _response(ctx, 201, drive_file.name, sha256)
 
 
-def _overwrite(ctx: DavContext, row: frappe._dict, scratch: Path, size: int, sha256: str) -> Response:
+def overwrite_file(
+    entity_name: str, scratch: Path, *, actor: str, expected_modified: str, source: str
+) -> str:
+    """Replace uploaded content through the same transactional path as PUT."""
+    previous_user = frappe.session.user
+    arguments = frappe.local.form_dict
+    try:
+        if actor != previous_user:
+            frappe.set_user(actor)
+        row = frappe.get_doc("File", entity_name)
+        if row.is_folder or row.content_doctype or row.status != STATUS_ACTIVE:
+            raise frappe.PermissionError("This file cannot be overwritten")
+        if not user_has_permission(entity_name, "write", user=actor):
+            raise frappe.PermissionError("You cannot overwrite this file")
+        if not row.file_url or row.file_url.startswith(("http:", "https:")):
+            frappe.throw("External file references cannot be overwritten")
+        if not row.is_private or row.attached_to_field:
+            raise frappe.PermissionError("Field-bound or public attachments cannot be overwritten")
+        ctx = DavContext(
+            request=Request.from_values(
+                headers={"Content-Type": row.mime_type or "application/octet-stream"}
+            ),
+            user=actor,
+            segments=[],
+            had_trailing_slash=False,
+            depth=None,
+            overwrite=True,
+            body=BufferedBody(b""),
+        )
+        with scratch.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        _overwrite(
+            ctx,
+            row,
+            scratch,
+            scratch.stat().st_size,
+            digest,
+            expected_modified=expected_modified,
+            source=source,
+            keep_original=True,
+        )
+        return str(frappe.db.get_value("File", entity_name, "modified"))
+    finally:
+        if actor != previous_user:
+            frappe.set_user(previous_user)
+        frappe.local.form_dict = arguments
+
+
+def _overwrite(
+    ctx: DavContext,
+    row: frappe._dict,
+    scratch: Path,
+    size: int,
+    sha256: str,
+    *,
+    expected_modified: str | None = None,
+    source: str = "WebDAV",
+    keep_original: bool = False,
+) -> Response:
     # write permission was already verified in handle(), before the body spool
     _run_upload_validators(scratch, row.file_name, row.folder)
 
@@ -232,6 +290,17 @@ def _overwrite(ctx: DavContext, row: frappe._dict, scratch: Path, size: int, sha
     # later reaps — the key the row actually points at, not a resolve-time
     # snapshot of it
     doc = frappe.get_doc("File", row.name, for_update=True)
+    if expected_modified is not None:
+        if str(doc.modified) != expected_modified:
+            frappe.throw("This file changed during editing. Reopen it before saving.")
+        if (
+            doc.status != STATUS_ACTIVE
+            or doc.is_folder
+            or doc.content_doctype
+            or (keep_original and (not doc.is_private or doc.attached_to_field))
+            or not user_has_permission(doc.name, "write", user=ctx.user)
+        ):
+            raise frappe.PermissionError("File write access changed")
     delta = size - (doc.file_size or 0)
     with quota_guard():
         validate_quota(row.owner, max(0, delta))
@@ -243,7 +312,7 @@ def _overwrite(ctx: DavContext, row: frappe._dict, scratch: Path, size: int, sha
     activity = create_new_activity_log(
         entity=row.name,
         activity_type="edit",
-        activity_message=f"{full_name} updated {row.file_name} via WebDAV",
+        activity_message=f"{full_name} updated {row.file_name} via {source}",
     )
 
     fields = ("file_size", "mime_type", "file_type", "file_modified", "content_hash", "modified")
@@ -288,7 +357,9 @@ def _overwrite(ctx: DavContext, row: frappe._dict, scratch: Path, size: int, sha
     # bytes without touching the target. Staging before the row writes also
     # keeps their row locks out of the transfer window, so an S3-sized upload
     # never stalls a concurrent PUT's rollup.
-    new_file_url = _stage_blob_swap(manager, doc, scratch, _Compensation(doc, undo, repair, revoke))
+    new_file_url = _stage_blob_swap(
+        manager, doc, scratch, _Compensation(doc, undo, repair, revoke), keep_original=keep_original
+    )
 
     stamped = {
         "file_size": size,
@@ -308,7 +379,9 @@ def _overwrite(ctx: DavContext, row: frappe._dict, scratch: Path, size: int, sha
     return _response(ctx, 204, row.name, sha256)
 
 
-def _stage_blob_swap(manager, doc, scratch: Path, compensation: _Compensation) -> str | None:
+def _stage_blob_swap(
+    manager, doc, scratch: Path, compensation: _Compensation, *, keep_original: bool = False
+) -> str | None:
     """Stage the new bytes for the commit-time swap. Returns the new file_url
     when they land under a new storage key (an S3 generation), or None when
     the target path itself is swapped in place at commit (disk). The
@@ -318,7 +391,17 @@ def _stage_blob_swap(manager, doc, scratch: Path, compensation: _Compensation) -
         # storage_key, not get_s3_key: an existing row's file_url is the
         # rewritten fetch url, which only storage_key resolves to the object key
         key = storage_key(doc.file_url)
-        return get_s3_url(_stage_s3_generation(manager, doc, scratch, key, replaces=key))
+        return get_s3_url(
+            _stage_s3_generation(manager, doc, scratch, key, replaces=None if keep_original else key)
+        )
+    if keep_original:
+        # Frappe may create a shared reference while this request is saving.
+        # Publish an independent blob; never mutate or reap those old bytes.
+        url = f"/private/files/office-{frappe.generate_hash(length=20)}{Path(doc.file_name).suffix.lower()}"
+        destination = manager.get_local_path(url)
+        os.replace(scratch, destination)
+        frappe.db.after_rollback.add(lambda: destination.unlink(missing_ok=True))
+        return url
     if manager.s3_enabled:
         # a framework-adopted blob lives on the site disk even under S3; swap
         # it in place — upload_file would write the new body to a stray S3 key

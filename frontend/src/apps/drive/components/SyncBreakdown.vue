@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!preview.data" class="text-sm text-center py-5">Loading...</div>
+  <div v-if="!preview.data" class="text-sm text-center py-5">{{ __("Loading...") }}</div>
   <div v-else class="text-base text-ink-gray-8">
     <template v-if="preview.data.length">
       <div class="pb-2">
@@ -27,7 +27,7 @@
           If you already have files, make sure you have a backup.
         </Alert>
         <Button
-          label="Confirm"
+          :label="__('Confirm')"
           class="w-full mt-8"
           variant="solid"
           :disabled="!preview.data?.length"
@@ -39,10 +39,11 @@
         />
       </div>
     </template>
-    <div v-else class="text-center">No new files are available.</div>
+    <div v-else class="text-center">{{ __("No new files are available.") }}</div>
   </div>
 </template>
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import { Button, Tree, createResource } from 'frappe-ui'
 import Alert from '@/apps/drive/components/Alert.vue'
 import { computed } from 'vue'
@@ -104,13 +105,13 @@ preview.submit()
 const syncFromDisk = createResource({
   url: 'suite.drive.api.scripts.sync_from_disk',
   beforeSubmit: () => {
-    toast('Starting syncing.', {
+    toast(__('Starting syncing.'), {
       icon: LucideFolderSync,
-      description: "We'll give you an update when it's done.",
+      description: __("We'll give you an update when it's done."),
     })
   },
   onSuccess: (d) => {
-    toast.success('Successfully synced', {
+    toast.success(__('Successfully synced'), {
       icon: LucideCloudCheck,
       description: d.length
         ? `Added ${d.length} item${d.length > 1 ? 's' : ''}`
@@ -119,9 +120,9 @@ const syncFromDisk = createResource({
     emitter.emit('refresh')
   },
   onError: () => {
-    toast.error('There was an error.', {
+    toast.error(__('There was an error.'), {
       icon: LucideCloudAlert,
-      description: 'Is there an issue with your configuration?',
+      description: __('Is there an issue with your configuration?'),
     })
   },
 })

@@ -474,3 +474,6 @@ DENIED_PATHS = []
 DENIED_WILDCARD_PATHS = [
     "/api/",
 ]
+
+# Authenticate ONLYOFFICE server callbacks without treating their JWT as an OAuth token.
+auth_hooks = ["suite.drive.api.onlyoffice.authenticate_callback"]

@@ -3,8 +3,8 @@
     <!-- Top bar — mirrors Home's chrome, minus search/view-toggle/New. -->
     <div class="home-topbar">
       <div class="home-brand">
-        <Button variant="ghost" size="sm" icon="lucide-arrow-left" tooltip="Back to sheets" @click="goHome()" />
-        <span class="home-brand-name">Trash</span>
+        <Button variant="ghost" size="sm" icon="lucide-arrow-left" :tooltip="__('Back to sheets')" @click="goHome()" />
+        <span class="home-brand-name">{{ __("Trash") }}</span>
       </div>
       <div class="home-topbar-right">
         <Badge v-if="errorMessage" theme="red" variant="subtle" size="sm" :label="errorMessage" />
@@ -21,8 +21,8 @@
         <div class="home-empty-icon">
           <FeatherIcon name="trash-2" class="home-trash-empty-icon" />
         </div>
-        <p class="home-empty-title">Trash is empty</p>
-        <p class="home-empty-sub">Deleted sheets show up here.</p>
+        <p class="home-empty-title">{{ __("Trash is empty") }}</p>
+        <p class="home-empty-sub">{{ __("Deleted sheets show up here.") }}</p>
       </div>
 
       <ListView
@@ -38,8 +38,8 @@
             class="flex w-full justify-end gap-1"
             @click.stop
           >
-            <Button variant="ghost" size="sm" :loading="busy === row.name" @click="restore(row)">Restore</Button>
-            <Button variant="ghost" theme="red" size="sm" :loading="busy === row.name" @click="confirmPurge(row)">Delete forever</Button>
+            <Button variant="ghost" size="sm" :loading="busy === row.name" @click="restore(row)">{{ __("Restore") }}</Button>
+            <Button variant="ghost" theme="red" size="sm" :loading="busy === row.name" @click="confirmPurge(row)">{{ __("Delete forever") }}</Button>
           </div>
           <ListRowItem v-else :column="column" :row="row" :item="item" :align="column.align" />
         </template>
@@ -47,17 +47,17 @@
     </div>
 
     <!-- Permanent delete confirm -->
-    <Dialog v-model:open="showPurgeDialog" title="Delete forever?" size="sm">
+    <Dialog v-model:open="showPurgeDialog" :title="__('Delete forever?')" size="sm">
       <template #default>
         <p class="home-confirm-text">
           "<strong>{{ purgeTarget?.title }}</strong>" and its full history will be
-          <strong>permanently deleted</strong>. This can't be undone.
+          <strong>{{ __("permanently deleted") }}</strong>. This can't be undone.
         </p>
       </template>
       <template #actions>
         <div class="flex flex-row-reverse gap-2">
-          <Button variant="solid" theme="red" :loading="purging" @click="doPurge">Delete forever</Button>
-          <Button @click="showPurgeDialog = false">Cancel</Button>
+          <Button variant="solid" theme="red" :loading="purging" @click="doPurge">{{ __("Delete forever") }}</Button>
+          <Button @click="showPurgeDialog = false">{{ __("Cancel") }}</Button>
         </div>
       </template>
     </Dialog>
@@ -65,6 +65,7 @@
 </template>
 
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import { ref, onMounted } from 'vue'
 import { Badge, Button, Dialog, Spinner } from 'frappe-ui'
 import { Icon as FeatherIcon, ListView, ListRowItem } from 'frappe-ui/experimental'
@@ -93,8 +94,8 @@ function goHome() {
 }
 
 const listColumns = [
-  { label: 'Name', key: 'title', width: 3 },
-  { label: 'Trashed', key: 'trashed_on', width: 1, getLabel: ({ row }) => formatDate(row.trashed_on) },
+  { label: __('Name'), key: 'title', width: 3 },
+  { label: __('Trashed'), key: 'trashed_on', width: 1, getLabel: ({ row }) => formatDate(row.trashed_on) },
   { label: '', key: '_actions', width: '220px', align: 'right' },
 ]
 
@@ -125,7 +126,7 @@ async function restore(sheet) {
     await call('suite.sheets.api.restore_sheet', { name: sheet.name })
     sheets.value = sheets.value.filter(s => s.name !== sheet.name)
   } catch (err) {
-    _flashError(err?.message || 'Restore failed')
+    _flashError(err?.message || __('Restore failed'))
   } finally {
     busy.value = ''
   }
@@ -148,7 +149,7 @@ async function doPurge() {
     sheets.value = sheets.value.filter(s => s.name !== purgeTarget.value.name)
     showPurgeDialog.value = false
   } catch (err) {
-    _flashError(err?.message || 'Delete failed')
+    _flashError(err?.message || __('Delete failed'))
   } finally {
     purging.value = false
   }

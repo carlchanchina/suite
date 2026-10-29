@@ -25,7 +25,11 @@
   "webdav_section",
   "webdav_enabled",
   "webdav_column_break",
-  "webdav_allowed_methods"
+  "webdav_allowed_methods",
+  "onlyoffice_section",
+  "onlyoffice_server_url",
+  "onlyoffice_column_break",
+  "onlyoffice_jwt_secret"
  ],
  "fields": [
   {
@@ -159,6 +163,28 @@
    "fieldname": "webdav_allowed_methods",
    "fieldtype": "Small Text",
    "label": "Allowed WebDAV Methods"
+  },
+  {
+   "description": "Open and edit Office documents (docx/xlsx/pptx) in the ONLYOFFICE Document Server. Leave empty to keep the default Microsoft preview.",
+   "fieldname": "onlyoffice_section",
+   "fieldtype": "Section Break",
+   "label": "ONLYOFFICE"
+  },
+  {
+   "description": "Document Server base URL, e.g. http://192.168.10.120:8084",
+   "fieldname": "onlyoffice_server_url",
+   "fieldtype": "Data",
+   "label": "Document Server URL"
+  },
+  {
+   "fieldname": "onlyoffice_column_break",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "JWT secret shared with the Document Server (the JWT_SECRET in your compose file). Used to sign editor config and callbacks.",
+   "fieldname": "onlyoffice_jwt_secret",
+   "fieldtype": "Password",
+   "label": "JWT Secret"
   }
  ],
  "grid_page_length": 50,

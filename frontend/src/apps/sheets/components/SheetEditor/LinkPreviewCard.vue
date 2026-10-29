@@ -48,7 +48,7 @@
 					variant="ghost"
 					size="sm"
 					icon="lucide-pencil"
-					tooltip="Edit link"
+					:tooltip="__('Edit link')"
 					@click="$emit('edit')"
 				/>
 				<Button
@@ -56,7 +56,7 @@
 					variant="ghost"
 					size="sm"
 					icon="lucide-unlink"
-					tooltip="Remove link"
+					:tooltip="__('Remove link')"
 					@click="$emit('unlink')"
 				/>
 			</div>
@@ -73,13 +73,14 @@
 			v-if="showReplaceOffer"
 			class="flex items-center justify-between gap-2 border-t border-outline-gray-2 bg-surface-gray-1 px-3 py-2"
 		>
-			<span class="text-xs text-ink-gray-6">Replace URL with its title?</span>
-			<Button variant="subtle" size="sm" label="Replace" @click="$emit('replace')" />
+			<span class="text-xs text-ink-gray-6">{{ __("Replace URL with its title?") }}</span>
+			<Button variant="subtle" size="sm" :label="__('Replace')" @click="$emit('replace')" />
 		</div>
 	</div>
 </template>
 
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import { computed, ref, watch } from 'vue'
 import { Button, Spinner } from 'frappe-ui'
 import LucideGlobe from '~icons/lucide/globe'

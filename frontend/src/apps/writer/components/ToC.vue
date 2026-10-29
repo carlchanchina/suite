@@ -3,12 +3,12 @@
     class="gap-2 hidden md:block overflow-y-auto overflow-x-hidden flex-shrink-0 h-full transition-[width] duration-300 ease-in-out"
     :class="[show ? 'w-56 p-2' : 'w-12 p-2.5']">
     <div v-if="!show" class="flex justify-center">
-      <Button variant="ghost" :icon="LucideTableOfContents" tooltip="Table of Contents" @click="show = !show" />
+      <Button variant="ghost" :icon="LucideTableOfContents" :tooltip="__('Table of Contents')" @click="show = !show" />
     </div>
     <div v-if="show" class="grow flex flex-col gap-0.5 w-52">
       <div v-if="hasContent" class="flex justify-between items-center ps-2 pr-1 pb-1">
-        <span class="text-base-medium text-ink-gray-8 select-none whitespace-nowrap">Table of Contents</span>
-        <Button :icon="LucideLeftClose" variant="ghost" @click="show = !show" tooltip="Hide" />
+        <span class="text-base-medium text-ink-gray-8 select-none whitespace-nowrap">{{ __("Table of Contents") }}</span>
+        <Button :icon="LucideLeftClose" variant="ghost" @click="show = !show" :tooltip="__('Hide')" />
       </div>
       <div v-if="tabs.length > 0" class="flex flex-col gap-0.5 mb-2" @drop.prevent="onDrop">
         <div v-for="(tab, index) in tabs" :key="tab.id" :class="[
@@ -25,7 +25,7 @@
           " class="h-8 my-0.5 border border-dashed rounded-1 mx-2" />
           <div v-if="editingTabId === tab.id && delayedEdit" class="flex items-center">
             <TextInput v-model="editingTabLabel" v-on-outside-click="() => finishRenaming(false)" autofocus
-              aria-label="Tab name" @keydown.enter="finishRenaming(false)" @keydown.esc="finishRenaming(true)"
+              :aria-label="__('Tab name')" @keydown.enter="finishRenaming(false)" @keydown.esc="finishRenaming(true)"
               class="w-full">
               <template #prefix>
                 <LucideFileText class="size-4" />
@@ -38,7 +38,7 @@
                 :class="[
                   tab.id === activeTabId && 'font-medium !text-ink-gray-8',
                   tab.id === activeTabId && editor.isEditable && 'pr-7',
-                ]" :label="tab.label" @click="
+                ]" :label="tab.label === 'Untitled' ? __('Untitled') : tab.label" @click="
                   tab.id !== activeTabId && editor.commands.changeTab(tab.id)
                   " :draggable="editor.isEditable" @dragstart="onDragStart($event, tab, index)"
                 @dragend.prevent="onDragEnd">
@@ -52,7 +52,7 @@
                 </template>
               </Button>
               <Button v-if="tab.id === activeTabId && editor.isEditable" variant="ghost"
-                class="absolute right-0.5 top-1/2 -translate-y-1/2" :icon="LucideEllipsisVertical" label="Tab options"
+                class="absolute right-0.5 top-1/2 -translate-y-1/2" :icon="LucideEllipsisVertical" :label="__('Tab options')"
                 @click.stop="openTabMenu" />
             </div>
           </component>
@@ -89,19 +89,20 @@
       </div>
       <div v-if="editor.isEditable" class="flex items-center gap-1 pr-1">
         <Button class="grow !justify-start text-xs opacity-50 hover:opacity-100"
-          :icon-left="h(LucidePlus, { class: 'size-4' })" :label="tabs.length ? 'Add tab' : 'Create tab'"
+          :icon-left="h(LucidePlus, { class: 'size-4' })" :label="tabs.length ? __('Add tab') : __('Create tab')"
           variant="ghost" @click="
             tabs.length
               ? editor.commands.createTab({ label: 'Untitled' })
               : editor.commands.wrapInTab()
             " />
-        <Button v-if="!hasContent" :icon="LucideLeftClose" variant="ghost" @click="show = !show" tooltip="Hide" />
+        <Button v-if="!hasContent" :icon="LucideLeftClose" variant="ghost" @click="show = !show" :tooltip="__('Hide')" />
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import { nextTick } from 'vue'
 
 import { TextSelection } from '@tiptap/pm/state'
@@ -352,12 +353,12 @@ const activeAnchorId = computed(() => {
 
 const tabActions = [
   {
-    label: 'Rename',
+    label: __('Rename'),
     icon: LucidePencil,
     onClick: () => startRenaming(activeTabId.value),
   },
   {
-    label: 'Copy Link',
+    label: __('Copy Link'),
     icon: LucideLink,
     onClick: () =>
       copyToClipboard(
@@ -369,7 +370,7 @@ const tabActions = [
     hideLabel: true,
     options: [
       {
-        label: 'Delete',
+        label: __('Delete'),
         icon: LucideTrash,
         theme: 'red',
         onClick: () => props.editor.commands.deleteTab(activeTabId.value),

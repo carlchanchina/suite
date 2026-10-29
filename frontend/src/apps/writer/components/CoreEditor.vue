@@ -11,7 +11,7 @@
           <div class="hidden md:block" />
           <div class="flex flex-col grow min-w-0">
             <FTextEditor ref="textEditor" :upload-function="uploadFunction"
-              :autofocus="true" v-model="localContent" placeholder="Start thinking..." :extensions="editorExtensions"
+              :autofocus="true" v-model="localContent" :placeholder="__('Start thinking...')" :extensions="editorExtensions"
               :editable @change="handleEditorChange">
               <template #default="{ editor }">
                 <EditorBubbleMenu :editor :items="bubbleMenuButtons" :options="bubbleMenuOpts" />
@@ -20,7 +20,7 @@
                   <EditorContent
                     :editor
                     role="textbox"
-                    aria-label="Document editor"
+                    :aria-label="__('Document editor')"
                     aria-multiline="true"
                     class="grow w-full bg-surface-base overflow-x-auto pt-10 pb-24 px-5 prose prose-sm prose-v3 prose-table:table-fixed prose-td:p-2 prose-th:p-2 prose-td:border prose-th:border prose-td:relative prose-th:relative prose-th:bg-surface-gray-2"
                     :class="isPainting && 'cursor-crosshair'" :style="editorStyle" />
@@ -45,6 +45,7 @@
 </template>
 
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import {
   computed,
   nextTick,
@@ -171,21 +172,21 @@ const commentFilterOptions = computed(() => {
   )
   return [
     {
-      label: 'Comments',
+      label: __('Comments'),
       switch: true,
       switchValue: showComments.value,
       onClick: () => (showComments.value = !showComments.value),
     },
     hasResolved &&
     showComments.value && {
-      label: 'Resolved',
+      label: __('Resolved'),
       switch: true,
       switchValue: showResolved.value,
       onClick: () => (showResolved.value = !showResolved.value),
     },
     showUnanchoredButton.value &&
     showComments.value && {
-      label: 'Outdated',
+      label: __('Outdated'),
       switch: true,
       switchValue: showUnanchored.value,
       onClick: () => (showUnanchored.value = !showUnanchored.value),
@@ -267,7 +268,7 @@ const menuButtons = computed(() =>
 
 const bubbleMenuButtons = [
   {
-    label: 'Comment',
+    label: __('Comment'),
     icon: 'lucide-message-square-plus',
     action: () => addComment(),
   },
@@ -322,7 +323,7 @@ const autoversion = async () => {
   await props.document.newVersion.submit({ data: html })
   const err = props.document.newVersion.error
   if (err && err !== 'Client is offline') {
-    toast.error('Something has gone wrong - please contact support.')
+    toast.error(__('Something has gone wrong - please contact support.'))
   }
 }
 const autoversionInterval = setInterval(autoversion, AUTOVERSION_INTERVAL_MS)
@@ -366,7 +367,7 @@ const autorename = () => {
 
 const addComment = () => {
   if (!props.yjsDoc) {
-    return toast.warning("New comments aren't supported on this doc.", {
+    return toast.warning(__("New comments aren't supported on this doc."), {
       duration: 1,
     })
   }
@@ -412,7 +413,7 @@ onKeyDown('p', (e) => {
 onKeyDown('s', (e) => {
   if (!props.editable || !isModKey(e) || e.shiftKey) return
   e.preventDefault()
-  manualSave(() => toast.success('Saved document'))
+  manualSave(() => toast.success(__('Saved document')))
 })
 
 onKeyDown('Enter', autorename)

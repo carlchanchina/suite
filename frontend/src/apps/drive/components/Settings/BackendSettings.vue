@@ -14,57 +14,71 @@
     <div v-else class="flex flex-col gap-4">
       <FormControl
         v-model="generalSettings.root_folder"
-        label="Root Folder Name"
+        :label="__('Root Folder Name')"
         placeholder="/"
         description="Where to store Drive files, defaults to the root folder."
       />
       <FormControl
         v-model="generalSettings.backend_type"
         type="select"
-        label="Backend Type"
+        :label="__('Backend Type')"
         :options="[
-          { label: 'Disk', value: 'disk' },
+          { label: __('Disk'), value: 'disk' },
           { label: 'S3', value: 's3' },
         ]"
         description="Whether to store on disk or on an S3 bucket."
       />
       <div v-if="generalSettings.backend_type === 's3'" class="flex flex-col gap-4 mt-2">
-        <h3 class="font-semibold text-md">S3 Settings</h3>
+        <h3 class="font-semibold text-md">{{ __("S3 Settings") }}</h3>
         <FormControl
           v-model="s3Settings.aws_key"
-          label="AWS Key"
+          :label="__('AWS Key')"
           required
-          placeholder="Enter AWS Key"
+          :placeholder="__('Enter AWS Key')"
         />
         <FormControl
           v-model="s3Settings.aws_secret"
-          label="AWS Secret"
+          :label="__('AWS Secret')"
           required
-          placeholder="Enter AWS Secret"
+          :placeholder="__('Enter AWS Secret')"
           description="This isn't shown after you submit it."
           type="password"
         />
         <FormControl
           v-model="s3Settings.bucket"
           required
-          label="S3 Bucket"
+          :label="__('S3 Bucket')"
           placeholder="bucket.example"
         />
         <FormControl
           v-model="s3Settings.endpoint_url"
-          label="Endpoint URL"
-          placeholder="Enter Endpoint URL"
+          :label="__('Endpoint URL')"
+          :placeholder="__('Enter Endpoint URL')"
           description="Optional, only if using a custom endpoint."
         />
         <FormControl
           v-model="s3Settings.signature_version"
-          label="Signature Version"
+          :label="__('Signature Version')"
           placeholder="s3v4"
           description="Optional. Some providers only support 's3'."
         />
       </div>
+      <h3 class="font-semibold text-md mt-4">{{ __("ONLYOFFICE") }}</h3>
+      <FormControl
+        v-model="onlyofficeSettings.onlyoffice_server_url"
+        :label="__('Document Server URL')"
+        placeholder="http://192.168.10.120:8084"
+        description="Open and edit Office documents in ONLYOFFICE instead of the Microsoft preview. Leave empty to keep the default."
+      />
+      <FormControl
+        v-model="onlyofficeSettings.onlyoffice_jwt_secret"
+        :label="__('JWT Secret')"
+        type="password"
+        :placeholder="__('Enter JWT Secret')"
+        description="The JWT_SECRET shared with the Document Server. Not shown after saving; leave empty to keep the current value."
+      />
       <Button
-        label="Update"
+        :label="__('Update')"
         variant="solid"
         :disabled="!edited"
         :loading="updateSettings.isLoading"
@@ -76,6 +90,7 @@
 </template>
 
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import { ref, reactive, watch, markRaw } from 'vue'
 import {
   FormControl,
@@ -103,10 +118,14 @@ const s3Settings = reactive({
   endpoint_url: '',
   signature_version: '',
 })
+const onlyofficeSettings = reactive({
+  onlyoffice_server_url: '',
+  onlyoffice_jwt_secret: '',
+})
 
 let count = 0
 watch(
-  [generalSettings, s3Settings],
+  [generalSettings, s3Settings, onlyofficeSettings],
   () => {
     if (count > 0) edited.value = true
     else count++
@@ -118,7 +137,7 @@ watch(
 
 function confirmSync() {
   createDialog({
-    title: 'Sync files from S3',
+    title: __('Sync files from S3'),
     component: markRaw(SyncBreakdown),
   })
 }
@@ -126,9 +145,11 @@ function confirmSync() {
 getDiskSettings.fetch(null, {
   onSuccess: (data) => {
     delete data.aws_secret
+    delete data.onlyoffice_jwt_secret
     for (const [key, value] of Object.entries(data)) {
       if (key in generalSettings) generalSettings[key] = value
       if (key in s3Settings) s3Settings[key] = value
+      if (key in onlyofficeSettings) onlyofficeSettings[key] = value
     }
     generalSettings.backend_type = data.enabled ? 's3' : 'disk'
   },
@@ -137,10 +158,10 @@ getDiskSettings.fetch(null, {
 const updateSettings = createResource({
   url: 'suite.drive.api.product.disk_settings',
   method: 'PUT',
-  makeParams: () => ({ ...generalSettings, ...s3Settings }),
+  makeParams: () => ({ ...generalSettings, ...s3Settings, ...onlyofficeSettings }),
   onSuccess() {
     edited.value = false
-    toast.success('S3 settings updated successfully')
+    toast.success(__('Settings updated successfully'))
   },
 })
 </script>

@@ -1,7 +1,7 @@
 <template>
 	<Dialog v-model:open="model" :title="`Edit history for ${cellRef}`" size="sm">
 		<template #default>
-			<div v-if="loading" class="sn-ch-empty">Loading…</div>
+			<div v-if="loading" class="sn-ch-empty">{{ __("Loading…") }}</div>
 			<div v-else-if="error" class="sn-ch-empty sn-ch-error">{{ error }}</div>
 			<div v-else-if="!entries.length" class="sn-ch-empty">
 				No edits recorded for this cell yet.
@@ -24,6 +24,7 @@
 </template>
 
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import { computed } from 'vue'
 import { Dialog } from 'frappe-ui'
 

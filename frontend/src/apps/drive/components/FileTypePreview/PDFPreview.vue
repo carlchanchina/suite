@@ -10,9 +10,9 @@
       <canvas ref="canvasRef" :class="{ hidden: loading }" class="rounded-1" />
     </div>
     <div v-if="totalPages" class="flex gap-2 justify-center items-center">
-      <Button label="Prev" :disabled="currentPage <= 1" @click="currentPage--" />
+      <Button :label="__('Prev')" :disabled="currentPage <= 1" @click="currentPage--" />
       <span class="text-sm">{{ currentPage }} / {{ totalPages }}</span>
-      <Button label="Next" :disabled="currentPage >= totalPages" @click="currentPage++" />
+      <Button :label="__('Next')" :disabled="currentPage >= totalPages" @click="currentPage++" />
     </div>
   </div>
   <embed
@@ -24,6 +24,7 @@
 </template>
 
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import { ref, computed, watch, onMounted } from 'vue'
 import { Skeleton, Button } from 'frappe-ui'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'

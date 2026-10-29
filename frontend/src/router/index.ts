@@ -69,6 +69,7 @@ const appRuntimeLoaders: Record<string, () => Promise<AppRuntime>> = {
   drive: () => import('@/apps/drive/runtime'),
   slides: () => import('@/apps/slides/runtime'),
   writer: () => import('@/apps/writer/runtime'),
+  sheets: () => import('@/apps/sheets/runtime'),
   meet: () => import('@/apps/meet/runtime'),
   mail: () => import('@/apps/mail/runtime'),
   calendar: () => import('@/apps/calendar/runtime'),

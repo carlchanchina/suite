@@ -31,16 +31,11 @@ watch(props.previewEntity, () => {
 
 async function fetchContent() {
   loading.value = true
-  const headers = {
-    Accept: 'application/json',
-    'Content-Type': 'application/json; charset=utf-8',
-    'X-Frappe-Site-Name': window.location.hostname,
-  }
+  // Public attachments may redirect off-site; keep this a CORS-simple GET.
   const res = await fetch(
     `/api/method/suite.drive.api.files.get_file_content?entity_name=${props.previewEntity.name}`,
     {
       method: 'GET',
-      headers,
     }
   )
   if (res.ok) {

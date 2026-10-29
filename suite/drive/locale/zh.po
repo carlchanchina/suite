@@ -31,12 +31,12 @@ msgstr "<span style=\"font-size: 16px;\">管理云盘</span>"
 #. Label of the aws_key (Data) field in DocType 'Drive Disk Settings'
 #: drive/drive/doctype/drive_disk_settings/drive_disk_settings.json
 msgid "AWS Key"
-msgstr "AWS 密钥"
+msgstr "AWS 访问密钥"
 
 #. Label of the aws_secret (Password) field in DocType 'Drive Disk Settings'
 #: drive/drive/doctype/drive_disk_settings/drive_disk_settings.json
 msgid "AWS Secret"
-msgstr "AWS 密钥"
+msgstr "AWS 密钥口令"
 
 #. Option for the 'Status' (Select) field in DocType 'Drive User Invitation'
 #: drive/drive/doctype/drive_user_invitation/drive_user_invitation.json
@@ -81,7 +81,7 @@ msgstr "新建模板"
 
 #: frontend/src/components/InfoPopup.vue:47
 msgid "Added"
-msgstr "添加了"
+msgstr "添加时间"
 
 #. Label of the allow_download (Check) field in DocType 'Drive File'
 #: drive/drive/doctype/drive_file/drive_file.json
@@ -95,7 +95,7 @@ msgstr "应用"
 #. Label of the as_guest (Check) field in DocType 'Drive User Invitation'
 #: drive/drive/doctype/drive_user_invitation/drive_user_invitation.json
 msgid "As Guest"
-msgstr ""
+msgstr "作为访客"
 
 #. Label of the auto_detect_links (Check) field in DocType 'Drive Settings'
 #: drive/drive/doctype/drive_settings/drive_settings.json
@@ -123,7 +123,7 @@ msgstr "字符数"
 
 #: frontend/src/components/Navbar.vue:302
 msgid "Clear"
-msgstr "清除"
+msgstr "清空"
 
 #. Label of the color (Data) field in DocType 'Drive File'
 #. Label of the color (Data) field in DocType 'Drive Tag'
@@ -184,7 +184,7 @@ msgstr "删除"
 
 #: frontend/src/components/Settings/TemplateSettings.vue:110
 msgid "Delete Template"
-msgstr ""
+msgstr "删除模板"
 
 #: frontend/src/components/InfoPopup.vue:157
 msgid "Developer"
@@ -215,7 +215,7 @@ msgstr "文档"
 #. Label of the doc (Link) field in DocType 'Drive File'
 #: drive/drive/doctype/drive_file/drive_file.json
 msgid "Document (Writer)"
-msgstr ""
+msgstr "文档"
 
 #. Label of the document_field (Data) field in DocType 'Drive Entity Activity
 #. Log'
@@ -230,7 +230,7 @@ msgstr "单据类型"
 
 #: frontend/src/components/Sidebar.vue:148
 msgid "Documentation"
-msgstr "用户操作手册"
+msgstr "帮助文档"
 
 #: frontend/src/components/GenericPage.vue:324
 #: frontend/src/components/Navbar.vue:214
@@ -342,7 +342,7 @@ msgstr "云盘团队成员"
 #. Name of a DocType
 #: drive/drive/doctype/drive_transfer/drive_transfer.json
 msgid "Drive Transfer"
-msgstr ""
+msgstr "云盘传输"
 
 #. Name of a role
 #: drive/drive/doctype/drive_document/drive_document.json
@@ -358,7 +358,7 @@ msgstr ""
 #: drive/drive/doctype/drive_team/drive_team.json
 #: drive/drive/doctype/drive_user_invitation/drive_user_invitation.json
 msgid "Drive User"
-msgstr ""
+msgstr "云盘用户"
 
 #. Name of a DocType
 #: drive/drive/doctype/drive_user_invitation/drive_user_invitation.json
@@ -375,7 +375,7 @@ msgstr "编辑个人资料"
 
 #: frontend/src/components/Settings/TemplateSettings.vue:66
 msgid "Edit Template"
-msgstr ""
+msgstr "编辑模板"
 
 #: frontend/src/components/Settings/ProfileSettings.vue:20
 msgid "Edit profile"
@@ -386,11 +386,11 @@ msgstr "编辑个人资料"
 #: drive/drive/doctype/account_request/account_request.json
 #: drive/drive/doctype/drive_user_invitation/drive_user_invitation.json
 msgid "Email"
-msgstr "邮件"
+msgstr "邮箱"
 
 #: frontend/src/components/Navbar.vue:308
 msgid "Empty"
-msgstr "空"
+msgstr "清空"
 
 #. Label of the enabled (Check) field in DocType 'Drive Disk Settings'
 #: drive/drive/doctype/drive_disk_settings/drive_disk_settings.json
@@ -400,11 +400,11 @@ msgstr "已启用"
 #. Label of the endpoint_url (Data) field in DocType 'Drive Disk Settings'
 #: drive/drive/doctype/drive_disk_settings/drive_disk_settings.json
 msgid "Endpoint URL"
-msgstr "端点URL"
+msgstr "端点地址"
 
 #: frontend/src/components/Settings/TemplateSettings.vue:86
 msgid "Enter template title"
-msgstr ""
+msgstr "输入模板标题"
 
 #. Label of the entity (Link) field in DocType 'Drive Document Version'
 #. Label of the entity (Link) field in DocType 'Drive Entity Activity Log'
@@ -451,7 +451,7 @@ msgstr "文件大小"
 #. Label of the file_size (Int) field in DocType 'Drive Transfer'
 #: drive/drive/doctype/drive_transfer/drive_transfer.json
 msgid "File size"
-msgstr ""
+msgstr "文件大小"
 
 #: frontend/src/components/DriveToolBar.vue:40
 msgid "Find"
@@ -459,7 +459,7 @@ msgstr "查找"
 
 #: frontend/src/components/Settings/ProfileSettings.vue:82
 msgid "First Name"
-msgstr "姓名"
+msgstr "名"
 
 #. Label of the from_user (Link) field in DocType 'Drive Notification'
 #: drive/drive/doctype/drive_notification/drive_notification.json
@@ -471,7 +471,7 @@ msgstr "操作用户"
 #: drive/drive/doctype/drive_disk_settings/drive_disk_settings.json
 #: frontend/src/components/InfoPopup.vue:119
 msgid "General"
-msgstr "正常"
+msgstr "常规"
 
 #. Label of the geo_location (Code) field in DocType 'Account Request'
 #: drive/drive/doctype/account_request/account_request.json
@@ -485,7 +485,7 @@ msgstr "前往云盘"
 
 #: frontend/src/utils/files.js:209
 msgid "Home"
-msgstr "主页"
+msgstr "首页"
 
 #. Label of the ip_address (Data) field in DocType 'Account Request'
 #: drive/drive/doctype/account_request/account_request.json
@@ -553,7 +553,7 @@ msgstr "最后一次互动"
 
 #: frontend/src/components/ListView.vue:170
 msgid "Last Modified"
-msgstr "最后修改"
+msgstr "修改时间"
 
 #: frontend/src/components/Settings/ProfileSettings.vue:87
 msgid "Last Name"
@@ -574,11 +574,11 @@ msgstr "加载更多"
 
 #: drive/public/js/TreeNode.vue:52
 msgid "Loading..."
-msgstr "载入中..."
+msgstr "正在加载…"
 
 #: frontend/src/components/Sidebar.vue:174
 msgid "Log out"
-msgstr "退出系统"
+msgstr "退出登录"
 
 #. Label of the login_count (Int) field in DocType 'Account Request'
 #: drive/drive/doctype/account_request/account_request.json
@@ -702,7 +702,7 @@ msgstr "仅当S3服务启用时生效。"
 
 #: frontend/src/components/GenericPage.vue:310
 msgid "Open"
-msgstr "待处理"
+msgstr "打开"
 
 #: drive/drive/doctype/drive_file/drive_file.js:9
 #: drive/drive/doctype/drive_team/drive_team.js:6
@@ -717,7 +717,7 @@ msgstr "其他"
 #: frontend/src/components/InfoPopup.vue:19
 #: frontend/src/components/ListView.vue:150
 msgid "Owner"
-msgstr "制单人"
+msgstr "所有者"
 
 #. Label of the parent_entity (Link) field in DocType 'Drive File'
 #: drive/drive/doctype/drive_file/drive_file.json
@@ -801,7 +801,7 @@ msgstr "读"
 
 #: frontend/src/components/InfoPopup.vue:85
 msgid "Reading time"
-msgstr "阅读时间"
+msgstr "阅读时长"
 
 #. Label of the referral_source (Data) field in DocType 'Account Request'
 #: drive/drive/doctype/account_request/account_request.json
@@ -821,12 +821,12 @@ msgstr "推荐人 ID"
 
 #: frontend/src/components/GenericPage.vue:390
 msgid "Remove from Recents"
-msgstr "从最近中移除"
+msgstr "从最近使用中移除"
 
 #: frontend/src/components/GenericPage.vue:351
 #: frontend/src/components/Navbar.vue:238
 msgid "Rename"
-msgstr "修改单据编号(名称)"
+msgstr "重命名"
 
 #. Label of the replies (Table) field in DocType 'Drive Comment'
 #: drive/drive/doctype/drive_comment/drive_comment.json
@@ -874,16 +874,16 @@ msgstr "设置"
 #: frontend/src/components/GenericPage.vue:317
 #: frontend/src/components/Navbar.vue:206
 msgid "Share"
-msgstr "分享"
+msgstr "共享"
 
 #: frontend/src/components/InfoPopup.vue:132 frontend/src/utils/files.js:197
 msgid "Shared"
-msgstr "共享文件"
+msgstr "已共享"
 
 #: frontend/src/components/GenericPage.vue:357
 #: frontend/src/components/Navbar.vue:244
 msgid "Show Info"
-msgstr "显示信息"
+msgstr "查看信息"
 
 #. Label of the signature_version (Data) field in DocType 'Drive Disk Settings'
 #: drive/drive/doctype/drive_disk_settings/drive_disk_settings.json
@@ -924,7 +924,7 @@ msgstr "快照大小"
 
 #: frontend/src/components/InfoPopup.vue:66
 msgid "Stats"
-msgstr "统计信息"
+msgstr "统计"
 
 #. Label of the status (Select) field in DocType 'Drive User Invitation'
 #: drive/drive/doctype/drive_user_invitation/drive_user_invitation.json
@@ -937,11 +937,11 @@ msgstr "状态"
 #: frontend/src/components/Settings/StorageSettings.vue:3
 #: frontend/src/components/StorageBar.vue:8
 msgid "Storage"
-msgstr "存储"
+msgstr "存储空间"
 
 #: frontend/src/components/Sidebar.vue:153
 msgid "Support"
-msgstr "售后支持"
+msgstr "支持"
 
 #. Name of a role
 #: drive/drive/doctype/account_request/account_request.json
@@ -1098,15 +1098,15 @@ msgstr "版本"
 #. Label of the versions (Table) field in DocType 'Drive Document'
 #: drive/drive/doctype/drive_document/drive_document.json
 msgid "Versions"
-msgstr "版本列表"
+msgstr "版本"
 
 #: frontend/src/components/DriveToolBar.vue:26
 msgid "With you"
-msgstr "与您共享"
+msgstr "与我共享"
 
 #: frontend/src/components/InfoPopup.vue:69
 msgid "Words"
-msgstr "字数"
+msgstr "词数"
 
 #. Label of the write (Check) field in DocType 'Drive Permission'
 #: drive/drive/doctype/drive_permission/drive_permission.json
@@ -1117,7 +1117,7 @@ msgstr "写入"
 #. Settings'
 #: drive/drive/doctype/drive_settings/drive_settings.json
 msgid "Writer"
-msgstr "编写器"
+msgstr "文档"
 
 #. Label of the writer_settings (JSON) field in DocType 'Drive Settings'
 #: drive/drive/doctype/drive_settings/drive_settings.json
@@ -1126,7 +1126,7 @@ msgstr "写入器设置"
 
 #: frontend/src/components/Settings/StorageSettings.vue:19
 msgid "You"
-msgstr "您"
+msgstr "你"
 
 #. Option for the 'Action Type' (Select) field in DocType 'Drive Entity
 #. Activity Log'
@@ -1179,11 +1179,11 @@ msgstr "无"
 
 #: frontend/src/components/InfoPopup.vue:141
 msgid "people"
-msgstr "人员"
+msgstr "人"
 
 #: frontend/src/components/InfoPopup.vue:141
 msgid "person"
-msgstr "个人"
+msgstr "人"
 
 #. Option for the 'Action Type' (Select) field in DocType 'Drive Entity
 #. Activity Log'

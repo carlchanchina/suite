@@ -191,3 +191,10 @@ describe('folderRoute', () => {
     })
   })
 })
+
+describe('uploaded Office documents', () => {
+  it('previews a DOCX instead of opening the native Writer', () => {
+    openEntity(entity({ file_name: 'contract.docx', file_type: 'Document', content_doctype: null }))
+    expect(mocks.routerPush).toHaveBeenCalledWith({ name: 'drive-File', params: { entityName: 'file-1' } })
+  })
+})

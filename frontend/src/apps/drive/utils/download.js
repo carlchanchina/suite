@@ -1,3 +1,4 @@
+import { translate as __ } from '@/boot/translation'
 // Folders build into a zip via a background job, then download; single files
 // download directly. Both are served range/resume-capable off storage. The
 // build's terminal state (ready/failed) arrives over the socket DriveLayout
@@ -24,7 +25,7 @@ async function prepareArchive(entities) {
   try {
     ;({ token } = await call('suite.drive.api.files.download_folder', { entities: names }))
   } catch (error) {
-    toast.error(error?.message || 'Download failed')
+    toast.error(error?.message || __('Download failed'))
     return
   }
 
@@ -33,7 +34,7 @@ async function prepareArchive(entities) {
       .promise(waitForArchive(token), {
         loading: 'Preparing download…',
         success: 'Download prepared',
-        error: (error) => error?.message || 'Could not prepare this download',
+        error: (error) => error?.message || __('Could not prepare this download'),
       })
       .unwrap()
   } catch {
@@ -63,7 +64,7 @@ function waitForArchive(token, { timeout = 70 * 60 * 1000 } = {}) {
 
     const settle = (data) => {
       if (data.status === 'ready') finish(resolve, data)
-      else finish(reject, new Error(data.error || 'Could not prepare this download'))
+      else finish(reject, new Error(data.error || __('Could not prepare this download')))
     }
 
     const onStatus = (data) => {
@@ -79,6 +80,6 @@ function waitForArchive(token, { timeout = 70 * 60 * 1000 } = {}) {
       })
       .catch(() => {}) // the socket path still covers a transient failure here
 
-    timer = setTimeout(() => finish(reject, new Error('Timed out preparing download')), timeout)
+    timer = setTimeout(() => finish(reject, new Error(__('Timed out preparing download'))), timeout)
   })
 }

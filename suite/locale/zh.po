@@ -1,0 +1,3364 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Frappe Suite\n"
+"Language: zh\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue:106
+msgid "(current)"
+msgstr "（当前）"
+
+#: frontend/src/apps/sheets/components/SheetEditor/PivotDialog.vue:115
+msgid "(first 6 rows)"
+msgstr "（前 6 行）"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:50
+msgid "(optional)"
+msgstr "（可选）"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4733
+msgid "2-colour (low → high)"
+msgstr "双色（低 → 高）"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4734
+msgid "3-colour (low → mid → high)"
+msgstr "三色（低 → 中 → 高）"
+
+#: frontend/src/apps/sheets/components/SheetEditor/AISettingsDialog.vue:43
+msgid "A key is currently configured."
+msgstr "已配置密钥。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:545
+msgid "A → Z"
+msgstr "A → Z"
+
+#: frontend/src/apps/sheets/components/SheetEditor/AISettingsDialog.vue:2
+msgid "AI Assist"
+msgstr "AI 助手"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1925
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:2081
+msgid "AI settings"
+msgstr "AI 设置"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:58
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:75
+msgid "API Access"
+msgstr "API 访问"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:61
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:82
+msgid "API Key"
+msgstr "API 密钥"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:83
+msgid "API Secret"
+msgstr "API 密钥口令"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:35
+msgid "AWS Key"
+msgstr "AWS 访问密钥"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:41
+msgid "AWS Secret"
+msgstr "AWS 密钥口令"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:50
+msgid "Above"
+msgstr "段前"
+
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:63
+msgid "Access"
+msgstr "访问权限"
+
+#: frontend/src/apps/drive/ui/drive/components/ShareDialog.vue:153
+#: frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue:263
+msgid "Accessible to all"
+msgstr "所有人可访问"
+
+#: frontend/src/apps/drive/ui/drive/components/ShareDialog.vue:144
+msgid "Accessible to invited members"
+msgstr "受邀成员可访问"
+
+#: frontend/src/apps/drive/ui/drive/components/ShareDialog.vue:149
+msgid "Accessible to organization"
+msgstr "组织内成员可访问"
+
+#: frontend/src/apps/sheets/pages/Home.vue:168
+#: frontend/src/apps/sheets/pages/Home.vue:234
+msgid "Actions"
+msgstr "操作"
+
+#: frontend/src/apps/drive/components/DriveListRow.vue:153
+msgid "Actions for {0}"
+msgstr "{0} 的操作"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:318
+msgid "Active cell {0}"
+msgstr "当前单元格 {0}"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:638
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:641
+msgid "Add"
+msgstr "添加"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:110
+msgid "Add / edit comment"
+msgstr "添加/编辑评论"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1121
+msgid "Add a comment…"
+msgstr "添加评论…"
+
+#: frontend/src/apps/drive/ui/drive/components/TagInput/TagInput.vue:48
+msgid "Add email"
+msgstr "添加邮箱"
+
+#: frontend/src/apps/sheets/components/SheetEditor/PivotDialog.vue:105
+#: frontend/src/apps/sheets/components/SheetEditor/PivotDialog.vue:54
+#: frontend/src/apps/sheets/components/SheetEditor/PivotDialog.vue:74
+msgid "Add field"
+msgstr "添加字段"
+
+#: frontend/src/apps/drive/pages/Folder.vue:8
+msgid "Add files to this folder."
+msgstr "向此文件夹添加文件。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue:62
+msgid "Add people"
+msgstr "添加成员"
+
+#: frontend/src/apps/drive/ui/drive/components/ShareDialog.vue:42
+msgid "Add people or groups"
+msgstr "添加成员或群组"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:654
+msgid "Add sheet"
+msgstr "添加工作表"
+
+#: frontend/src/apps/writer/components/ToC.vue:92
+msgid "Add tab"
+msgstr "添加标签页"
+
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:31
+msgid "Added"
+msgstr "添加时间"
+
+#: frontend/src/apps/drive/components/Settings/SettingsDialog.vue:53
+msgid "Administration"
+msgstr "管理"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:67
+msgid "Aggregate"
+msgstr "汇总"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:67
+msgid "Aggregate slices"
+msgstr "扇区汇总"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:114
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:119
+msgid "Align"
+msgstr "对齐"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:88
+msgid "Align Center"
+msgstr "居中"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:87
+msgid "Align Left"
+msgstr "左对齐"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:89
+msgid "Align Right"
+msgstr "右对齐"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:232
+msgid "Alignment"
+msgstr "对齐"
+
+#: frontend/src/apps/drive/pages/Notifications.vue:10
+#: frontend/src/apps/sheets/components/SheetEditor/FindReplace.vue:26
+#: frontend/src/apps/sheets/pages/Home.vue:479
+msgid "All"
+msgstr "全部"
+
+#: frontend/src/apps/writer/components/Navbar.vue:205
+msgid "All Tabs"
+msgstr "全部标签页"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:23
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:75
+msgid "All borders"
+msgstr "所有边框"
+
+#: frontend/src/apps/drive/resources/files.js:202
+msgid "All favourites cleared"
+msgstr "已清空所有收藏"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:110
+msgid ""
+"All items in your Trash will be deleted forever. This is an irreversible "
+"process."
+msgstr "回收站中的所有项目都将被永久删除，此操作无法撤销。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/VersionHistory.vue:90
+msgid "All versions"
+msgstr "全部版本"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:99
+msgid "All your favourite items will be cleared."
+msgstr "将清空所有收藏。"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:88
+msgid "All your recently viewed files will be cleared."
+msgstr "将清空最近使用记录。"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:21
+msgid "Allow WebDAV access to my files"
+msgstr "允许通过 WebDAV 访问我的文件"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:997
+msgid "Allow, but show a warning"
+msgstr "允许输入并显示警告"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1174
+msgid "And"
+msgstr "以及"
+
+#: frontend/src/apps/sheets/components/SheetEditor/AISettingsDialog.vue:35
+msgid "Anthropic API key"
+msgstr "Anthropic API 密钥"
+
+#: frontend/src/apps/sheets/components/SheetEditor/SplitTextPopover.vue:41
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1004
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1053
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1246
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:629
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:905
+msgid "Apply"
+msgstr "应用"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:22
+msgid "Apply to selection"
+msgstr "应用于选区"
+
+#: frontend/src/apps/drive/components/FileTypePreview/MSOfficePreview.vue:21
+msgid "Are you sure you want to preview?"
+msgstr "确定要预览吗？"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:87
+#: frontend/src/apps/drive/utils/confirmActions.js:98
+#: frontend/src/apps/writer/components/VersionsSidebar.vue:295
+msgid "Are you sure?"
+msgstr "确定要继续吗？"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4738
+msgid "Arrows (red/grey/green)"
+msgstr "箭头（红/灰/绿）"
+
+#: frontend/src/apps/sheets/components/SheetEditor/AskBar.vue:22
+msgid "Ask"
+msgstr "询问"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:107
+msgid "Ask AI"
+msgstr "询问 AI"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:108
+msgid "Ask AI to work on your selection"
+msgstr "让 AI 处理所选内容"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:24
+msgid "Ask the owner to share it with you, then reload."
+msgstr "请让所有者与你共享表格，然后重新加载。"
+
+#: frontend/src/apps/drive/components/Sidebar.vue:204
+#: frontend/src/apps/drive/data/breadcrumbs.ts:105
+msgid "Attachments"
+msgstr "附件"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1832
+msgid "Auto (locale)"
+msgstr "自动（跟随区域设置）"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:786
+msgid "Auto-fit height"
+msgstr "自动调整行高"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:771
+msgid "Auto-fit width"
+msgstr "自动调整列宽"
+
+#: frontend/src/apps/drive/components/Sidebar.vue:106
+#: frontend/src/apps/writer/components/VersionsSidebar.vue:42
+#: frontend/src/apps/writer/components/WriterSettings.vue:190
+#: frontend/src/apps/writer/components/WriterSettings.vue:27
+#: frontend/src/apps/writer/components/WriterSettings.vue:37
+msgid "Automatic"
+msgstr "自动"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:208
+msgid "Average"
+msgstr "平均值"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:28
+msgid "Back to home"
+msgstr "返回首页"
+
+#: frontend/src/apps/sheets/pages/Trash.vue:6
+msgid "Back to sheets"
+msgstr "返回表格"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:24
+msgid "Backend Type"
+msgstr "存储后端类型"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1225
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1226
+msgid "Bar colour"
+msgstr "数据条颜色"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:59
+msgid "Below"
+msgstr "段后"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4718
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:959
+msgid "Between"
+msgstr "介于"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:156
+msgid "Blockquote"
+msgstr "引用"
+
+#: frontend/src/apps/writer/components/Navbar.vue:424
+msgid "Blog"
+msgstr "博客"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:115
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:106
+msgid "Bold"
+msgstr "加粗"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:220
+msgid "Bold (Ctrl+B)"
+msgstr "加粗（Ctrl+B）"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:284
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:74
+msgid "Borders"
+msgstr "边框"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:15
+msgid "Bottom"
+msgstr "底部对齐"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:29
+msgid "Bottom border"
+msgstr "下边框"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:92
+msgid "Bottom left"
+msgstr "左下角"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:100
+msgid "Bottom right"
+msgstr "右下角"
+
+#: frontend/src/apps/drive/components/Sidebar.vue:200
+msgid "Browse"
+msgstr "浏览"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:384
+msgid "Building pivot…"
+msgstr "正在生成数据透视表…"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:153
+msgid "Bullet List"
+msgstr "无序列表"
+
+#: frontend/src/apps/drive/ui/drive/components/ShareDialog.vue:174
+#: frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue:267
+#: frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue:327
+#: frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue:438
+msgid "Can edit"
+msgstr "可编辑"
+
+#: frontend/src/apps/drive/ui/drive/components/ShareDialog.vue:168
+msgid "Can upload"
+msgstr "可上传"
+
+#: frontend/src/apps/drive/ui/drive/components/ShareDialog.vue:165
+#: frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue:266
+#: frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue:326
+#: frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue:437
+msgid "Can view"
+msgstr "可查看"
+
+#: frontend/src/apps/sheets/components/SheetEditor/AISettingsDialog.vue:72
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:191
+#: frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue:32
+#: frontend/src/apps/sheets/components/SheetEditor/PivotDialog.vue:144
+#: frontend/src/apps/sheets/components/SheetEditor/SplitTextPopover.vue:40
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1006
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1026
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1054
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1248
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:750
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:907
+#: frontend/src/apps/sheets/pages/Home.vue:266
+#: frontend/src/apps/sheets/pages/Home.vue:291
+#: frontend/src/apps/sheets/pages/Trash.vue:60
+msgid "Cancel"
+msgstr "取消"
+
+#: frontend/src/apps/drive/components/FileRender.vue:7
+msgid "Cannot open file"
+msgstr "无法打开文件"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:67
+msgid "Cells"
+msgstr "单元格"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:9
+msgid "Center"
+msgstr "居中"
+
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:45
+msgid "Characters"
+msgstr "字符数"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:31
+msgid "Chart type"
+msgstr "图表类型"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:86
+msgid "Chart…"
+msgstr "图表…"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:919
+msgid "Checkbox"
+msgstr "复选框"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4740
+msgid "Circles (empty → full)"
+msgstr "圆形（空心 → 实心）"
+
+#: frontend/src/apps/drive/components/Navbar.vue:318
+#: frontend/src/apps/drive/components/Navbar.vue:325
+#: frontend/src/apps/drive/utils/confirmActions.js:100
+#: frontend/src/apps/drive/utils/confirmActions.js:89
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1080
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1143
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:630
+msgid "Clear"
+msgstr "清空"
+
+#: frontend/src/apps/writer/components/Navbar.vue:462
+msgid "Clear Cache"
+msgstr "清除缓存"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:146
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:147
+msgid "Clear cell"
+msgstr "清空单元格"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:269
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:61
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:133
+msgid "Clear formatting"
+msgstr "清除格式"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:109
+msgid "Clear your Trash"
+msgstr "清空回收站"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:899
+msgid "Click here"
+msgstr "点击此处"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:29
+msgid "Client Configuration"
+msgstr "客户端配置"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:2454
+msgid "Clip"
+msgstr "截断"
+
+#: frontend/src/apps/sheets/components/SheetEditor/AskBar.vue:26
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:631
+msgid "Close"
+msgstr "关闭"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:157
+msgid "Code"
+msgstr "行内代码"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:134
+msgid "Colors"
+msgstr "颜色"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4727
+msgid "Colour scale"
+msgstr "色阶"
+
+#: frontend/src/apps/sheets/components/SheetEditor/SplitTextPopover.vue:60
+msgid "Comma"
+msgstr "逗号"
+
+#: frontend/src/apps/writer/components/CoreEditor.vue:271
+msgid "Comment"
+msgstr "评论"
+
+#: frontend/src/apps/writer/components/CoreEditor.vue:175
+msgid "Comments"
+msgstr "评论"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:149
+msgid "Commit + move right"
+msgstr "确认并右移"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1170
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:566
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:957
+msgid "Condition"
+msgstr "条件"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1148
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:279
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:68
+msgid "Conditional formatting"
+msgstr "条件格式"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:814
+msgid "Conditional format…"
+msgstr "条件格式…"
+
+#: frontend/src/apps/drive/components/SyncBreakdown.vue:30
+#: frontend/src/apps/writer/components/VersionsSidebar.vue:302
+msgid "Confirm"
+msgstr "确认"
+
+#: frontend/src/apps/drive/pages/Signup.vue:60
+msgid "Confirm Password"
+msgstr "确认密码"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:4
+msgid "Connect Drive to desktop, mobile, and other file apps"
+msgstr "将云盘连接到桌面、手机和其他文件应用"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:33
+msgid ""
+"Connect any WebDAV client with these details. The mount shows your Home "
+"folder and the shared Everyone tree."
+msgstr "使用以下信息连接 WebDAV 客户端。挂载后可查看个人文件夹和“所有人”共享目录。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1902
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4719
+msgid "Contains"
+msgstr "包含"
+
+#: frontend/src/apps/drive/ui/drive/js/utils.js:34
+msgid "Copied to your clipboard."
+msgstr "已复制到剪贴板。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:151
+msgid "Copy"
+msgstr "复制"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:562
+#: frontend/src/apps/drive/components/Navbar.vue:234
+#: frontend/src/apps/writer/components/Navbar.vue:289
+#: frontend/src/apps/writer/components/ToC.vue:361
+msgid "Copy Link"
+msgstr "复制链接"
+
+#: frontend/src/apps/drive/ui/drive/components/ShareDialog.vue:93
+#: frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue:135
+msgid "Copy link"
+msgstr "复制链接"
+
+#: frontend/src/apps/drive/ui/drive/components/ShareDialog.vue:206
+msgid "Could not load general access."
+msgstr "无法加载常规访问权限。"
+
+#: frontend/src/apps/drive/resources/files.js:294
+#: frontend/src/apps/drive/ui/drive/js/resources.js:23
+msgid "Could not move this file."
+msgstr "无法移动此文件。"
+
+#: frontend/src/apps/drive/utils/download.js:37
+#: frontend/src/apps/drive/utils/download.js:67
+msgid "Could not prepare this download"
+msgstr "无法准备下载文件"
+
+#: frontend/src/apps/drive/ui/drive/js/resources.js:59
+msgid "Could not rename this file."
+msgstr "无法重命名此文件。"
+
+#: frontend/src/apps/writer/composables/useYjs.ts:135
+msgid "Could not save the document."
+msgstr "无法保存文档。"
+
+#: frontend/src/apps/sheets/pages/Home.vue:617
+msgid "Could not sort sheets"
+msgstr "无法对表格排序"
+
+#: frontend/src/apps/sheets/pages/Home.vue:97
+msgid "Couldn't load sheets"
+msgstr "无法加载表格"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:21
+msgid "Couldn't open this sheet"
+msgstr "无法打开此表格"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:209
+msgid "Count"
+msgstr "计数"
+
+#: frontend/src/apps/drive/components/Navbar.vue:343
+#: frontend/src/apps/drive/components/Navbar.vue:40
+#: frontend/src/apps/drive/components/Navbar.vue:44
+#: frontend/src/apps/drive/components/NewFolderDialog.vue:4
+#: frontend/src/apps/drive/components/NewLinkDialog.vue:4
+#: frontend/src/apps/writer/components/NewVersionDialog.vue:7
+msgid "Create"
+msgstr "创建"
+
+#: frontend/src/apps/writer/components/VersionsSidebar.vue:62
+msgid "Create Version"
+msgstr "创建版本"
+
+#: frontend/src/apps/writer/components/RoundedListView.vue:138
+msgid "Create a document to get started."
+msgstr "创建文档，开始使用吧。"
+
+#: frontend/src/apps/drive/components/NewFolderDialog.vue:2
+msgid "Create a folder"
+msgstr "创建文件夹"
+
+#: frontend/src/apps/drive/pages/DriveLayout.vue:99
+msgid "Create in the current Drive folder"
+msgstr "在当前云盘文件夹中创建"
+
+#: frontend/src/apps/sheets/pages/Home.vue:116
+msgid "Create one to get started"
+msgstr "创建表格，开始使用吧"
+
+#: frontend/src/apps/sheets/pages/Home.vue:519
+msgid "Create one to get started."
+msgstr "创建表格，开始使用吧。"
+
+#: frontend/src/apps/drive/pages/Slides.vue:7
+msgid "Create presentations using Slides."
+msgstr "使用演示应用创建演示文稿。"
+
+#: frontend/src/apps/writer/components/ToC.vue:92
+msgid "Create tab"
+msgstr "创建标签页"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1824
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:195
+msgid "Currency"
+msgstr "货币"
+
+#: frontend/src/apps/writer/components/Navbar.vue:213
+msgid "Current Tab"
+msgstr "当前标签页"
+
+#: frontend/src/apps/sheets/components/SheetEditor/SplitTextPopover.vue:27
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:2394
+msgid "Custom"
+msgstr "自定义"
+
+#: frontend/src/apps/writer/components/SpacingDialog.vue:8
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:172
+msgid "Custom Spacing"
+msgstr "自定义间距"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ColorPicker.vue:46
+msgid "Custom colour"
+msgstr "自定义颜色"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:2395
+msgid "Custom format…"
+msgstr "自定义格式…"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1032
+msgid "Custom number format"
+msgstr "自定义数字格式"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:152
+msgid "Cut"
+msgstr "剪切"
+
+#: frontend/src/apps/drive/components/Sidebar.vue:101
+msgid "Dark"
+msgstr "深色"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4728
+msgid "Data bars"
+msgstr "数据条"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:913
+msgid "Data validation"
+msgstr "数据验证"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:813
+msgid "Data validation…"
+msgstr "数据验证…"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1820
+msgid "Decimal"
+msgstr "小数"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1821
+msgid "Decimal — Indian (1,23,456)"
+msgstr "小数（印度分组：1,23,456）"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:201
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:64
+msgid "Decrease decimal places"
+msgstr "减少小数位数"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:65
+msgid "Dedent"
+msgstr "减少缩进"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:665
+#: frontend/src/apps/drive/components/Navbar.vue:297
+#: frontend/src/apps/drive/utils/confirmActions.js:111
+#: frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue:59
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1114
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1247
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:735
+#: frontend/src/apps/sheets/pages/Home.vue:568
+#: frontend/src/apps/writer/components/FloatingComments.vue:105
+#: frontend/src/apps/writer/components/Navbar.vue:466
+#: frontend/src/apps/writer/components/ToC.vue:373
+msgid "Delete"
+msgstr "删除"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1127
+msgid "Delete all"
+msgstr "全部删除"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartOverlay.vue:37
+msgid "Delete chart"
+msgstr "删除图表"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:766
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:806
+msgid "Delete column"
+msgstr "删除列"
+
+#: frontend/src/apps/sheets/pages/Home.vue:665
+#: frontend/src/apps/sheets/pages/Trash.vue:152
+msgid "Delete failed"
+msgstr "删除失败"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:527
+#: frontend/src/apps/drive/utils/confirmActions.js:74
+#: frontend/src/apps/sheets/pages/Trash.vue:42
+#: frontend/src/apps/sheets/pages/Trash.vue:59
+msgid "Delete forever"
+msgstr "永久删除"
+
+#: frontend/src/apps/sheets/pages/Trash.vue:50
+msgid "Delete forever?"
+msgstr "永久删除？"
+
+#: frontend/src/apps/sheets/components/SheetEditor/usePivotIntegration.js:172
+msgid "Delete pivot"
+msgstr "删除数据透视表"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:784
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:802
+msgid "Delete row"
+msgstr "删除行"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:155
+msgid "Delete rows / columns"
+msgstr "删除行/列"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1162
+msgid "Delete rule"
+msgstr "删除规则"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:247
+msgid "Delete selected files"
+msgstr "删除所选文件"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:72
+msgid "Delete {0}"
+msgstr "删除 {0}"
+
+#: frontend/src/apps/sheets/pages/Trash.vue:25
+msgid "Deleted sheets show up here."
+msgstr "已删除的表格将显示在这里。"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:79
+msgid "Deleted {0}."
+msgstr "已删除 {0}。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:17
+msgid "Detect"
+msgstr "识别"
+
+#: frontend/src/apps/sheets/components/SheetEditor/SplitTextPopover.vue:59
+msgid "Detect automatically"
+msgstr "自动识别"
+
+#: frontend/src/apps/sheets/components/SheetEditor/PivotDialog.vue:32
+msgid "Detect fields"
+msgstr "识别字段"
+
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:101
+msgid "Developer"
+msgstr "开发者"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:26
+msgid "Disk"
+msgstr "磁盘"
+
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:111
+msgid "Disk path:"
+msgstr "磁盘路径："
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:899
+msgid "Display text"
+msgstr "显示文字"
+
+#: frontend/src/apps/drive/components/Navbar.vue:346
+msgid "Document"
+msgstr "文档"
+
+#: frontend/src/apps/writer/components/Navbar.vue:90
+msgid "Document actions"
+msgstr "文档操作"
+
+#: frontend/src/apps/writer/components/CoreEditor.vue:23
+msgid "Document editor"
+msgstr "文档编辑器"
+
+#: frontend/src/apps/writer/pages/Document.vue:160
+msgid "Document settings"
+msgstr "文档设置"
+
+#: frontend/src/apps/drive/components/Sidebar.vue:83
+msgid "Documentation"
+msgstr "帮助文档"
+
+#: frontend/src/apps/drive/components/Sidebar.vue:210
+msgid "Documents"
+msgstr "文档"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4720
+msgid "Does not contain"
+msgstr "不包含"
+
+#: frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue:69
+msgid "Done"
+msgstr "完成"
+
+#: frontend/src/apps/drive/components/FileRender.vue:11
+#: frontend/src/apps/drive/components/FileTypePreview/MSOfficePreview.vue:30
+#: frontend/src/apps/drive/components/GenericPage.vue:568
+#: frontend/src/apps/drive/components/Navbar.vue:226
+#: frontend/src/apps/writer/components/Navbar.vue:283
+msgid "Download"
+msgstr "下载"
+
+#: frontend/src/apps/drive/utils/download.js:28
+#: frontend/src/apps/writer/utils/index.js:438
+msgid "Download failed"
+msgstr "下载失败"
+
+#: frontend/src/apps/drive/components/Settings/SettingsDialog.vue:34
+#: frontend/src/apps/drive/components/Sidebar.vue:3
+msgid "Drive"
+msgstr "云盘"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:729
+#: frontend/src/apps/sheets/pages/Home.vue:566
+msgid "Duplicate"
+msgstr "创建副本"
+
+#: frontend/src/apps/sheets/pages/Home.vue:701
+msgid "Duplicate failed"
+msgstr "创建副本失败"
+
+#: frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue:58
+#: frontend/src/apps/writer/components/FloatingComments.vue:127
+#: frontend/src/apps/writer/components/FloatingComments.vue:99
+msgid "Edit"
+msgstr "编辑"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:145
+msgid "Edit cell"
+msgstr "编辑单元格"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:148
+msgid "Edit cell / commit + move down"
+msgstr "编辑单元格/确认并下移"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:2
+#: frontend/src/apps/sheets/components/SheetEditor/ChartOverlay.vue:31
+msgid "Edit chart"
+msgstr "编辑图表"
+
+#: frontend/src/apps/sheets/components/SheetEditor/LinkPreviewCard.vue:51
+msgid "Edit link"
+msgstr "编辑链接"
+
+#: frontend/src/apps/sheets/components/SheetEditor/usePivotIntegration.js:171
+msgid "Edit pivot"
+msgstr "编辑数据透视表"
+
+#: frontend/src/apps/writer/components/VersionsSidebar.vue:17
+msgid "Editing is disabled until you exit."
+msgstr "退出版本历史后可继续编辑。"
+
+#: frontend/src/apps/drive/pages/Signup.vue:25
+msgid "Email"
+msgstr "邮箱"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:161
+msgid "Embed"
+msgstr "嵌入内容"
+
+#: frontend/src/apps/drive/components/Navbar.vue:332
+msgid "Empty"
+msgstr "清空"
+
+#: frontend/src/apps/drive/components/DriveListRow.vue:23
+msgid "Empty folder"
+msgstr "空文件夹"
+
+#: frontend/src/apps/sheets/components/SheetEditor/AISettingsDialog.vue:26
+msgid "Enable AI Assist"
+msgstr "启用 AI 助手"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:10
+msgid "Enable WebDAV"
+msgstr "启用 WebDAV"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:55
+msgid "Endpoint URL"
+msgstr "端点地址"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:37
+msgid "Enter AWS Key"
+msgstr "输入 AWS 访问密钥"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:43
+msgid "Enter AWS Secret"
+msgstr "输入 AWS 密钥口令"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:56
+msgid "Enter Endpoint URL"
+msgstr "输入端点地址"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:332
+msgid "Enter value or formula"
+msgstr "输入值或公式"
+
+#: frontend/src/apps/drive/components/Navbar.vue:28
+msgid "Entity actions"
+msgstr "文件操作"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4716
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:965
+msgid "Equal to"
+msgstr "等于"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1903
+msgid "Equals"
+msgstr "等于"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:988
+msgid "Error message (optional)"
+msgstr "错误提示（可选）"
+
+#: frontend/src/apps/drive/components/BottomBar.vue:43
+#: frontend/src/apps/drive/components/Sidebar.vue:179
+#: frontend/src/apps/drive/data/breadcrumbs.ts:143
+msgid "Everyone"
+msgstr "所有人"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:182
+msgid "Everywhere"
+msgstr "所有位置"
+
+#: frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue:47
+msgid "Existing"
+msgstr "已有区域"
+
+#: frontend/src/apps/writer/components/VersionsSidebar.vue:22
+msgid "Exit"
+msgstr "退出"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1911
+#: frontend/src/apps/writer/components/Navbar.vue:391
+msgid "Export"
+msgstr "导出"
+
+#: frontend/src/apps/writer/components/Navbar.vue:201
+msgid "Export DOCX"
+msgstr "导出 DOCX"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1912
+msgid "Export as CSV"
+msgstr "导出为 CSV"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1914
+msgid "Export as PDF"
+msgstr "导出为 PDF"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1913
+msgid "Export as XLSX"
+msgstr "导出为 XLSX"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:131
+msgid "Extend selection"
+msgstr "扩展选区"
+
+#: frontend/src/apps/drive/components/Settings/SettingsDialog.vue:43
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:3
+msgid "External Access"
+msgstr "外部访问"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4903
+msgid "Failed to load cell history"
+msgstr "无法加载单元格历史"
+
+#: frontend/src/apps/drive/resources/files.js:222
+msgid "Failed to update favourite status"
+msgstr "无法更新收藏状态"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:626
+#: frontend/src/apps/drive/components/Navbar.vue:268
+#: frontend/src/apps/writer/components/Navbar.vue:317
+msgid "Favourite"
+msgstr "收藏"
+
+#: frontend/src/apps/drive/components/BottomBar.vue:51
+#: frontend/src/apps/drive/components/Sidebar.vue:173
+msgid "Favourites"
+msgstr "收藏"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:115
+msgid "File"
+msgstr "文件"
+
+#: frontend/src/apps/drive/pages/Attachments.vue:7
+msgid "Files attached to documents will show up here."
+msgstr "文档中的附件将显示在这里。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1184
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1186
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:247
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:249
+msgid "Fill colour"
+msgstr "填充颜色"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:105
+msgid "Fill down"
+msgstr "向下填充"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:106
+msgid "Fill right"
+msgstr "向右填充"
+
+#: frontend/src/apps/drive/components/DriveToolBar.vue:55
+msgid "Filter"
+msgstr "筛选"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1071
+msgid "Filter column"
+msgstr "筛选列"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:84
+msgid "Filter columns…"
+msgstr "筛选列…"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:554
+msgid "Filter mode"
+msgstr "筛选模式"
+
+#: frontend/src/apps/drive/components/DriveToolBar.vue:31
+#: frontend/src/apps/sheets/components/SheetEditor/FindReplace.vue:11
+msgid "Find"
+msgstr "查找"
+
+#: frontend/src/apps/sheets/components/SheetEditor/FindReplace.vue:4
+msgid "Find & Replace"
+msgstr "查找和替换"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:85
+msgid "Find & replace"
+msgstr "查找和替换"
+
+#: frontend/src/apps/sheets/components/SheetEditor/FindReplace.vue:24
+msgid "Find next"
+msgstr "查找下一个"
+
+#: frontend/src/apps/drive/pages/Signup.vue:37
+msgid "First Name"
+msgstr "名"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:21
+msgid "First row is header"
+msgstr "首行为表头"
+
+#: frontend/src/apps/drive/components/Navbar.vue:363
+#: frontend/src/apps/writer/components/Navbar.vue:407
+msgid "Folder"
+msgstr "文件夹"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:111
+msgid "Font Color"
+msgstr "文字颜色"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:210
+#: frontend/src/apps/writer/components/WriterSettings.vue:17
+msgid "Font family"
+msgstr "字体"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:213
+#: frontend/src/apps/writer/components/WriterSettings.vue:25
+msgid "Font size"
+msgstr "字号"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:144
+msgid "FontOptions"
+msgstr "字体选项"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:91
+msgid "Footer left"
+msgstr "页脚左侧"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:99
+msgid "Footer right"
+msgstr "页脚右侧"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:124
+msgid "Footer separator line"
+msgstr "页脚分隔线"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:57
+msgid "Format"
+msgstr "格式"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:161
+msgid "Format as currency"
+msgstr "设为货币格式"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:160
+msgid "Format as date"
+msgstr "设为日期格式"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:158
+msgid "Format as number"
+msgstr "设为数字格式"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:162
+msgid "Format as percent"
+msgstr "设为百分比格式"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:159
+msgid "Format as time"
+msgstr "设为时间格式"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1037
+msgid "Format code"
+msgstr "格式代码"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:268
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:60
+msgid "Format painter"
+msgstr "格式刷"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:810
+msgid "Freeze cols to here"
+msgstr "冻结到此列"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:808
+msgid "Freeze rows to here"
+msgstr "冻结到此行"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:775
+msgid "Freeze up to this column"
+msgstr "冻结到此列"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:790
+msgid "Freeze up to this row"
+msgstr "冻结到此行"
+
+#: frontend/src/apps/drive/pages/DriveLayout.vue:143
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:72
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1815
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1816
+msgid "General"
+msgstr "常规"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue:19
+msgid "General Access"
+msgstr "常规访问权限"
+
+#: frontend/src/apps/drive/ui/drive/components/ShareDialog.vue:18
+msgid "General access"
+msgstr "常规访问权限"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:71
+msgid "Generate Keys"
+msgstr "生成密钥"
+
+#: frontend/src/apps/drive/resources/files.js:285
+msgid "Go"
+msgstr "前往"
+
+#: frontend/src/apps/drive/components/ErrorPage.vue:16
+msgid "Go Back"
+msgstr "返回"
+
+#: frontend/src/apps/drive/components/ErrorPage.vue:24
+#: frontend/src/apps/writer/components/ErrorPage.vue:38
+msgid "Go Home"
+msgstr "返回首页"
+
+#: frontend/src/apps/drive/ui/drive/js/resources.js:17
+msgid "Go to folder"
+msgstr "前往文件夹"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:585
+#: frontend/src/apps/drive/components/Navbar.vue:215
+msgid "Go to original"
+msgstr "前往原始文件"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4714
+msgid "Greater or equal"
+msgstr "大于或等于"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1904
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4712
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:961
+msgid "Greater than"
+msgstr "大于"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:962
+msgid "Greater than or equal"
+msgstr "大于或等于"
+
+#: frontend/src/apps/writer/components/RoundedListView.vue:24
+msgid "Grid"
+msgstr "网格"
+
+#: frontend/src/apps/sheets/pages/Home.vue:46
+msgid "Grid view"
+msgstr "网格视图"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:72
+msgid "Header & footer"
+msgstr "页眉与页脚"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:77
+msgid "Header left"
+msgstr "页眉左侧"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:84
+msgid "Header right"
+msgstr "页眉右侧"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:118
+msgid "Header separator line"
+msgstr "页眉分隔线"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:101
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:96
+msgid "Heading"
+msgstr "标题"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:81
+msgid "Heading 1"
+msgstr "标题 1"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:82
+msgid "Heading 2"
+msgstr "标题 2"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:83
+msgid "Heading 3"
+msgstr "标题 3"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:84
+msgid "Heading 4"
+msgstr "标题 4"
+
+#: frontend/src/apps/writer/components/ToC.vue:11
+#: frontend/src/apps/writer/components/ToC.vue:98
+msgid "Hide"
+msgstr "隐藏"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:772
+msgid "Hide column"
+msgstr "隐藏列"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:787
+msgid "Hide row"
+msgstr "隐藏行"
+
+#: frontend/src/apps/drive/components/BottomBar.vue:31
+#: frontend/src/apps/drive/components/Sidebar.vue:161
+#: frontend/src/apps/drive/data/breadcrumbs.ts:138
+#: frontend/src/apps/drive/ui/drive/components/MoveDialog.vue:185
+#: frontend/src/apps/drive/ui/drive/components/MoveDialog.vue:198
+msgid "Home"
+msgstr "首页"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:7
+msgid "Horizontal"
+msgstr "水平对齐"
+
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:107
+msgid "ID:"
+msgstr "标识："
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1238
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4729
+msgid "Icon set"
+msgstr "图标集"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:159
+msgid "Image / Gallery"
+msgstr "图片/图库"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1917
+#: frontend/src/apps/writer/components/Navbar.vue:431
+msgid "Import"
+msgstr "导入"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:115
+msgid "Import / export"
+msgstr "导入/导出"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1918
+msgid "Import CSV"
+msgstr "导入 CSV"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1919
+msgid "Import XLSX"
+msgstr "导入 XLSX"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:202
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:65
+msgid "Increase decimal places"
+msgstr "增加小数位数"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:72
+msgid "Indent"
+msgstr "增加缩进"
+
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:9
+msgid "Information"
+msgstr "信息"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:25
+msgid "Inner borders"
+msgstr "内部边框"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1025
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:84
+msgid "Insert"
+msgstr "插入"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:765
+msgid "Insert N columns…"
+msgstr "插入多列…"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:783
+msgid "Insert N rows…"
+msgstr "插入多行…"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:188
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:2
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:303
+msgid "Insert chart"
+msgstr "插入图表"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:821
+msgid "Insert chart…"
+msgstr "插入图表…"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:763
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:804
+msgid "Insert column left"
+msgstr "在左侧插入列"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:764
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:805
+msgid "Insert column right"
+msgstr "在右侧插入列"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:896
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:69
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:109
+msgid "Insert hyperlink"
+msgstr "插入超链接"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:280
+msgid "Insert hyperlink (Ctrl+L)"
+msgstr "插入超链接（Ctrl+L）"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:820
+msgid "Insert pivot table…"
+msgstr "插入数据透视表…"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:781
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:800
+msgid "Insert row above"
+msgstr "在上方插入行"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:782
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:801
+msgid "Insert row below"
+msgstr "在下方插入行"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:154
+msgid "Insert rows / columns"
+msgstr "插入行/列"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:822
+msgid "Insert slicer"
+msgstr "插入切片器"
+
+#: frontend/src/apps/drive/ui/drive/components/ShareDialog.vue:94
+#: frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue:130
+msgid "Invite"
+msgstr "邀请"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1906
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4721
+msgid "Is empty"
+msgstr "为空"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1907
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4722
+msgid "Is not empty"
+msgstr "不为空"
+
+#: frontend/src/apps/drive/components/SyncBreakdown.vue:125
+msgid "Is there an issue with your configuration?"
+msgstr "配置是否有误？"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:25
+msgid "It may have been deleted, or the link is wrong."
+msgstr "表格可能已被删除，或链接有误。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:116
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:107
+msgid "Italic"
+msgstr "斜体"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:221
+msgid "Italic (Ctrl+I)"
+msgstr "斜体（Ctrl+I）"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:942
+msgid "Item"
+msgstr "选项"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:929
+msgid "Items"
+msgstr "选项"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:132
+msgid "Jump to data-region edge"
+msgstr "跳至数据区域边缘"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:133
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:134
+msgid "Jump to start / end"
+msgstr "跳至开头/末尾"
+
+#: frontend/src/apps/sheets/components/SheetEditor/AskBar.vue:48
+msgid "Keep"
+msgstr "保留"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1062
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:136
+msgid "Keyboard shortcuts"
+msgstr "键盘快捷键"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:934
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:939
+msgid "Label colour"
+msgstr "标签颜色"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:53
+msgid "Labels"
+msgstr "标签"
+
+#: frontend/src/apps/drive/components/ListView.vue:32
+#: frontend/src/apps/drive/components/ListView.vue:33
+#: frontend/src/apps/sheets/pages/Home.vue:470
+msgid "Last Modified"
+msgstr "修改时间"
+
+#: frontend/src/apps/drive/pages/Signup.vue:45
+msgid "Last Name"
+msgstr "姓"
+
+#: frontend/src/apps/writer/components/WriterDocumentsSkeleton.vue:36
+msgid "Last seven days"
+msgstr "最近七天"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:8
+msgid "Left"
+msgstr "左对齐"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:30
+msgid "Left border"
+msgstr "左边框"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4715
+msgid "Less or equal"
+msgstr "小于或等于"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1905
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4713
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:963
+msgid "Less than"
+msgstr "小于"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:964
+msgid "Less than or equal"
+msgstr "小于或等于"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:12
+msgid ""
+"Let WebDAV clients (Windows Explorer, Finder, rclone…) connect to Drive."
+msgstr "允许 WebDAV 客户端（Windows 资源管理器、访达、rclone 等）连接云盘。"
+
+#: frontend/src/apps/drive/components/Sidebar.vue:96
+msgid "Light"
+msgstr "浅色"
+
+#: frontend/src/apps/writer/components/SpacingDialog.vue:22
+#: frontend/src/apps/writer/components/WriterSettings.vue:33
+msgid "Line spacing"
+msgstr "行距"
+
+#: frontend/src/apps/drive/components/Navbar.vue:368
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:110
+msgid "Link"
+msgstr "链接"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:900
+msgid "Link URL"
+msgstr "链接地址"
+
+#: frontend/src/apps/drive/components/NewLinkDialog.vue:12
+msgid "Link name"
+msgstr "链接名称"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:230
+#: frontend/src/apps/drive/components/GenericPage.vue:236
+#: frontend/src/apps/drive/components/GenericPage.vue:242
+#: frontend/src/apps/drive/components/GenericPage.vue:248
+#: frontend/src/apps/drive/components/GenericPage.vue:254
+#: frontend/src/apps/writer/components/CommentEditor.vue:91
+#: frontend/src/apps/writer/components/RoundedListView.vue:29
+msgid "List"
+msgstr "列表"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:920
+msgid "List of items"
+msgstr "选项列表"
+
+#: frontend/src/apps/sheets/pages/Home.vue:38
+msgid "List view"
+msgstr "列表视图"
+
+#: frontend/src/apps/sheets/pages/Home.vue:250
+msgid "Load More"
+msgstr "加载更多"
+
+#: frontend/src/apps/sheets/pages/Home.vue:181
+msgid "Load more"
+msgstr "加载更多"
+
+#: frontend/src/apps/sheets/pages/Home.vue:617
+msgid "Load more failed"
+msgstr "加载更多失败"
+
+#: frontend/src/apps/drive/components/DriveToolBar.vue:51
+#: frontend/src/apps/drive/components/SyncBreakdown.vue:2
+#: frontend/src/apps/writer/components/DocumentList.vue:23
+msgid "Loading..."
+msgstr "正在加载…"
+
+#: frontend/src/apps/sheets/components/SheetEditor/CellHistoryPopover.vue:4
+#: frontend/src/apps/sheets/components/SheetEditor/VersionHistory.vue:12
+msgid "Loading…"
+msgstr "正在加载…"
+
+#: frontend/src/apps/writer/components/Navbar.vue:365
+msgid "Lock"
+msgstr "锁定"
+
+#: frontend/src/apps/writer/pages/Document.vue:28
+msgid "Locked document."
+msgstr "已锁定文档。"
+
+#: frontend/src/apps/drive/pages/Signup.vue:156
+msgid "Log in"
+msgstr "登录"
+
+#: frontend/src/apps/drive/components/Sidebar.vue:125
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1367
+#: frontend/src/apps/sheets/pages/Home.vue:340
+#: frontend/src/apps/writer/components/Navbar.vue:242
+msgid "Log out"
+msgstr "退出登录"
+
+#: frontend/src/apps/drive/components/ErrorPage.vue:27
+#: frontend/src/apps/writer/components/ErrorPage.vue:41
+msgid "Login"
+msgstr "登录"
+
+#: frontend/src/apps/drive/components/Sidebar.vue:77
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:66
+msgid "Manage"
+msgstr "管理"
+
+#: frontend/src/apps/writer/components/VersionsSidebar.vue:43
+msgid "Manual"
+msgstr "手动"
+
+#: frontend/src/apps/writer/components/Navbar.vue:418
+msgid "Markdown"
+msgstr "Markdown"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:211
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1209
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:981
+msgid "Max"
+msgstr "最大值"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1210
+msgid "Max colour"
+msgstr "最大值颜色"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1864
+msgid "Medium"
+msgstr "中"
+
+#: frontend/src/apps/drive/ui/drive/components/ShareDialog.vue:32
+#: frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue:39
+msgid "Members"
+msgstr "成员"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:70
+msgid "Merge / unmerge"
+msgstr "合并/取消合并"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:289
+msgid "Merge / unmerge cells"
+msgstr "合并/取消合并单元格"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1205
+msgid "Mid"
+msgstr "中间值"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1206
+msgid "Mid colour"
+msgstr "中间值颜色"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:14
+msgid "Middle"
+msgstr "垂直居中"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:210
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1201
+msgid "Min"
+msgstr "最小值"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1202
+msgid "Min colour"
+msgstr "最小值颜色"
+
+#: frontend/src/apps/sheets/components/SheetEditor/AISettingsDialog.vue:46
+msgid "Model"
+msgstr "模型"
+
+#: frontend/src/apps/drive/components/DriveToolBar.vue:193
+#: frontend/src/apps/drive/components/GenericPage.vue:128
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:27
+msgid "Modified"
+msgstr "修改时间"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1800
+msgid "Mono"
+msgstr "等宽字体"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:310
+#: frontend/src/apps/sheets/pages/Home.vue:56
+msgid "More"
+msgstr "更多"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:618
+#: frontend/src/apps/drive/components/Navbar.vue:262
+#: frontend/src/apps/writer/components/Navbar.vue:300
+msgid "Move"
+msgstr "移动"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:768
+msgid "Move column left"
+msgstr "向左移动列"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:769
+msgid "Move column right"
+msgstr "向右移动列"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:241
+msgid "Move selected files"
+msgstr "移动所选文件"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:127
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:128
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:129
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:130
+msgid "Move selection"
+msgstr "移动选区"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:44
+#: frontend/src/apps/writer/components/RemoveDialog.vue:52
+msgid "Move to Trash"
+msgstr "移入回收站"
+
+#: frontend/src/apps/sheets/pages/Home.vue:290
+msgid "Move to trash"
+msgstr "移入回收站"
+
+#: frontend/src/apps/sheets/pages/Home.vue:274
+msgid "Move to trash?"
+msgstr "移入回收站？"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:42
+#: frontend/src/apps/writer/components/RemoveDialog.vue:48
+msgid "Move {0} to Trash"
+msgstr "将 {0} 移入回收站"
+
+#: frontend/src/apps/drive/resources/files.js:283
+msgid "Moved to {0}"
+msgstr "已移动到 {0}"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:63
+#: frontend/src/apps/writer/components/RemoveDialog.vue:56
+msgid "Moved {0} to Trash."
+msgstr "已将 {0} 移入回收站。"
+
+#: frontend/src/apps/drive/ui/drive/components/MoveDialog.vue:85
+msgid "Moving to:"
+msgstr "移动到："
+
+#: frontend/src/apps/sheets/pages/Home.vue:480
+msgid "My sheets"
+msgstr "我的表格"
+
+#: frontend/src/apps/drive/components/DriveToolBar.vue:185
+#: frontend/src/apps/drive/components/GenericPage.vue:123
+#: frontend/src/apps/drive/components/ListView.vue:20
+#: frontend/src/apps/drive/components/ListView.vue:21
+#: frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue:12
+#: frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue:51
+#: frontend/src/apps/sheets/pages/Home.vue:452
+#: frontend/src/apps/sheets/pages/Trash.vue:97
+msgid "Name"
+msgstr "名称"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:5301
+msgid "Name is empty or already used."
+msgstr "名称为空或已被使用。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/VersionHistory.vue:72
+msgid "Name this version"
+msgstr "为此版本命名"
+
+#: frontend/src/apps/drive/components/NewFolderDialog.vue:11
+#: frontend/src/apps/writer/components/NewVersionDialog.vue:2
+msgid "Name:"
+msgstr "名称："
+
+#: frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue:2
+msgid "Named ranges"
+msgstr "命名区域"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:89
+msgid "Named ranges…"
+msgstr "命名区域…"
+
+#: frontend/src/apps/sheets/components/SheetEditor/VersionHistory.vue:91
+msgid "Named versions only"
+msgstr "仅显示命名版本"
+
+#: frontend/src/apps/writer/components/Navbar.vue:70
+msgid "New"
+msgstr "新建"
+
+#: frontend/src/apps/drive/components/NewLinkDialog.vue:2
+msgid "New Link"
+msgstr "新建链接"
+
+#: frontend/src/apps/sheets/pages/Home.vue:117
+#: frontend/src/apps/sheets/pages/Home.vue:127
+#: frontend/src/apps/sheets/pages/Home.vue:520
+#: frontend/src/apps/sheets/pages/Home.vue:59
+msgid "New Sheet"
+msgstr "新建表格"
+
+#: frontend/src/apps/writer/components/CoreEditor.vue:370
+msgid "New comments aren't supported on this doc."
+msgstr "此文档不支持添加评论。"
+
+#: frontend/src/apps/writer/pages/WriterLayout.vue:39
+msgid "New document"
+msgstr "新建文档"
+
+#: frontend/src/apps/drive/pages/DriveLayout.vue:96
+#: frontend/src/apps/drive/ui/drive/components/MoveDialog.vue:56
+msgid "New folder"
+msgstr "新建文件夹"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:150
+msgid "New line in cell"
+msgstr "单元格内换行"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:744
+msgid "New name"
+msgstr "新名称"
+
+#: frontend/src/apps/sheets/pages/Home.vue:365
+msgid "New sheet"
+msgstr "新建表格"
+
+#: frontend/src/apps/sheets/pages/Home.vue:261
+msgid "New title"
+msgstr "新标题"
+
+#: frontend/src/apps/drive/components/FileTypePreview/PDFPreview.vue:15
+msgid "Next"
+msgstr "下一项"
+
+#: frontend/src/apps/drive/components/Settings/StorageSettings.vue:31
+msgid "No Storage Used"
+msgstr "尚未使用存储空间"
+
+#: frontend/src/apps/drive/pages/Attachments.vue:6
+msgid "No attachments yet"
+msgstr "暂无附件"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:34
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:77
+msgid "No border"
+msgstr "无边框"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartView.vue:11
+msgid "No data"
+msgstr "暂无数据"
+
+#: frontend/src/apps/drive/pages/Documents.vue:6
+msgid "No documents yet"
+msgstr "暂无文档"
+
+#: frontend/src/apps/writer/components/RoundedListView.vue:134
+msgid "No documents yet."
+msgstr "暂无文档。"
+
+#: frontend/src/apps/drive/pages/Favourites.vue:6
+msgid "No favourites yet"
+msgstr "暂无收藏"
+
+#: frontend/src/apps/drive/pages/Personal.vue:10
+msgid "No files yet"
+msgstr "暂无文件"
+
+#: frontend/src/apps/sheets/pages/Home.vue:509
+msgid "No matches for \"{0}\""
+msgstr "没有与“{0}”匹配的结果"
+
+#: frontend/src/apps/sheets/components/SheetEditor/PivotFieldPicker.vue:55
+msgid "No matching fields"
+msgstr "没有匹配的字段"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:606
+msgid "No matching values"
+msgstr "没有匹配的值"
+
+#: frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue:48
+msgid "No named ranges defined yet."
+msgstr "暂无命名区域。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/VersionHistory.vue:16
+msgid "No named versions yet."
+msgstr "暂无命名版本。"
+
+#: frontend/src/apps/drive/components/SyncBreakdown.vue:42
+msgid "No new files are available."
+msgstr "没有新文件。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:431
+msgid "No notes yet."
+msgstr "暂无批注。"
+
+#: frontend/src/apps/drive/pages/Notifications.vue:62
+msgid "No notifications"
+msgstr "暂无通知"
+
+#: frontend/src/apps/drive/pages/Slides.vue:6
+msgid "No presentations yet"
+msgstr "暂无演示文稿"
+
+#: frontend/src/apps/drive/pages/Recents.vue:8
+msgid "No recent files"
+msgstr "暂无最近使用的文件"
+
+#: frontend/src/apps/sheets/components/SheetEditor/VersionHistory.vue:16
+msgid "No saved versions yet."
+msgstr "暂无已保存的版本。"
+
+#: frontend/src/apps/drive/pages/Personal.vue:5
+msgid "No shared files"
+msgstr "暂无共享文件"
+
+#: frontend/src/apps/sheets/pages/Home.vue:115
+msgid "No sheets yet"
+msgstr "暂无表格"
+
+#: frontend/src/apps/drive/ui/drive/components/TagInput/TagInput.vue:135
+msgid "No users found"
+msgstr "未找到用户"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:206
+msgid "None (plot each row)"
+msgstr "无（逐行绘制）"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:960
+msgid "Not between"
+msgstr "不介于"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4717
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:966
+msgid "Not equal to"
+msgstr "不等于"
+
+#: frontend/src/apps/drive/pages/Folder.vue:7
+msgid "Nothing here"
+msgstr "这里还没有内容"
+
+#: frontend/src/apps/sheets/pages/Home.vue:513
+msgid "Nothing shared with you yet"
+msgstr "暂无与你共享的表格"
+
+#: frontend/src/apps/drive/components/Sidebar.vue:150
+msgid "Notifications"
+msgstr "通知"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1819
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:921
+msgid "Number"
+msgstr "数字"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:190
+msgid "Number format"
+msgstr "数字格式"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:63
+msgid "Numbers"
+msgstr "数字"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:79
+msgid "Numeric only"
+msgstr "仅数字"
+
+#: frontend/src/apps/drive/components/UploadTracker.vue:78
+msgid "OK"
+msgstr "确定"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:22
+msgid "Off by default — turn on before connecting a client."
+msgstr "默认关闭，连接客户端前请先开启。"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:544
+msgid "Open"
+msgstr "打开"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:38
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:39
+msgid "Open Sheets menu"
+msgstr "打开表格菜单"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:597
+#: frontend/src/apps/drive/components/Navbar.vue:209
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:103
+msgid "Open in Desk"
+msgstr "在工作台中打开"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:550
+msgid "Open in new tab"
+msgstr "在新标签页中打开"
+
+#: frontend/src/apps/sheets/pages/SheetEditor.vue:13
+msgid "Open on desktop"
+msgstr "在桌面端打开"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:253
+msgid "Open selected file in new tab"
+msgstr "在新标签页中打开所选文件"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:124
+msgid "Options"
+msgstr "选项"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:154
+msgid "Ordered List"
+msgstr "有序列表"
+
+#: frontend/src/apps/drive/components/DriveListRow.vue:282
+msgid "Organization"
+msgstr "组织"
+
+#: frontend/src/apps/drive/components/Sidebar.vue:115
+msgid "Others"
+msgstr "其他"
+
+#: frontend/src/apps/writer/components/CoreEditor.vue:189
+msgid "Outdated"
+msgstr "已过时"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:24
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:76
+msgid "Outside borders"
+msgstr "外边框"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:2453
+msgid "Overflow"
+msgstr "溢出"
+
+#: frontend/src/apps/drive/components/DriveToolBar.vue:189
+#: frontend/src/apps/drive/components/ListView.vue:26
+#: frontend/src/apps/drive/components/ListView.vue:27
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:11
+#: frontend/src/apps/sheets/pages/Home.vue:462
+msgid "Owner"
+msgstr "所有者"
+
+#: frontend/src/apps/drive/ui/drive/components/ShareDialog.vue:66
+msgid "Owner (you)"
+msgstr "所有者（你）"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:167
+msgid "Page Break"
+msgstr "分页符"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:124
+msgid "Paint Styles"
+msgstr "格式刷"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:80
+msgid "Paragraph"
+msgstr "正文"
+
+#: frontend/src/apps/writer/components/SpacingDialog.vue:25
+msgid "Paragraph Spacing"
+msgstr "段落间距"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:41
+msgid "Paragraph spacing"
+msgstr "段落间距"
+
+#: frontend/src/apps/drive/pages/Signup.vue:53
+msgid "Password"
+msgstr "密码"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:153
+msgid "Paste"
+msgstr "粘贴"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:797
+msgid "Paste formats only"
+msgstr "仅粘贴格式"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:798
+msgid "Paste formulas only"
+msgstr "仅粘贴公式"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:796
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:108
+msgid "Paste values only"
+msgstr "仅粘贴值"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1822
+msgid "Percent"
+msgstr "百分比"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:198
+msgid "Percentage"
+msgstr "百分比"
+
+#: frontend/src/apps/sheets/components/SheetEditor/SplitTextPopover.vue:62
+msgid "Period"
+msgstr "句点"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:62
+msgid "Pick a column"
+msgstr "选择列"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:176
+msgid "Pick a series to see a preview"
+msgstr "选择系列以查看预览"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:534
+msgid "Pivot table options"
+msgstr "数据透视表选项"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:85
+msgid "Pivot table…"
+msgstr "数据透视表…"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1817
+msgid "Plain text"
+msgstr "纯文本"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:79
+msgid "Please copy the API secret now. You won't be able to see it again!"
+msgstr "请立即复制 API 密钥口令，关闭后将无法再次查看！"
+
+#: frontend/src/apps/drive/components/FileTypePreview/MSOfficePreview.vue:53
+msgid "Please set up your Drive Settings."
+msgstr "请先完成云盘设置。"
+
+#: frontend/src/apps/drive/components/Navbar.vue:351
+msgid "Presentation"
+msgstr "演示文稿"
+
+#: frontend/src/apps/drive/components/Sidebar.vue:216
+msgid "Presentations"
+msgstr "演示文稿"
+
+#: frontend/src/apps/drive/components/FileTypePreview/PDFPreview.vue:13
+msgid "Prev"
+msgstr "上一项"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:538
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:173
+#: frontend/src/apps/sheets/components/SheetEditor/PivotDialog.vue:115
+msgid "Preview"
+msgstr "预览"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:70
+msgid "Print settings"
+msgstr "打印设置"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:815
+msgid "Protect range"
+msgstr "保护区域"
+
+#: frontend/src/apps/drive/components/DriveListRow.vue:281
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:171
+msgid "Public"
+msgstr "公开"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:111
+msgid "Quick filter on column"
+msgstr "快速筛选列"
+
+#: frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue:27
+#: frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue:51
+msgid "Range"
+msgstr "区域"
+
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:51
+msgid "Reading time"
+msgstr "阅读时长"
+
+#: frontend/src/apps/drive/components/BottomBar.vue:37
+#: frontend/src/apps/drive/components/Sidebar.vue:167
+msgid "Recents"
+msgstr "最近使用"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:102
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:103
+msgid "Redo"
+msgstr "重做"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:262
+msgid "Redo (Ctrl+Y)"
+msgstr "重做（Ctrl+Y）"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartOverlay.vue:34
+msgid "Refresh data"
+msgstr "刷新数据"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:71
+msgid "Regenerate Secret"
+msgstr "重新生成密钥口令"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:996
+msgid "Reject the input"
+msgstr "拒绝输入"
+
+#: frontend/src/apps/drive/ui/drive/components/ShareDialog.vue:159
+#: frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue:53
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:906
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:33
+msgid "Remove"
+msgstr "移除"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue:328
+msgid "Remove access"
+msgstr "移除访问权限"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:652
+msgid "Remove from Recents"
+msgstr "从最近使用中移除"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:945
+msgid "Remove item"
+msgstr "移除选项"
+
+#: frontend/src/apps/sheets/components/SheetEditor/LinkPreviewCard.vue:59
+msgid "Remove link"
+msgstr "移除链接"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:816
+msgid "Remove protection"
+msgstr "取消保护"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1005
+msgid "Remove rule"
+msgstr "移除规则"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1075
+msgid "Remove slicer"
+msgstr "移除切片器"
+
+#: frontend/src/apps/drive/resources/permissions.js:62
+msgid "Removed invite"
+msgstr "已移除邀请"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:612
+#: frontend/src/apps/drive/components/Navbar.vue:256
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:728
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:749
+#: frontend/src/apps/sheets/pages/Home.vue:265
+#: frontend/src/apps/sheets/pages/Home.vue:564
+#: frontend/src/apps/writer/components/Navbar.vue:306
+#: frontend/src/apps/writer/components/ToC.vue:356
+msgid "Rename"
+msgstr "重命名"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:742
+#: frontend/src/apps/sheets/pages/Home.vue:259
+msgid "Rename sheet"
+msgstr "重命名表格"
+
+#: frontend/src/apps/sheets/components/SheetEditor/VersionHistory.vue:72
+msgid "Rename this version"
+msgstr "重命名此版本"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:104
+msgid "Repeat last action"
+msgstr "重复上次操作"
+
+#: frontend/src/apps/sheets/components/SheetEditor/FindReplace.vue:25
+#: frontend/src/apps/sheets/components/SheetEditor/LinkPreviewCard.vue:77
+msgid "Replace"
+msgstr "替换"
+
+#: frontend/src/apps/sheets/components/SheetEditor/LinkPreviewCard.vue:76
+msgid "Replace URL with its title?"
+msgstr "将网址替换为其标题？"
+
+#: frontend/src/apps/sheets/components/SheetEditor/FindReplace.vue:20
+msgid "Replace with"
+msgstr "替换为"
+
+#: frontend/src/apps/writer/components/FloatingComments.vue:156
+msgid "Reply"
+msgstr "回复"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1121
+msgid "Reply…"
+msgstr "回复…"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:135
+msgid "Reset"
+msgstr "重置"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:82
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:98
+msgid "Reset zoom"
+msgstr "重置缩放"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1097
+#: frontend/src/apps/writer/components/CoreEditor.vue:182
+msgid "Resolved"
+msgstr "已解决"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:520
+#: frontend/src/apps/drive/utils/confirmActions.js:26
+#: frontend/src/apps/sheets/pages/Trash.vue:41
+#: frontend/src/apps/writer/components/RemoveDialog.vue:42
+#: frontend/src/apps/writer/components/VersionsSidebar.vue:29
+msgid "Restore"
+msgstr "恢复"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useVersionHistory.js:225
+#: frontend/src/apps/sheets/components/SheetEditor/useVersionHistory.js:284
+#: frontend/src/apps/sheets/pages/Trash.vue:129
+msgid "Restore failed"
+msgstr "恢复失败"
+
+#: frontend/src/apps/sheets/components/SheetEditor/VersionPreviewBanner.vue:39
+msgid "Restore this version"
+msgstr "恢复此版本"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:22
+#: frontend/src/apps/writer/components/RemoveDialog.vue:35
+msgid "Restore {0}"
+msgstr "恢复 {0}"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:33
+#: frontend/src/apps/writer/components/RemoveDialog.vue:45
+msgid "Restored {0}."
+msgstr "已恢复 {0}。"
+
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:176
+#: frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue:262
+msgid "Restricted"
+msgstr "受限"
+
+#: frontend/src/apps/sheets/pages/Home.vue:99
+msgid "Retry"
+msgstr "重试"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:83
+msgid "Retry save"
+msgstr "重新保存"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:10
+msgid "Right"
+msgstr "右对齐"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:31
+msgid "Right border"
+msgstr "右边框"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:17
+msgid "Root Folder Name"
+msgstr "根文件夹名称"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:71
+msgid "Rows sharing the same {0} are grouped and summarised."
+msgstr "按相同的{0}分组并汇总。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1166
+msgid "Rule type"
+msgstr "规则类型"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1155
+msgid "Rules on this sheet"
+msgstr "此工作表的规则"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:50
+msgid "S3 Bucket"
+msgstr "S3 存储桶"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:32
+msgid "S3 Settings"
+msgstr "S3 设置"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:144
+msgid "S3 settings updated successfully"
+msgstr "S3 设置已更新"
+
+#: frontend/src/apps/sheets/components/SheetEditor/AISettingsDialog.vue:67
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:82
+msgid "Save"
+msgstr "保存"
+
+#: frontend/src/apps/writer/components/CoreEditor.vue:416
+msgid "Saved document"
+msgstr "文档已保存"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:135
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:136
+msgid "Scroll one screen"
+msgstr "滚动一屏"
+
+#: frontend/src/apps/drive/components/Sidebar.vue:144
+msgid "Search"
+msgstr "搜索"
+
+#: frontend/src/apps/sheets/components/SheetEditor/PivotFieldPicker.vue:37
+msgid "Search fields…"
+msgstr "搜索字段…"
+
+#: frontend/src/apps/sheets/pages/Home.vue:76
+msgid "Search sheets…"
+msgstr "搜索表格…"
+
+#: frontend/src/apps/writer/components/TemplateDialog.vue:13
+msgid "Search templates..."
+msgstr "搜索模板…"
+
+#: frontend/src/apps/writer/components/SearchDialog.vue:11
+msgid "Search through documents..."
+msgstr "搜索文档…"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:586
+msgid "Search…"
+msgstr "搜索…"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:229
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1079
+msgid "Select all"
+msgstr "全选"
+
+#: frontend/src/apps/drive/components/ListView.vue:16
+msgid "Select all visible items"
+msgstr "选择所有可见项目"
+
+#: frontend/src/apps/drive/components/DriveToolBar.vue:11
+msgid "Select all {0}"
+msgstr "全选 {0} 项"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:140
+msgid "Select column"
+msgstr "选择列"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:141
+msgid "Select data / all"
+msgstr "选择数据/全选"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:142
+msgid "Select entire sheet"
+msgstr "选择整个工作表"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:139
+msgid "Select row"
+msgstr "选择行"
+
+#: frontend/src/apps/drive/components/DriveListRow.vue:73
+#: frontend/src/apps/drive/components/GridView.vue:57
+msgid "Select {0}"
+msgstr "选择 {0}"
+
+#: frontend/src/apps/sheets/components/SheetEditor/SplitTextPopover.vue:61
+msgid "Semicolon"
+msgstr "分号"
+
+#: frontend/src/apps/sheets/components/SheetEditor/SplitTextPopover.vue:3
+msgid "Separator"
+msgstr "分隔符"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:76
+msgid "Series"
+msgstr "系列"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1799
+msgid "Serif"
+msgstr "衬线字体"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:40
+msgid "Server URL"
+msgstr "服务器地址"
+
+#: frontend/src/apps/drive/components/FileTypePreview/MSOfficePreview.vue:17
+#: frontend/src/apps/drive/components/Sidebar.vue:120
+#: frontend/src/apps/drive/pages/DriveLayout.vue:81
+#: frontend/src/apps/writer/components/WriterSettings.vue:4
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:183
+msgid "Settings"
+msgstr "设置"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:605
+#: frontend/src/apps/drive/components/Navbar.vue:250
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:165
+#: frontend/src/apps/writer/components/Navbar.vue:275
+msgid "Share"
+msgstr "共享"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:166
+msgid "Share this sheet"
+msgstr "共享此表格"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:165
+msgid "Share · {0}"
+msgstr "共享 · {0}"
+
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:84
+msgid "Shared"
+msgstr "已共享"
+
+#: frontend/src/apps/drive/data/breadcrumbs.ts:155
+#: frontend/src/apps/sheets/pages/Home.vue:481
+msgid "Shared with me"
+msgstr "与我共享"
+
+#: frontend/src/apps/drive/components/DriveListRow.vue:284
+msgid "Shared with {0} users"
+msgstr "已与 {0} 位用户共享"
+
+#: frontend/src/apps/sheets/pages/Home.vue:162
+msgid "Shared ·"
+msgstr "已共享 ·"
+
+#: frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue:18
+#: frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue:51
+msgid "Sheet"
+msgstr "工作表"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:744
+msgid "Sheet name"
+msgstr "工作表名称"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1350
+msgid "Sheets"
+msgstr "表格"
+
+#: frontend/src/apps/sheets/pages/Home.vue:514
+msgid "Sheets others share with you show up here."
+msgstr "他人与你共享的表格将显示在这里。"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:556
+#: frontend/src/apps/drive/components/Navbar.vue:239
+#: frontend/src/apps/writer/components/Navbar.vue:312
+msgid "Show Info"
+msgstr "查看信息"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:127
+msgid "Show data labels"
+msgstr "显示数据标签"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:94
+msgid "Show formulas"
+msgstr "显示公式"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:128
+msgid "Show grid lines"
+msgstr "显示网格线"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:126
+msgid "Show legend"
+msgstr "显示图例"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:112
+msgid "Show page numbers"
+msgstr "显示页码"
+
+#: frontend/src/apps/sheets/components/SheetEditor/AISettingsDialog.vue:27
+msgid "Show the “Ask” entry point for everyone on this site."
+msgstr "向本站点的所有用户显示“询问”入口。"
+
+#: frontend/src/apps/drive/components/Navbar.vue:21
+msgid "Sign In"
+msgstr "登录"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:44
+msgid ""
+"Sign in with your Frappe password, or with the API key and secret below in "
+"place of username and password."
+msgstr "使用 Frappe 密码登录，或使用下方的 API 密钥和密钥口令代替用户名和密码。"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:61
+msgid "Signature Version"
+msgstr "签名版本"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4726
+msgid "Single colour rule"
+msgstr "单色规则"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:27
+msgid "Single side"
+msgstr "单侧边框"
+
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:166
+#: frontend/src/apps/drive/ui/drive/components/MoveDialog.vue:199
+msgid "Site"
+msgstr "站点"
+
+#: frontend/src/apps/drive/components/DriveToolBar.vue:197
+#: frontend/src/apps/drive/components/ListView.vue:38
+#: frontend/src/apps/drive/components/ListView.vue:39
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:21
+msgid "Size"
+msgstr "大小"
+
+#: frontend/src/apps/drive/components/DriveToolBar.vue:212
+msgid "Smart"
+msgstr "智能"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:72
+msgid "Smart Fill (Ctrl+E)"
+msgstr "智能填充（Ctrl+E）"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1488
+msgid "Smart Fill could not run."
+msgstr "无法执行智能填充。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:107
+msgid "Smart Fill from examples"
+msgstr "根据示例智能填充"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:129
+msgid "Smooth curves"
+msgstr "平滑曲线"
+
+#: frontend/src/apps/writer/components/CoreEditor.vue:326
+msgid "Something has gone wrong - please contact support."
+msgstr "出了点问题，请联系支持人员。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/AISettingsDialog.vue:103
+#: frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue:205
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1995
+msgid "Something went wrong"
+msgstr "出了点问题"
+
+#: frontend/src/apps/sheets/pages/Home.vue:623
+msgid "Something went wrong. Check your connection and retry."
+msgstr "出了点问题。请检查网络连接后重试。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:545
+msgid "Sort ascending"
+msgstr "升序排序"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:546
+msgid "Sort descending"
+msgstr "降序排序"
+
+#: frontend/src/apps/sheets/components/SheetEditor/PivotDialog.vue:12
+msgid "Source"
+msgstr "来源"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:7
+msgid "Source range"
+msgstr "来源区域"
+
+#: frontend/src/apps/sheets/components/SheetEditor/SplitTextPopover.vue:63
+msgid "Space"
+msgstr "空格"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:818
+msgid "Split text to columns"
+msgstr "文本分列"
+
+#: frontend/src/apps/drive/components/Navbar.vue:357
+msgid "Spreadsheet"
+msgstr "表格"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:130
+msgid "Stacked"
+msgstr "堆叠"
+
+#: frontend/src/apps/writer/components/CoreEditor.vue:14
+msgid "Start thinking..."
+msgstr "开始记录想法…"
+
+#: frontend/src/apps/writer/utils/exports.js:6
+msgid "Starting export..."
+msgstr "正在开始导出…"
+
+#: frontend/src/apps/drive/components/SyncBreakdown.vue:108
+msgid "Starting syncing."
+msgstr "正在开始同步。"
+
+#: frontend/src/apps/drive/components/Settings/SettingsDialog.vue:37
+#: frontend/src/apps/drive/components/Settings/StorageSettings.vue:2
+msgid "Statistics"
+msgstr "统计"
+
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:37
+msgid "Stats"
+msgstr "统计"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:2
+#: frontend/src/apps/drive/components/Settings/SettingsDialog.vue:57
+msgid "Storage"
+msgstr "存储空间"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:109
+msgid "Strike"
+msgstr "删除线"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:58
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:118
+msgid "Strikethrough"
+msgstr "删除线"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:224
+msgid "Strikethrough (Ctrl+Shift+X)"
+msgstr "删除线（Ctrl+Shift+X）"
+
+#: frontend/src/apps/drive/components/SyncBreakdown.vue:114
+msgid "Successfully synced"
+msgstr "同步成功"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:207
+msgid "Sum"
+msgstr "求和"
+
+#: frontend/src/apps/drive/components/Sidebar.vue:88
+msgid "Support"
+msgstr "支持"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:4
+msgid "Sync"
+msgstr "同步"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:122
+msgid "Sync files from S3"
+msgstr "从 S3 同步文件"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1801
+msgid "System"
+msgstr "系统字体"
+
+#: frontend/src/apps/sheets/components/SheetEditor/SplitTextPopover.vue:64
+msgid "Tab"
+msgstr "制表符"
+
+#: frontend/src/apps/writer/components/ToC.vue:28
+msgid "Tab name"
+msgstr "标签页名称"
+
+#: frontend/src/apps/writer/components/ToC.vue:55
+msgid "Tab options"
+msgstr "标签页选项"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:163
+msgid "Table"
+msgstr "表格"
+
+#: frontend/src/apps/writer/components/ToC.vue:10
+#: frontend/src/apps/writer/components/ToC.vue:6
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:58
+msgid "Table of Contents"
+msgstr "目录"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:51
+msgid "Task List"
+msgstr "任务列表"
+
+#: frontend/src/apps/writer/components/Navbar.vue:450
+msgid "Templates"
+msgstr "模板"
+
+#: frontend/src/apps/drive/pages/Signup.vue:73
+msgid "Terms and Policies"
+msgstr "条款与政策"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1176
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1178
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:236
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:238
+msgid "Text colour"
+msgstr "文字颜色"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:922
+msgid "Text length"
+msgstr "文本长度"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:275
+msgid "Text wrapping"
+msgstr "文字换行"
+
+#: frontend/src/apps/drive/components/Sidebar.vue:93
+msgid "Theme"
+msgstr "主题"
+
+#: frontend/src/apps/drive/ui/drive/components/MoveDialog.vue:314
+msgid "There is already a folder with this name here."
+msgstr "此位置已存在同名文件夹。"
+
+#: frontend/src/apps/drive/resources/files.js:242
+msgid "There was an error while clearing recents."
+msgstr "清空最近使用记录时出错。"
+
+#: frontend/src/apps/drive/components/SyncBreakdown.vue:123
+msgid "There was an error."
+msgstr "出错了。"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:12
+msgid "These items"
+msgstr "这些项目"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1865
+msgid "Thick"
+msgstr "粗"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1863
+msgid "Thin"
+msgstr "细"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:183
+msgid "This document"
+msgstr "此文档"
+
+#: frontend/src/apps/writer/components/Navbar.vue:202
+msgid ""
+"This document has multiple tabs. Export just the current tab, or all of "
+"them?"
+msgstr "此文档有多个标签页。要导出当前标签页，还是全部标签页？"
+
+#: frontend/src/apps/writer/pages/Document.vue:222
+msgid "This document uses an old schema. Collaborative editing is disabled."
+msgstr "此文档使用旧版格式，无法协作编辑。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:3680
+msgid "This range is protected and can’t be edited"
+msgstr "此区域已受保护，无法编辑"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:3679
+msgid "This sheet is protected"
+msgstr "此工作表已受保护"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:989
+msgid "This value is not allowed"
+msgstr "不允许使用此值"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:199
+msgid "Thousands separator"
+msgstr "千位分隔符"
+
+#: frontend/src/apps/drive/utils/download.js:83
+msgid "Timed out preparing download"
+msgstr "准备下载超时"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:49
+msgid "Title"
+msgstr "标题"
+
+#: frontend/src/apps/writer/components/WriterDocumentsSkeleton.vue:26
+msgid "Today"
+msgstr "今天"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:271
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:71
+msgid "Toggle filter"
+msgstr "切换筛选"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:13
+msgid "Top"
+msgstr "顶部对齐"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:28
+msgid "Top border"
+msgstr "上边框"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:78
+msgid "Top left"
+msgstr "左上角"
+
+#: frontend/src/apps/writer/components/WriterSettings.vue:85
+msgid "Top right"
+msgstr "右上角"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:4739
+msgid "Traffic lights"
+msgstr "信号灯"
+
+#: frontend/src/apps/drive/components/Sidebar.vue:192
+#: frontend/src/apps/sheets/pages/Home.vue:357
+#: frontend/src/apps/sheets/pages/Trash.vue:7
+msgid "Trash"
+msgstr "回收站"
+
+#: frontend/src/apps/drive/pages/Trash.vue:6
+#: frontend/src/apps/sheets/pages/Trash.vue:24
+msgid "Trash is empty"
+msgstr "回收站为空"
+
+#: frontend/src/apps/sheets/pages/Trash.vue:98
+msgid "Trashed"
+msgstr "已移入回收站"
+
+#: frontend/src/apps/drive/pages/Trash.vue:7
+msgid "Trashed files will show up here - you can restore them."
+msgstr "已删除的文件将显示在这里，你可以恢复它们。"
+
+#: frontend/src/apps/sheets/pages/Home.vue:509
+msgid "Try a different name."
+msgstr "请尝试其他名称。"
+
+#: frontend/src/apps/drive/pages/Recents.vue:9
+msgid "Try opening something to see it here."
+msgstr "打开文件后，可在这里查看最近使用记录。"
+
+#: frontend/src/apps/drive/components/Navbar.vue:22
+#: frontend/src/apps/writer/components/Navbar.vue:62
+msgid "Try out Drive"
+msgstr "试用云盘"
+
+#: frontend/src/apps/drive/components/DriveToolBar.vue:201
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:17
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:917
+msgid "Type"
+msgstr "类型"
+
+#: frontend/src/apps/drive/components/NewLinkDialog.vue:13
+msgid "URL"
+msgstr "网址"
+
+#: frontend/src/apps/drive/components/ErrorPage.vue:7
+#: frontend/src/apps/writer/components/ErrorPage.vue:9
+msgid "Uh oh!"
+msgstr "出错了！"
+
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:117
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:43
+msgid "Underline"
+msgstr "下划线"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:222
+msgid "Underline (Ctrl+U)"
+msgstr "下划线（Ctrl+U）"
+
+#: frontend/src/apps/sheets/components/SheetEditor/AskBar.vue:47
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:101
+msgid "Undo"
+msgstr "撤销"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:261
+msgid "Undo (Ctrl+Z)"
+msgstr "撤销（Ctrl+Z）"
+
+#: frontend/src/apps/drive/components/GenericPage.vue:639
+#: frontend/src/apps/drive/components/Navbar.vue:279
+#: frontend/src/apps/writer/components/Navbar.vue:335
+msgid "Unfavourite"
+msgstr "取消收藏"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:811
+msgid "Unfreeze cols"
+msgstr "取消冻结列"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:776
+msgid "Unfreeze columns"
+msgstr "取消冻结列"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:791
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:809
+msgid "Unfreeze rows"
+msgstr "取消冻结行"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:773
+msgid "Unhide all columns"
+msgstr "取消隐藏所有列"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:788
+msgid "Unhide all rows"
+msgstr "取消隐藏所有行"
+
+#: frontend/src/apps/writer/pages/Document.vue:21
+msgid "Unlocked document temporarily."
+msgstr "已临时解除文档锁定。"
+
+#: frontend/src/apps/drive/pages/Notifications.vue:7
+msgid "Unread"
+msgstr "未读"
+
+#: frontend/src/apps/drive/components/DriveToolBar.vue:11
+#: frontend/src/apps/drive/components/GenericPage.vue:235
+msgid "Unselect all"
+msgstr "取消全选"
+
+#: frontend/src/apps/writer/components/ToC.vue:41
+msgid "Untitled"
+msgstr "无标题"
+
+#: frontend/src/apps/sheets/pages/Home.vue:261
+msgid "Untitled Sheet"
+msgstr "无标题表格"
+
+#: frontend/src/apps/drive/components/Settings/BackendSettings.vue:67
+#: frontend/src/apps/writer/components/WriterSettings.vue:135
+msgid "Update"
+msgstr "更新"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:188
+msgid "Update chart"
+msgstr "更新图表"
+
+#: frontend/src/apps/drive/components/Navbar.vue:378
+msgid "Upload File"
+msgstr "上传文件"
+
+#: frontend/src/apps/drive/components/Navbar.vue:383
+msgid "Upload Folder"
+msgstr "上传文件夹"
+
+#: frontend/src/apps/drive/components/UploadTracker.vue:73
+msgid "Upload failed"
+msgstr "上传失败"
+
+#: frontend/src/apps/drive/pages/DriveLayout.vue:105
+msgid "Upload file"
+msgstr "上传文件"
+
+#: frontend/src/apps/drive/pages/Personal.vue:11
+msgid "Upload to get started!"
+msgstr "上传文件，开始使用吧！"
+
+#: frontend/src/apps/drive/pages/DriveLayout.vue:108
+msgid "Upload to the current Drive folder"
+msgstr "上传到当前云盘文件夹"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:41
+msgid "Username"
+msgstr "用户名"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1172
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:623
+msgid "Value"
+msgstr "值"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:3243
+msgid "Value flagged by data validation rule"
+msgstr "此值不符合数据验证规则"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:3231
+msgid "Value rejected by data validation rule"
+msgstr "数据验证规则不允许使用此值"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:76
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:559
+msgid "Values"
+msgstr "值"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1240
+msgid "Values are split into three equal buckets across the range."
+msgstr "将区域内的值均分为三组。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1198
+msgid "Variant"
+msgstr "样式"
+
+#: frontend/src/apps/drive/pages/Signup.vue:97
+msgid "Verification code"
+msgstr "验证码"
+
+#: frontend/src/apps/drive/pages/Signup.vue:233
+msgid "Verification code sent to your email"
+msgstr "验证码已发送至你的邮箱"
+
+#: frontend/src/apps/sheets/components/SheetEditor/VersionHistory.vue:4
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:134
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:112
+msgid "Version history"
+msgstr "版本历史"
+
+#: frontend/src/apps/writer/components/Navbar.vue:444
+msgid "Versions"
+msgstr "版本"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:12
+msgid "Vertical"
+msgstr "垂直对齐"
+
+#: frontend/src/apps/writer/components/core-editor/menu-buttons.js:160
+msgid "Video"
+msgstr "视频"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:79
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:82
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:86
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:94
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:95
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:96
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:97
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:98
+#: frontend/src/apps/writer/components/Navbar.vue:360
+msgid "View"
+msgstr "视图"
+
+#: frontend/src/apps/drive/pages/DriveLayout.vue:142
+msgid "View Shortcuts"
+msgstr "查看快捷键"
+
+#: frontend/src/apps/sheets/pages/Home.vue:34
+msgid "View mode"
+msgstr "视图模式"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:94
+msgid "View only"
+msgstr "仅可查看"
+
+#: frontend/src/apps/drive/components/SyncBreakdown.vue:110
+msgid "We'll give you an update when it's done."
+msgstr "完成后会通知你。"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:994
+msgid "When the value is invalid"
+msgstr "值无效时"
+
+#: frontend/src/apps/writer/components/Navbar.vue:377
+msgid "Wide"
+msgstr "宽屏"
+
+#: frontend/src/apps/drive/components/DriveToolBar.vue:22
+msgid "With you"
+msgstr "与我共享"
+
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:39
+msgid "Words"
+msgstr "词数"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:88
+msgid "Workbook"
+msgstr "工作簿"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:2455
+msgid "Wrap"
+msgstr "自动换行"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:59
+msgid "Wrap text"
+msgstr "自动换行"
+
+#: frontend/src/apps/writer/components/Navbar.vue:252
+msgid "Writer"
+msgstr "文档"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:53
+msgid "X axis"
+msgstr "X 轴"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:71
+msgid "X value"
+msgstr "X 值"
+
+#: frontend/src/apps/writer/components/WriterDocumentsSkeleton.vue:31
+msgid "Yesterday"
+msgstr "昨天"
+
+#: frontend/src/apps/drive/components/DriveListRow.vue:290
+#: frontend/src/apps/drive/ui/drive/components/ShareDialog.vue:67
+msgid "You"
+msgstr "你"
+
+#: frontend/src/apps/writer/components/VersionsSidebar.vue:7
+msgid "You are viewing the version history of"
+msgstr "正在查看以下文档的版本历史："
+
+#: frontend/src/apps/drive/pages/Favourites.vue:7
+msgid "You can save your favourites here."
+msgstr "收藏的文件将显示在这里。"
+
+#: frontend/src/apps/drive/pages/Personal.vue:6
+msgid "You can share files easily on Drive - try it out!"
+msgstr "在云盘中轻松共享文件，试试看！"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:19
+msgid "You don't have access to this sheet"
+msgstr "你没有访问此表格的权限"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:66
+msgid ""
+"You don't have an API key yet. Generate one to sign in without your "
+"password."
+msgstr "你还没有 API 密钥。生成密钥后，无需密码即可登录。"
+
+#: frontend/src/apps/sheets/pages/Home.vue:518
+msgid "You don't own any sheets yet"
+msgstr "你还没有表格"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:93
+msgid "You have view access. Ask the owner for edit access to make changes."
+msgstr "你只能查看此表格。请向所有者申请编辑权限后再修改。"
+
+#: frontend/src/apps/writer/components/Navbar.vue:36
+msgid "You're offline"
+msgstr "当前处于离线状态"
+
+#: frontend/src/apps/drive/components/Settings/WebDAVSettings.vue:51
+msgid ""
+"Your account uses two-factor authentication, which WebDAV clients cannot "
+"perform with a password — sign in with an API key and secret instead."
+msgstr "你的账号启用了双重验证，WebDAV 客户端无法通过密码完成验证，请使用 API 密钥和密钥口令登录。"
+
+#: frontend/src/apps/drive/components/DriveToolBar.vue:18
+msgid "Yours"
+msgstr "我的"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:546
+msgid "Z → A"
+msgstr "Z → A"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:80
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:95
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:96
+msgid "Zoom in"
+msgstr "放大"
+
+#: frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js:81
+#: frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js:97
+msgid "Zoom out"
+msgstr "缩小"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:8
+#: frontend/src/apps/writer/components/RemoveDialog.vue:32
+msgid "an item"
+msgstr "一个项目"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1046
+msgid "decimal ·"
+msgstr "小数点 ·"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1172
+msgid "e.g. 0"
+msgstr "例如 0"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1174
+msgid "e.g. 100"
+msgstr "例如 100"
+
+#: frontend/src/apps/sheets/components/SheetEditor/SplitTextPopover.vue:33
+msgid "e.g. ::"
+msgstr "例如 ::"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:12
+msgid "e.g. A1:D20"
+msgstr "例如 A1:D20"
+
+#: frontend/src/apps/sheets/components/SheetEditor/PivotDialog.vue:27
+msgid "e.g. A1:F100"
+msgstr "例如 A1:F100"
+
+#: frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue:28
+msgid "e.g. B2:B100"
+msgstr "例如 B2:B100"
+
+#: frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue:13
+msgid "e.g. Revenue"
+msgstr "例如 收入"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:24
+#: frontend/src/apps/writer/components/RemoveDialog.vue:37
+msgid "its original location"
+msgstr "原位置"
+
+#: frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue:71
+msgid "label"
+msgstr "标签"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:640
+msgid "more rows at the bottom"
+msgstr "行至底部"
+
+#: frontend/src/apps/sheets/pages/Home.vue:252
+msgid "of"
+msgstr "共"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1045
+msgid "optional digit ·"
+msgstr "可选数字 ·"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1045
+msgid "padded digit ·"
+msgstr "补位数字 ·"
+
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:89
+msgid "people"
+msgstr "人"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:1046
+msgid "percent ·"
+msgstr "百分号 ·"
+
+#: frontend/src/apps/sheets/pages/Trash.vue:54
+msgid "permanently deleted"
+msgstr "已永久删除"
+
+#: frontend/src/apps/drive/ui/drive/components/InfoDialog.vue:89
+msgid "person"
+msgstr "人"
+
+#: frontend/src/apps/drive/components/DriveToolBar.vue:8
+msgid "selected"
+msgstr "已选择"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:346
+msgid "sheet"
+msgstr "工作表"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:24
+#: frontend/src/apps/writer/components/RemoveDialog.vue:37
+msgid "their original locations"
+msgstr "各自的原位置"
+
+#: frontend/src/apps/sheets/components/SheetEditor/index.vue:20
+msgid "this sheet doesn't exist"
+msgstr "此表格不存在"
+
+#: frontend/src/apps/writer/components/TemplateDialog.vue:84
+msgid "to close"
+msgstr "关闭"
+
+#: frontend/src/apps/writer/components/TemplateDialog.vue:80
+msgid "to insert"
+msgstr "插入"
+
+#: frontend/src/apps/writer/components/TemplateDialog.vue:74
+msgid "to navigate"
+msgstr "切换"
+
+#: frontend/src/apps/writer/components/SearchDialog.vue:25
+msgid "to search"
+msgstr "搜索"
+
+#: frontend/src/apps/writer/components/RemoveDialog.vue:49
+msgid ""
+"will be moved to Trash.<br/><br/> Items in trash are deleted forever after "
+"30 days."
+msgstr "将移入回收站。<br/><br/>回收站中的项目将在 30 天后永久删除。"
+
+#: frontend/src/apps/writer/components/RemoveDialog.vue:36
+msgid "will be restored to {0}."
+msgstr "将恢复到 {0}。"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:8
+#: frontend/src/apps/writer/components/RemoveDialog.vue:32
+msgid "{0} items"
+msgstr "{0} 个项目"
+
+#: frontend/src/apps/drive/resources/files.js:206
+msgid "{0} items favourited"
+msgstr "已收藏 {0} 项"
+
+#: frontend/src/apps/drive/resources/files.js:205
+msgid "{0} items unfavourited"
+msgstr "已取消收藏 {0} 项"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:73
+msgid ""
+"{0} will be deleted — you can no longer access it. This is an irreversible "
+"action."
+msgstr "{0}将被永久删除，删除后将无法访问。此操作无法撤销。"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:43
+msgid ""
+"{0} will be moved to Trash. Items in trash are deleted forever after 30 "
+"days."
+msgstr "{0}将移入回收站。回收站中的项目将在 30 天后永久删除。"
+
+#: frontend/src/apps/drive/utils/confirmActions.js:23
+msgid "{0} will be restored to {1}."
+msgstr "{0}将恢复到{1}。"

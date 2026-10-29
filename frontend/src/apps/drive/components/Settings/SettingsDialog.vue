@@ -3,6 +3,7 @@
 </template>
 
 <script setup lang="ts">
+import { translate as __ } from '@/boot/translation'
 import { computed, markRaw, ref, watch } from 'vue'
 import {
   ChartBar,
@@ -30,16 +31,16 @@ if (!webdavConfig.data) webdavConfig.fetch()
 const groups = computed<SettingsGroup[]>(() => [
   {
     id: 'drive',
-    label: 'Drive',
+    label: __('Drive'),
     items: [
       {
-        label: 'Statistics',
+        label: __('Statistics'),
         value: 'statistics',
         icon: ChartBar,
         component: markRaw(StorageSettings),
       },
       {
-        label: 'External Access',
+        label: __('External Access'),
         value: 'webdav',
         icon: HardDrive,
         component: markRaw(WebDAVSettings),
@@ -49,11 +50,11 @@ const groups = computed<SettingsGroup[]>(() => [
   },
   {
     id: 'drive-administration',
-    label: 'Administration',
+    label: __('Administration'),
     condition: () => Boolean(isAdmin.data?.is_admin),
     items: [
       {
-        label: 'Storage',
+        label: __('Storage'),
         value: 'storage',
         icon: CloudCog,
         component: markRaw(BackendSettings),

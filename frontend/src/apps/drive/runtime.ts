@@ -8,7 +8,7 @@ export function bootstrap() {
   setupTheme()
 
   if (!window.translatedMessages) {
-    createResource({
+    return createResource({
       url: 'suite.drive.api.product.get_translations',
       cache: 'translations',
       transform: (data: unknown) => (window.translatedMessages = data),

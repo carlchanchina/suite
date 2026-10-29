@@ -1,8 +1,9 @@
+import { translate as __ } from '@/boot/translation'
 import { createResource } from 'frappe-ui'
 import { toast } from '@/apps/writer/utils'
 
 export const exportBlog = async () => {
-  toast('Starting export...')
+  toast(__('Starting export...'))
   createResource({
     url: 'suite.writer.api.docs.create_blog',
     auto: true,

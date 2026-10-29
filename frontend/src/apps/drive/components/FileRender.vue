@@ -4,15 +4,16 @@
     class="max-w-[450px] h-fit self-center p-10 border border-outline-gray-2 bg-surface-base rounded-4 text-2xl-medium text-center shadow-xl flex flex-col justify-center items-center gap-4"
   >
     <LucideAlertCircle class="size-8 text-ink-gray-8" />
-    <span class="text-ink-gray-9">Cannot open file</span>
+    <span class="text-ink-gray-9">{{ __("Cannot open file") }}</span>
     <span class="text-base text-center text-ink-gray-7">
       {{ error }}
     </span>
-    <Button class="w-full" variant="solid" @click="download"> Download </Button>
+    <Button class="w-full" variant="solid" @click="download"> {{ __("Download") }} </Button>
   </div>
   <component :is="previewComponent" v-else :preview-entity="previewEntity" />
 </template>
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import { Button } from 'frappe-ui'
 import { computed, defineAsyncComponent } from 'vue'
 
@@ -54,6 +55,9 @@ const download = () => {
 const RENDERS = {
   PDF: PDFPreview,
   Image: ImagePreview,
+  // Framework attachments can retain extension-based file types.
+  JPG: ImagePreview,
+  JPEG: ImagePreview,
   Video: VideoPreview,
   Audio: AudioPreview,
   Document: MSOfficePreview,

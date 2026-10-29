@@ -28,7 +28,7 @@
   </div>
   <div v-if="!usedSpace" class="w-full flex flex-col items-center justify-center my-10">
     <LucideCloud class="h-7 stroke-1 text-ink-gray-5" />
-    <span class="text-ink-gray-8 text-sm mt-2">No Storage Used</span>
+    <span class="text-ink-gray-8 text-sm mt-2">{{ __("No Storage Used") }}</span>
   </div>
   <div
     v-if="storageBreakdown.data?.entities?.length"
@@ -65,6 +65,7 @@
   </AppSettingsBody>
 </template>
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import { formatSize, base2BlockSize, COLOR_MAP, formatPercent } from '@/apps/drive/utils/format'
 import { Tooltip, Button } from 'frappe-ui'
 import AppSettingsHeader from '@/components/settings/AppSettingsHeader.vue'

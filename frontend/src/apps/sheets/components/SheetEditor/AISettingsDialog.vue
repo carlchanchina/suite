@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model:open="show" title="AI Assist" size="md">
+  <Dialog v-model:open="show" :title="__('AI Assist')" size="md">
     <template #default>
 
       <!-- Inline error banner (permission / network failures). Auto-clears. -->
@@ -23,8 +23,8 @@
         <!-- Enable toggle -->
         <div class="ai-row">
           <div class="ai-row-text">
-            <span class="ai-row-title">Enable AI Assist</span>
-            <span class="ai-row-sub">Show the “Ask” entry point for everyone on this site.</span>
+            <span class="ai-row-title">{{ __("Enable AI Assist") }}</span>
+            <span class="ai-row-sub">{{ __("Show the “Ask” entry point for everyone on this site.") }}</span>
           </div>
           <Switch v-model="enabled" />
         </div>
@@ -32,7 +32,7 @@
         <div class="ai-divider" />
 
         <!-- API key -->
-        <p class="ai-label">Anthropic API key</p>
+        <p class="ai-label">{{ __("Anthropic API key") }}</p>
         <FormControl
           type="password"
           :modelValue="apiKey"
@@ -40,10 +40,10 @@
           autocomplete="off"
           @update:modelValue="apiKey = $event"
         />
-        <p v-if="keyIsSet" class="ai-key-state">A key is currently configured.</p>
+        <p v-if="keyIsSet" class="ai-key-state">{{ __("A key is currently configured.") }}</p>
 
         <!-- Model -->
-        <p class="ai-label ai-label--gap">Model</p>
+        <p class="ai-label ai-label--gap">{{ __("Model") }}</p>
         <FormControl
           type="text"
           :modelValue="model"
@@ -64,18 +64,19 @@
         <Button
           variant="solid"
           size="sm"
-          label="Save"
+          :label="__('Save')"
           :loading="saving"
           :disabled="loading || saving"
           @click="save"
         />
-        <Button variant="outline" size="sm" label="Cancel" @click="show = false" />
+        <Button variant="outline" size="sm" :label="__('Cancel')" @click="show = false" />
       </div>
     </template>
   </Dialog>
 </template>
 
 <script setup>
+import { translate as __ } from '@/boot/translation'
 import { ref, computed, watch } from 'vue'
 import { Badge, Button, Dialog, Switch, FormControl, Spinner } from 'frappe-ui'
 import { call } from '../../utils/api.js'
@@ -99,7 +100,7 @@ const keyIsSet = ref(false)       // whether a key is already on file (the real 
 
 const errorMessage = ref('')
 function _flashError(err) {
-  const msg = (err && err.message) ? String(err.message) : 'Something went wrong'
+  const msg = (err && err.message) ? String(err.message) : __('Something went wrong')
   errorMessage.value = msg
   setTimeout(() => { if (errorMessage.value === msg) errorMessage.value = '' }, 5000)
 }
