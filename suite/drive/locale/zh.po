@@ -1230,3 +1230,306 @@ msgstr "团队名称"
 msgid "upload"
 msgstr "上传"
 
+#. Drive PDF tools V1
+msgid "PDF tools"
+msgstr "PDF 工具"
+
+#. Drive PDF tools V1
+msgid "Compress PDF"
+msgstr "压缩 PDF"
+
+#. Drive PDF tools V1
+msgid "Split PDF"
+msgstr "拆分 PDF"
+
+#. Drive PDF tools V1
+msgid "OCR"
+msgstr "OCR"
+
+#. Drive PDF tools V1
+msgid "PDF to Word"
+msgstr "PDF 转 Word"
+
+#. Drive PDF tools V1
+msgid "Add watermark"
+msgstr "添加水印"
+
+#. Drive PDF tools V1
+msgid "Merge PDFs"
+msgstr "合并 PDF"
+
+#. Drive PDF tools V1
+msgid "Results are saved as new files. Originals are never overwritten."
+msgstr "处理结果将另存为新文件，不会覆盖原文件。"
+
+#. Drive PDF tools V1
+msgid "Operation"
+msgstr "操作"
+
+#. Drive PDF tools V1
+msgid "Merge order"
+msgstr "合并顺序"
+
+#. Drive PDF tools V1
+msgid "Move up"
+msgstr "上移"
+
+#. Drive PDF tools V1
+msgid "Move down"
+msgstr "下移"
+
+#. Drive PDF tools V1
+msgid "Output file name"
+msgstr "输出文件名"
+
+#. Drive PDF tools V1
+msgid "Split after pages"
+msgstr "拆分位置（页码）"
+
+#. Drive PDF tools V1
+msgid "Use all, or page numbers such as 2,5. Each part is saved as a new PDF."
+msgstr "输入 all 按页拆分，或输入 2,5 等页码，在对应页后拆分。每部分另存为新 PDF。"
+
+#. Drive PDF tools V1
+msgid "OCR language"
+msgstr "OCR 语言"
+
+#. Drive PDF tools V1
+msgid "English"
+msgstr "英语"
+
+#. Drive PDF tools V1
+msgid "Simplified Chinese and English"
+msgstr "简体中文和英语"
+
+#. Drive PDF tools V1
+msgid "Watermark text"
+msgstr "水印文字"
+
+#. Drive PDF tools V1
+msgid "Save to my files instead of the current folder"
+msgstr "另存到我的文件夹"
+
+#. Drive PDF tools V1
+msgid "Processing PDF. You can keep this dialog open to follow progress."
+msgstr "正在处理 PDF，请保留此窗口以查看进度。"
+
+#. Drive PDF tools V1
+msgid "PDF processing completed"
+msgstr "PDF 处理完成"
+
+#. Drive PDF tools V1
+msgid "Process PDF"
+msgstr "处理 PDF"
+
+#. Drive PDF tools V1
+msgid "Check progress"
+msgstr "查看进度"
+
+#. Drive PDF tools V1
+msgid "PDF processing failed"
+msgstr "PDF 处理失败"
+
+#. Drive PDF tools V1
+msgid "Could not read PDF job status. Please check your connection and permissions."
+msgstr "无法读取 PDF 任务状态，请检查网络连接和访问权限。"
+
+#. Drive PDF tools V1
+msgid "Could not start PDF processing. Check the PDF tools settings and output folder permissions."
+msgstr "无法开始处理 PDF，请检查 PDF 工具设置及输出文件夹的上传权限。"
+
+#. Drive PDF tools V1
+msgid "Site configuration overrides these PDF tools settings."
+msgstr "以下 PDF 工具设置已被站点配置覆盖。"
+
+#. Drive PDF tools V1
+msgid "Enable Stirling-PDF"
+msgstr "启用 Stirling-PDF"
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF Server URL"
+msgstr "Stirling-PDF 服务地址"
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF API Key"
+msgstr "Stirling-PDF API 密钥"
+
+#. Drive PDF tools V1
+msgid "A key is configured. Leave empty to keep it."
+msgstr "已配置密钥，留空保留现有密钥。"
+
+#. Drive PDF tools V1
+msgid "The key is only sent to your Suite server."
+msgstr "密钥仅提交给 Suite 服务器。"
+
+#. Drive PDF tools V1
+msgid "Save PDF settings"
+msgstr "保存 PDF 设置"
+
+#. Drive PDF tools V1
+msgid "Test connection"
+msgstr "测试连接"
+
+#. Drive PDF tools V1
+msgid "Could not load PDF tools settings"
+msgstr "无法加载 PDF 工具设置"
+
+#. Drive PDF tools V1
+msgid "PDF tools settings saved"
+msgstr "PDF 工具设置已保存"
+
+#. Drive PDF tools V1
+msgid "Could not save PDF tools settings"
+msgstr "无法保存 PDF 工具设置"
+
+#. Drive PDF tools V1
+msgid "Connection successful: {0}"
+msgstr "连接成功：{0}"
+
+#. Drive PDF tools V1
+msgid "Connection failed. Check the server URL, API Key and network."
+msgstr "连接失败，请检查服务地址、API 密钥和网络。"
+
+#. Drive PDF tools V1
+msgid "Only administrators can configure PDF tools"
+msgstr "仅管理员可以配置 PDF 工具"
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF server URL is required"
+msgstr "请填写 Stirling-PDF 服务地址"
+
+#. Drive PDF tools V1
+msgid "PDF processing permission was revoked"
+msgstr "PDF 处理权限已被撤销"
+
+#. Drive PDF tools V1
+msgid "Only active uploaded PDF files can be processed"
+msgstr "仅支持处理正常状态的已上传 PDF 文件"
+
+#. Drive PDF tools V1
+msgid "You need upload permission in the output folder"
+msgstr "你需要拥有输出文件夹的上传权限"
+
+#. Drive PDF tools V1
+msgid "The output folder is unavailable"
+msgstr "输出文件夹不可用"
+
+#. Drive PDF tools V1
+msgid "Select one PDF, or at least two PDFs to merge"
+msgstr "请选择一个 PDF，或选择至少两个 PDF 进行合并"
+
+#. Drive PDF tools V1
+msgid "Invalid PDF tool options"
+msgstr "PDF 工具参数无效"
+
+#. Drive PDF tools V1
+msgid "Compressed"
+msgstr "压缩"
+
+#. Drive PDF tools V1
+msgid "Watermarked"
+msgstr "加水印"
+
+#. Drive PDF tools V1
+msgid "Split"
+msgstr "拆分"
+
+#. Drive PDF tools V1
+msgid "Merged file"
+msgstr "合并文件"
+
+#. Drive PDF tools V1
+msgid "Invalid output file name"
+msgstr "输出文件名无效"
+
+#. Drive PDF tools V1
+msgid "PDF tools are not enabled"
+msgstr "PDF 工具尚未启用"
+
+#. Drive PDF tools V1
+msgid "PDF output was rejected by an upload validator"
+msgstr "PDF 处理结果未通过上传校验"
+
+#. Drive PDF tools V1
+msgid "PDF inputs exceed the size limit"
+msgstr "PDF 输入文件超过大小限制"
+
+#. Drive PDF tools V1
+msgid "PDF processing failed; no output files were published"
+msgstr "PDF 处理失败，未发布任何输出文件"
+
+#. Drive PDF tools V1
+msgid "Unsupported database isolation level"
+msgstr "不支持当前数据库隔离级别"
+
+#. Drive PDF tools V1
+msgid "PDF job expired; please start a new job"
+msgstr "PDF 任务已超时，请重新发起处理"
+
+#. Drive PDF tools V1
+msgid "Invalid Stirling-PDF server URL"
+msgstr "Stirling-PDF 服务地址无效"
+
+#. Drive PDF tools V1
+msgid "Only valid PDF files can be processed"
+msgstr "仅支持有效的 PDF 文件"
+
+#. Drive PDF tools V1
+msgid "Only valid unencrypted PDF files can be processed"
+msgstr "仅支持有效且未加密的 PDF 文件"
+
+#. Drive PDF tools V1
+msgid "Unsupported PDF operation"
+msgstr "不支持此 PDF 操作"
+
+#. Drive PDF tools V1
+msgid "Invalid split page numbers"
+msgstr "拆分页码无效"
+
+#. Drive PDF tools V1
+msgid "Invalid OCR languages"
+msgstr "OCR 语言无效"
+
+#. Drive PDF tools V1
+msgid "Watermark text is required (maximum 200 characters)"
+msgstr "请填写水印文字，最多 200 个字符"
+
+#. Drive PDF tools V1
+msgid "PDF processing output exceeds the size limit"
+msgstr "PDF 处理结果超过大小限制"
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF did not return a Word document"
+msgstr "Stirling-PDF 未返回有效的 Word 文档"
+
+#. Drive PDF tools V1
+msgid "Split output exceeds the file or size limit"
+msgstr "拆分结果超过文件数量或大小限制"
+
+#. Drive PDF tools V1
+msgid "Invalid split archive"
+msgstr "拆分压缩包无效"
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF processing timed out"
+msgstr "Stirling-PDF 处理超时"
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF authentication failed"
+msgstr "Stirling-PDF 鉴权失败，请检查 API 密钥"
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF could not process this request"
+msgstr "Stirling-PDF 无法处理此请求"
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF is unavailable"
+msgstr "Stirling-PDF 服务不可用"
+
+#. Drive PDF tools V1
+msgid "Invalid Stirling-PDF job response"
+msgstr "Stirling-PDF 任务响应无效"
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF processing failed"
+msgstr "Stirling-PDF 处理失败"

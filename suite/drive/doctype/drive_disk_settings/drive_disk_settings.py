@@ -30,6 +30,9 @@ class DriveDiskSettings(Document):
         signature_version: DF.Data | None
         thumbnail_prefix: DF.Data | None
         webdav_allowed_methods: DF.SmallText | None
+        stirling_pdf_enabled: DF.Check
+        stirling_pdf_server_url: DF.Data | None
+        stirling_pdf_api_key: DF.Password | None
         webdav_enabled: DF.Check
     # end: auto-generated types
 

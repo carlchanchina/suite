@@ -297,7 +297,9 @@ def disk_settings(**kwargs):
         return {"preview_size": settings.preview_size, "enabled": settings.enabled}
 
     if frappe.request.method == "GET":
-        return settings
+        values = settings.as_dict()
+        values.pop("stirling_pdf_api_key", None)
+        return values
 
     field_map = {
         "root_folder": None,

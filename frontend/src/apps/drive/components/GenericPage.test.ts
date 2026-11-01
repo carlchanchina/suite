@@ -94,6 +94,7 @@ vi.mock('@/apps/drive/resources/files', () => ({
 }))
 vi.mock('@/apps/drive/resources/permissions', () => ({
   settings: { fetched: true, data: {}, fetch: vi.fn() },
+  pdfToolsConfig: { fetched: true, data: { enabled: false }, fetch: vi.fn() },
 }))
 
 import emitter from '@/apps/drive/emitter'

@@ -182,9 +182,10 @@ class FileManager:
             (self.site_folder / path).mkdir(exist_ok=True)
         return str(path) + "/"
 
-    def get_file(self, entity, range_header=None, log=True):
+    def get_file(self, entity, range_header=None, log=True, *, stream=False):
         """
-        Function to get a file, with an optional range header for S3 objects
+        Read a file; stream=True keeps disk reads bounded by the caller.
+        Existing callers retain the buffered response and optional S3 range behavior.
         """
         file_url = storage_key(entity.file_url)
         try:
@@ -194,8 +195,11 @@ class FileManager:
                 else:
                     buf = self.conn.get_object(Bucket=self.bucket, Key=file_url)["Body"]
             else:
-                with open(self.get_local_path(file_url), "rb") as fh:
-                    buf = BytesIO(fh.read())
+                if stream:
+                    buf = open(self.get_local_path(file_url), "rb")
+                else:
+                    with open(self.get_local_path(file_url), "rb") as fh:
+                        buf = BytesIO(fh.read())
         except (ClientError, FileNotFoundError, OSError) as e:
             if log:
                 frappe.log_error("Drive: could not read file", e)

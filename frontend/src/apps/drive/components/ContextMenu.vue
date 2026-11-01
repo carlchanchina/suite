@@ -14,14 +14,18 @@
       :key="index"
       @click="
         () => {
-          item.handler()
-          close()
+          if (!item.submenu) { item.handler(); close() }
         }
       "
     >
       <div v-if="item.divider">
         <hr class="my-1 bg-surface-gray-4" />
       </div>
+      <Dropdown v-else-if="item.submenu" :options="item.submenu" side="right" :portal-to="contextMenu" @click.stop>
+        <template #trigger>
+          <Button class="w-full justify-between" variant="ghost" :label="item.label" icon="lucide-chevron-right" />
+        </template>
+      </Dropdown>
       <button
         v-else
         class="group flex h-7 w-full items-center rounded-4 px-2 text-base hover:bg-surface-gray-3 text-ink-gray-6"
@@ -39,6 +43,7 @@
   </div>
 </template>
 <script setup>
+import { Button, Dropdown } from 'frappe-ui'
 import { onBeforeUnmount, onMounted, onUpdated, ref } from 'vue'
 import disableScroll from '@/apps/drive/utils/disable-scroll'
 

@@ -328,6 +328,7 @@ scheduler_events = {
             "suite.meet.recording.ingest.reconcile_due_finalizations",
         ],
         "*/5 * * * *": [
+            "suite.drive.api.stirling_pdf.expire_stale_jobs",
             # mail
             "suite.mail.doctype.mail_queue.mail_queue.enqueue_process_pending_emails",
         ],

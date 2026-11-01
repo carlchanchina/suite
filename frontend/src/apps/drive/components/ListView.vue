@@ -244,6 +244,11 @@ const dropdownActionItems = (row) => {
     .filter((a) => !a.isEnabled || a.isEnabled(row))
     .map((a) => ({
       ...a,
+      submenu: a.submenu?.map(child => ({ ...child, onClick: () => {
+        rowEvent.value = false
+        setActiveEntity(row)
+        child.action([row])
+      } })),
       handler: () => {
         rowEvent.value = false
         setActiveEntity(row)

@@ -16379,3 +16379,303 @@ msgstr ""
 #: frontend/src/apps/drive/utils/confirmActions.js:23
 msgid "{0} will be restored to {1}."
 msgstr ""
+
+#. Drive PDF tools V1
+msgid "PDF tools"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Compress PDF"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Split PDF"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "OCR"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "PDF to Word"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Add watermark"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Merge PDFs"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Results are saved as new files. Originals are never overwritten."
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Merge order"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Move up"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Move down"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Output file name"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Split after pages"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Use all, or page numbers such as 2,5. Each part is saved as a new PDF."
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "OCR language"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "English"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Simplified Chinese and English"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Watermark text"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Save to my files instead of the current folder"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Processing PDF. You can keep this dialog open to follow progress."
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "PDF processing completed"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Process PDF"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Check progress"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "PDF processing failed"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Could not read PDF job status. Please check your connection and permissions."
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Could not start PDF processing. Check the PDF tools settings and output folder permissions."
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Site configuration overrides these PDF tools settings."
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Enable Stirling-PDF"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF Server URL"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF API Key"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "A key is configured. Leave empty to keep it."
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "The key is only sent to your Suite server."
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Save PDF settings"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Test connection"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Could not load PDF tools settings"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "PDF tools settings saved"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Could not save PDF tools settings"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Connection successful: {0}"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Connection failed. Check the server URL, API Key and network."
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Only administrators can configure PDF tools"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF server URL is required"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "PDF processing permission was revoked"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Only active uploaded PDF files can be processed"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "You need upload permission in the output folder"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "The output folder is unavailable"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Select one PDF, or at least two PDFs to merge"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Invalid PDF tool options"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Compressed"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Watermarked"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Split"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Merged file"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Invalid output file name"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "PDF tools are not enabled"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "PDF output was rejected by an upload validator"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "PDF inputs exceed the size limit"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "PDF processing failed; no output files were published"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Unsupported database isolation level"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "PDF job expired; please start a new job"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Invalid Stirling-PDF server URL"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Only valid PDF files can be processed"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Only valid unencrypted PDF files can be processed"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Unsupported PDF operation"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Invalid split page numbers"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Invalid OCR languages"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Watermark text is required (maximum 200 characters)"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "PDF processing output exceeds the size limit"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF did not return a Word document"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Split output exceeds the file or size limit"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Invalid split archive"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF processing timed out"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF authentication failed"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF could not process this request"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF is unavailable"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Invalid Stirling-PDF job response"
+msgstr ""
+
+#. Drive PDF tools V1
+msgid "Stirling-PDF processing failed"
+msgstr ""

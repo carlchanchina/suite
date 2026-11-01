@@ -1,0 +1,86 @@
+{
+ "doctype": "DocType",
+ "name": "Drive PDF Job",
+ "module": "Drive",
+ "autoname": "hash",
+ "engine": "InnoDB",
+ "field_order": [
+  "status",
+  "operation",
+  "source_file_ids",
+  "folder",
+  "parameters",
+  "output_name",
+  "stirling_operation",
+  "output_file_ids",
+  "error_message"
+ ],
+ "fields": [
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "read_only": 1,
+   "options": "Queued\nRunning\nCompleted\nFailed"
+  },
+  {
+   "fieldname": "operation",
+   "label": "Operation",
+   "fieldtype": "Select",
+   "read_only": 1,
+   "options": "compress\nmerge\nsplit\nocr\nword\nwatermark"
+  },
+  {
+   "fieldname": "source_file_ids",
+   "label": "Source File IDs",
+   "fieldtype": "Long Text",
+   "read_only": 1
+  },
+  {
+   "fieldname": "folder",
+   "label": "Output Folder",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "options": "File"
+  },
+  {
+   "fieldname": "parameters",
+   "label": "Operation Parameters",
+   "fieldtype": "Long Text",
+   "read_only": 1
+  },
+  {
+   "fieldname": "output_name",
+   "label": "Output File Name",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "stirling_operation",
+   "label": "Stirling Operation",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "output_file_ids",
+   "label": "Output File IDs",
+   "fieldtype": "Long Text",
+   "read_only": 1
+  },
+  {
+   "fieldname": "error_message",
+   "label": "Error",
+   "fieldtype": "Small Text",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1
+  }
+ ],
+ "track_changes": 0,
+ "sort_field": "creation",
+ "sort_order": "DESC"
+}

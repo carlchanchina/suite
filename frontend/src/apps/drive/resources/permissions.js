@@ -87,3 +87,8 @@ export const getDiskSettings = createResource({
   url: 'suite.drive.api.product.disk_settings',
   method: 'GET',
 })
+
+export const pdfToolsConfig = createResource({
+  url: 'suite.drive.api.stirling_pdf.capabilities',
+  method: 'GET',
+})

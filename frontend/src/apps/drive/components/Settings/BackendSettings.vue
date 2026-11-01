@@ -63,6 +63,7 @@
           description="Optional. Some providers only support 's3'."
         />
       </div>
+      <StirlingPDFSettings />
       <h3 class="font-semibold text-md mt-4">{{ __("ONLYOFFICE") }}</h3>
       <FormControl
         v-model="onlyofficeSettings.onlyoffice_server_url"
@@ -103,6 +104,7 @@ import AppSettingsBody from '@/components/settings/AppSettingsBody.vue'
 import { toast } from '@/apps/drive/utils/toasts'
 import { createDialog } from '@/apps/drive/utils/dialogs'
 import { getDiskSettings } from '@/apps/drive/resources/permissions'
+import StirlingPDFSettings from './StirlingPDFSettings.vue'
 import SyncBreakdown from '@/apps/drive/components/SyncBreakdown.vue'
 
 const edited = ref(false)

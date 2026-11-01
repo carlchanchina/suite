@@ -306,11 +306,17 @@ def get_file_content(entity_name: str, trigger_download: bool = False, token: st
     )
 
     uploaded_office = bool(
-        file and file.file_url and not file.content_doctype
+        file
+        and file.file_url
+        and not file.content_doctype
         and file.file_type in ("Document", "Presentation")
         and Path(file.file_name).suffix.lower() in {".docx", ".doc", ".odt", ".rtf", ".pptx", ".ppt", ".odp"}
     )
-    if not file or (file.file_type in FORBIDDEN_DOWNLOAD_TYPES and not uploaded_office) or file.status != STATUS_ACTIVE:
+    if (
+        not file
+        or (file.file_type in FORBIDDEN_DOWNLOAD_TYPES and not uploaded_office)
+        or file.status != STATUS_ACTIVE
+    ):
         frappe.throw("Not found", frappe.DoesNotExistError)
 
     if file.file_type == "Document" and not uploaded_office:

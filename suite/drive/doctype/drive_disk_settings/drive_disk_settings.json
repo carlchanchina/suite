@@ -29,7 +29,11 @@
   "onlyoffice_section",
   "onlyoffice_server_url",
   "onlyoffice_column_break",
-  "onlyoffice_jwt_secret"
+  "onlyoffice_jwt_secret",
+  "stirling_pdf_section",
+  "stirling_pdf_enabled",
+  "stirling_pdf_server_url",
+  "stirling_pdf_api_key"
  ],
  "fields": [
   {
@@ -185,13 +189,34 @@
    "fieldname": "onlyoffice_jwt_secret",
    "fieldtype": "Password",
    "label": "JWT Secret"
+  },
+  {
+   "fieldname": "stirling_pdf_section",
+   "fieldtype": "Section Break",
+   "label": "Stirling-PDF"
+  },
+  {
+   "fieldname": "stirling_pdf_enabled",
+   "fieldtype": "Check",
+   "label": "Enable Stirling-PDF",
+   "default": "0"
+  },
+  {
+   "fieldname": "stirling_pdf_server_url",
+   "fieldtype": "Data",
+   "label": "Stirling-PDF Server URL"
+  },
+  {
+   "fieldname": "stirling_pdf_api_key",
+   "fieldtype": "Password",
+   "label": "Stirling-PDF API Key"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-08-31 09:40:05.165393",
+ "modified": "2026-11-02 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Drive",
  "name": "Drive Disk Settings",

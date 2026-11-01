@@ -30,6 +30,8 @@
     leave-from-class="translate-y-0 opacity-100" leave-to-class="translate-y-1 opacity-0">
     <UploadTracker />
   </Transition>
+  <PDFToolsDialog v-if="pdfDialog" :entities="pdfDialog.files" :initial-operation="pdfDialog.operation"
+    @close="pdfDialog = null" @success="refreshData" />
   <ListDialogs v-model="listDialog" :list="props.getEntities" :parent="route.params.entityName"
     :entities="activeEntity ? [activeEntity] : selectedEntitities" />
 </template>
@@ -82,7 +84,9 @@ import { getPageFilters } from '@/apps/drive/data/pageState'
 import { toast } from '@/apps/drive/utils/toasts'
 import { move } from '@/apps/drive/resources/files'
 import DriveListSkeleton from '@/apps/drive/components/DriveListSkeleton.vue'
-import { settings } from '@/apps/drive/resources/permissions'
+import PDFToolsDialog from './PDFToolsDialog.vue'
+import { pdfActions } from '@/apps/drive/utils/pdfTools'
+import { settings, pdfToolsConfig } from '@/apps/drive/resources/permissions'
 import emitter from '@/apps/drive/emitter'
 import { useEmitter } from '@/apps/drive/utils/useEmitter'
 import { getFileLink } from '@/apps/drive/ui/drive/js/utils'
@@ -112,6 +116,7 @@ const props = defineProps({
 })
 const route = useRoute()
 
+const pdfDialog = ref(null)
 const listDialog = ref('')
 provide('listDialog', listDialog)
 provide('dialog', listDialog)
@@ -512,6 +517,8 @@ function onDragOverScroll(e) {
 }
 onBeforeUnmount(stopAutoScroll)
 
+if (!pdfToolsConfig.fetched) pdfToolsConfig.fetch().catch(() => {})
+
 // Action Items
 const actionItems = computed(() => {
   if (route.name === 'drive-Trash') {
@@ -534,6 +541,7 @@ const actionItems = computed(() => {
     ].filter((a) => !a.isEnabled || a.isEnabled())
   } else {
     return [
+      ...pdfActions((operation, files) => { pdfDialog.value = { operation, files: [...files] } }, Boolean(pdfToolsConfig.data?.enabled)),
       {
         label: __('Preview'),
         icon: LucideEye,
