@@ -110,7 +110,7 @@ concurrency:
 
 jobs:
   e2e:
-    runs-on: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || 'suite-e2e-drive' }}
+    runs-on: ${{ github.repository == 'frappe/suite' && (github.event_name != 'pull_request_target' || github.event.pull_request.head.repo.full_name == github.repository) && 'suite-e2e-drive' || 'ubuntu-latest' }}
     timeout-minutes: 45
     permissions:
       contents: read

@@ -78,6 +78,19 @@ class TestOnlyOffice(TestCase):
         self.assertEqual(result["document"]["fileType"], "xlsx")
         self.assertIn("access_token=session-token", result["editorConfig"]["callbackUrl"])
 
+    def test_mobile_editor_type_is_included_in_signed_configuration(self):
+        patch.object(onlyoffice, "_get_office_file", return_value=self.file).start()
+        patch.object(onlyoffice, "_mint_token", return_value="session-token").start()
+        result = onlyoffice.get_config("file-1", editor_type="mobile")["config"]
+        self.assertEqual(result["type"], "mobile")
+        signed = jwt.decode(result["token"], SECRET, algorithms=["HS256"])
+        self.assertEqual(signed["type"], "mobile")
+        self.assertEqual(signed["editorConfig"]["mode"], "edit")
+
+    def test_invalid_editor_type_is_rejected(self):
+        with self.assertRaises(ValueError):
+            onlyoffice.get_config("file-1", editor_type="embedded")
+
     def test_legacy_xls_keeps_real_extension_and_is_view_only(self):
         self.file["file_name"] = "budget.xls"
         patch.object(onlyoffice, "_get_office_file", return_value=self.file).start()

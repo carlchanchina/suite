@@ -57,6 +57,19 @@ describe('Office editor lifecycle', () => {
     expect(document.getElementById(target as string)).not.toBeNull()
   })
 
+  it.each([
+    ['iPhone portrait', 390, 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 5, 'mobile'],
+    ['Android landscape', 915, 'Mozilla/5.0 (Linux; Android 15) Mobile', 5, 'mobile'],
+    ['iPad desktop user agent', 1024, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15', 5, 'mobile'],
+    ['desktop', 1440, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)', 0, 'desktop'],
+  ])('requests a signed %s editor configuration', async (_, width, userAgent, maxTouchPoints, type) => {
+    vi.stubGlobal('innerWidth', width)
+    vi.stubGlobal('navigator', { userAgent, maxTouchPoints })
+    await mountPreview()
+    const url = new URL(vi.mocked(fetch).mock.calls[0][0] as string, window.location.origin)
+    expect(url.searchParams.get('editor_type')).toBe(type)
+  })
+
   it('waits for document readiness and disposes the editor on exit', async () => {
     const root = await mountPreview()
     expect(root.querySelector('[role="status"]')).not.toBeNull()

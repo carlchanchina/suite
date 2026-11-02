@@ -18,10 +18,9 @@ export function pdfActions(open, enabled) {
   if (!enabled) return []
   return [
     {
-      label: __('PDF tools'), icon: FileCog, important: true,
+      label: __('Process PDF'), icon: FileCog, important: true,
       isEnabled: (file, multi) => !multi && isPDF(file),
       action: (files) => open('compress', files),
-      submenu: pdfOperations().map(({ value, label }) => ({ label, action: (files) => open(value, files) })),
     },
     {
       label: __('Merge PDFs'), icon: Files, important: true, multi: true,

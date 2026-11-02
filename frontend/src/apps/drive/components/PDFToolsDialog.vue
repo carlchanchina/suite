@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model:open="open" :title="__('PDF tools')" size="xl" :dismissible="!pending" :show-close-button="!pending" @close="emit('close')">
+  <Dialog v-model:open="open" :title="__('Process PDF')" size="xl" :dismissible="!pending" :show-close-button="!pending" @close="emit('close')">
     <div class="space-y-4 text-base text-ink-gray-8">
       <p>{{ __('Results are saved as new files. Originals are never overwritten.') }}</p>
       <FormControl v-if="initialOperation !== 'merge'" v-model="operation" type="select"

@@ -160,6 +160,31 @@ class TestDrivePDFPermissions(TestCase):
         self.folder = Mock(is_folder=True, status="Active")
         self.fake.get_doc.side_effect = lambda kind, name: self.file if name == "source-1" else self.folder
 
+    def test_queued_worker_receives_the_pdf_job_identifier(self):
+        import inspect
+        from unittest.mock import patch
+
+        import frappe
+
+        enqueue_signature = inspect.signature(frappe.enqueue)
+        job = Mock()
+        job.name, job.status = "pdf-job-1", "Queued"
+        self.fake.get_doc.side_effect = None
+        self.fake.get_doc.return_value = job
+        with (
+            patch.object(self.service, "_config", return_value={"enabled": True}),
+            patch.object(self.service, "_sources", return_value=[self.file]),
+            patch.object(self.service, "_target"),
+        ):
+            inspect.unwrap(self.service.start_job)("compress", ["source-1"])
+
+        call = self.fake.enqueue.call_args
+        queued = enqueue_signature.bind(*call.args, **call.kwargs)
+        worker_arguments = queued.arguments.get("kwargs", {})
+        worker = queued.arguments["method"]
+        inspect.signature(worker).bind(**worker_arguments)
+        self.assertIn("pdf-job-1", worker_arguments.values())
+
     def test_no_read_permission_denied_before_loading_source(self):
         self.permission.return_value = False
         with self.assertRaises(PermissionError):

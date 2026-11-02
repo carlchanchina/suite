@@ -113,7 +113,15 @@ async function tryOnlyOffice() {
   error.value = null
   timer = setTimeout(() => { fail(attempt); request?.abort() }, 45_000)
   try {
-    const res = await fetch(`/api/method/suite.drive.api.onlyoffice.get_config?entity_name=${encodeURIComponent(props.previewEntity.name)}`, { signal })
+    const mobile = window.innerWidth < 640
+      || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+      || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+    // The server signs the editor type; changing it after receiving the JWT invalidates the session.
+    const params = new URLSearchParams({
+      entity_name: props.previewEntity.name,
+      editor_type: mobile ? 'mobile' : 'desktop',
+    })
+    const res = await fetch(`/api/method/suite.drive.api.onlyoffice.get_config?${params}`, { signal })
     const { message } = await res.json()
     if (!res.ok || !message?.serverUrl || !message.config) throw new Error('ONLYOFFICE is unavailable')
     await nextTick()

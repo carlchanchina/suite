@@ -222,7 +222,7 @@ def start_job(operation: str, source_ids, options=None, output_name: str = "", f
         timeout=1200,
         enqueue_after_commit=True,
         job_id="drive-pdf-" + job.name,
-        job_name=job.name,
+        pdf_job_name=job.name,
     )
     return {"name": job.name, "status": job.status}
 
@@ -292,13 +292,13 @@ def _save_outputs(outputs, job, sources):
     return names
 
 
-def execute_job(job_name):
+def execute_job(pdf_job_name):
     """RQ entry point. Never expose upstream response bodies or exception details."""
     previous = frappe.session.user
     client = None
     isolation = None
     try:
-        job = frappe.get_doc(DOCTYPE, job_name, for_update=True)
+        job = frappe.get_doc(DOCTYPE, pdf_job_name, for_update=True)
         if job.status != "Queued":
             return
         frappe.set_user(job.owner)
@@ -354,7 +354,7 @@ def execute_job(job_name):
                 else "PDF processing failed; no output files were published"
             )
         )
-        frappe.db.set_value(DOCTYPE, job_name, {"status": "Failed", "error_message": frappe._(message)})
+        frappe.db.set_value(DOCTYPE, pdf_job_name, {"status": "Failed", "error_message": frappe._(message)})
     finally:
         if client:
             client.close()

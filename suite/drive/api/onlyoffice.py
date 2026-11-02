@@ -117,7 +117,9 @@ def _validate_token(entity_name, access_token):
 
 
 @frappe.whitelist()
-def get_config(entity_name: str):
+def get_config(entity_name: str, editor_type: str = "desktop"):
+    if editor_type not in ("desktop", "mobile"):
+        frappe.throw("Invalid Office editor type")
     server_url, secret = _settings()
     if not server_url or not secret:
         frappe.throw("ONLYOFFICE is not configured")
@@ -138,7 +140,7 @@ def get_config(entity_name: str):
     access_token = _mint_token(file, frappe.session.user, key, can_edit)
     query = urlencode({"entity_name": entity_name, "access_token": access_token})
     config = {
-        "type": "desktop",
+        "type": editor_type,
         "documentType": OFFICE_FORMATS[extension],
         "document": {
             "fileType": extension,
