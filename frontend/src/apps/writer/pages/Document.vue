@@ -82,7 +82,7 @@ import {
 } from 'vue'
 import { useSessionStore } from '@/boot/session'
 import { useRootStore } from '@/stores/root'
-import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { confirmLeave } from '@/utils/confirmLeave'
 const currentUserId = computed(() => useSessionStore().user)
 const isLoggedIn = computed(() => useSessionStore().isLoggedIn)
@@ -224,6 +224,40 @@ watch(isOldSchema, (v) => {
       duration: 8000,
     })
     toasted = true
+  }
+})
+
+// Drive -> native conversion: a freshly created (empty) Writer document is
+// opened with ?import_from=<source File.name>. Once the editor instance is
+// ready, import the source DOCX into it. `editor` is a computed ref and
+// importDocx unwraps it, so pass the ref itself (same as Navbar.onImportDocx);
+// currentFileId is the NEW document's File.name, used as the parent for any
+// embedded images — not the source DOCX's id.
+const route = useRoute()
+const router = useRouter()
+const stopImportWatch = watch(editor, async (ed) => {
+  if (!ed) return
+  stopImportWatch()
+  const entityName = route.query.import_from
+  if (!entityName) return
+  try {
+    const res = await fetch(
+      '/api/method/suite.drive.api.files.get_file_content?entity_name=' + encodeURIComponent(entityName),
+      { credentials: 'same-origin' },
+    )
+    if (!res.ok) throw new Error('get_file_content returned ' + res.status)
+    const blob = await res.blob()
+    const docxFile = new File([blob], 'import.docx', {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    })
+    const { importDocx } = await import('../utils/docximporter')
+    await importDocx(docxFile, { editor, currentFileId: file.doc.name })
+    const q = { ...route.query }
+    delete q.import_from
+    router.replace({ query: q })
+  } catch (e) {
+    console.error(e)
+    toast({ title: __('Failed to import the source document.'), type: 'error' })
   }
 })
 </script>

@@ -9,6 +9,7 @@ import { currentFolder } from '@/apps/drive/data/currentFolder'
 import Dropzone from 'dropzone'
 import { storageBar } from '@/apps/drive/resources/files'
 import { useEmitter } from '@/apps/drive/utils/useEmitter'
+import { afterUpload } from '@/apps/drive/utils/officeConversionRunner'
 
 const route = useRoute()
 defineEmits(['success'])
@@ -222,6 +223,8 @@ onMounted(() => {
       response: response.message,
     })
     storageBar.fetch(storageBar.params)
+    // Off by default; only uploaded Office files are considered.
+    afterUpload(response.message)
   })
   dropzone.value.on('complete', function (file) {
     updateUpload({

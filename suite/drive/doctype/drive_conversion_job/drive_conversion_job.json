@@ -1,0 +1,75 @@
+{
+ "doctype": "DocType",
+ "name": "Drive Conversion Job",
+ "module": "Drive",
+ "autoname": "hash",
+ "engine": "InnoDB",
+ "field_order": [
+  "status",
+  "kind",
+  "source_file",
+  "output_file",
+  "folder",
+  "warnings",
+  "error_message"
+ ],
+ "fields": [
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Completed\nFailed",
+   "default": "Completed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "kind",
+   "label": "Source Type",
+   "fieldtype": "Select",
+   "options": "docx\nxlsx",
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_file",
+   "label": "Source File",
+   "fieldtype": "Link",
+   "options": "File",
+   "read_only": 1
+  },
+  {
+   "fieldname": "output_file",
+   "label": "Native Document",
+   "fieldtype": "Link",
+   "options": "File",
+   "read_only": 1
+  },
+  {
+   "fieldname": "folder",
+   "label": "Folder",
+   "fieldtype": "Link",
+   "options": "File",
+   "read_only": 1
+  },
+  {
+   "fieldname": "warnings",
+   "label": "Conversion Warnings",
+   "fieldtype": "Long Text",
+   "read_only": 1
+  },
+  {
+   "fieldname": "error_message",
+   "label": "Error",
+   "fieldtype": "Small Text",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1
+  }
+ ],
+ "track_changes": 0,
+ "sort_field": "creation",
+ "sort_order": "DESC"
+}

@@ -64,6 +64,7 @@
         />
       </div>
       <StirlingPDFSettings />
+      <OfficeConversionSettings />
       <h3 class="font-semibold text-md mt-4">{{ __("ONLYOFFICE") }}</h3>
       <FormControl
         v-model="onlyofficeSettings.onlyoffice_server_url"
@@ -105,6 +106,7 @@ import { toast } from '@/apps/drive/utils/toasts'
 import { createDialog } from '@/apps/drive/utils/dialogs'
 import { getDiskSettings } from '@/apps/drive/resources/permissions'
 import StirlingPDFSettings from './StirlingPDFSettings.vue'
+import OfficeConversionSettings from './OfficeConversionSettings.vue'
 import SyncBreakdown from '@/apps/drive/components/SyncBreakdown.vue'
 
 const edited = ref(false)
