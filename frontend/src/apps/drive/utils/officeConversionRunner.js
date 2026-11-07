@@ -50,6 +50,9 @@ export async function inspectConversion(entity) {
       cellFormula: true,
       cellDates: true,
       cellNF: true,
+      // Without this SheetJS drops cell.s / !cols, so style and column-width
+      // losses could never be reported to the user before conversion.
+      cellStyles: true,
     })
     warnings = collectXlsxWarnings(wb)
   } else {

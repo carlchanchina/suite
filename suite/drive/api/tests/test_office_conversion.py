@@ -10,6 +10,7 @@ import unittest
 from suite.drive.api.office_conversion_rules import (
     ConversionRuleError,
     clean_warnings,
+    persisted_pair,
     validate_conversion_pair,
 )
 
@@ -95,6 +96,24 @@ class TestConversionPairRules(unittest.TestCase):
             validate_conversion_pair(source(status="Trashed"), output(), USER, allow)
         with self.assertRaises(ConversionRuleError):
             validate_conversion_pair(source(), output(status="Trashed"), USER, allow)
+
+
+class TestPersistedPair(unittest.TestCase):
+    def test_stores_resolved_file_names_not_caller_supplied_ids(self):
+        # create_sheet returns a Sheet id, not a File name. Writing that id into
+        # the output_file Link field raises LinkValidationError on insert.
+        src_name, out_name = persisted_pair(
+            "src-123", "sheet-id-9", source(), output(name="file-789")
+        )
+        self.assertEqual(src_name, "src-123")
+        self.assertEqual(out_name, "file-789")
+        self.assertNotEqual(out_name, "sheet-id-9")
+
+    def test_rejects_rows_that_could_not_be_resolved(self):
+        with self.assertRaises(ConversionRuleError):
+            persisted_pair("src-123", "sheet-id-9", source(), None)
+        with self.assertRaises(ConversionRuleError):
+            persisted_pair("src-123", "sheet-id-9", source(), {"folder": "folder-1"})
 
 
 class TestWarningSanitising(unittest.TestCase):

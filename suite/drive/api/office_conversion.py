@@ -14,6 +14,7 @@ from suite.drive.api.office_conversion_rules import (
     STATUSES,
     ConversionRuleError,
     clean_warnings,
+    persisted_pair,
     validate_conversion_pair,
 )
 from suite.drive.api.permissions import user_has_permission
@@ -72,8 +73,12 @@ def record(
     except ConversionRuleError as exc:
         frappe.throw(str(exc))
 
+    # ``output`` can be a Sheet id, which is not a valid File link. Persist the
+    # names of the resolved File rows so the Link fields always validate.
+    src_name, out_name = persisted_pair(source, output, src, out)
+
     existing = frappe.db.get_value(
-        DOCTYPE, {"source_file": source, "output_file": output}, "name"
+        DOCTYPE, {"source_file": src_name, "output_file": out_name}, "name"
     )
     if existing:
         return {"name": existing, "duplicate": True}
@@ -83,8 +88,8 @@ def record(
             "doctype": DOCTYPE,
             "status": status,
             "kind": kind,
-            "source_file": source,
-            "output_file": output,
+            "source_file": src_name,
+            "output_file": out_name,
             "folder": src.folder,
             "warnings": clean_warnings(warnings),
             "error_message": (error_message or "")[:MAX_ERROR_LENGTH],

@@ -54,6 +54,22 @@ def validate_conversion_pair(source, output, user, can_read):
     _require(bool(output.get("is_private")), "Output must remain private")
 
 
+def persisted_pair(source, output, src_row, out_row):
+    """Return the canonical File names to store on the audit row.
+
+    ``source`` / ``output`` are caller-supplied ids. ``create_document`` hands
+    back a File name, but ``create_sheet`` hands back a *Sheet* id whose backing
+    File was resolved via ``content_docname``. Link fields point at ``File``, so
+    only the resolved rows' names are safe to persist (and to use for the
+    idempotency lookup).
+    """
+
+    src_name = (src_row or {}).get("name")
+    out_name = (out_row or {}).get("name")
+    _require(bool(src_name and out_name), "Resolved File names are required")
+    return src_name, out_name
+
+
 def clean_warnings(raw, limit=200):
     """Return a bounded, whitelisted JSON array safe to store and display."""
     if isinstance(raw, str):
