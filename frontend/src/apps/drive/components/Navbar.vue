@@ -17,6 +17,8 @@
 
       <LucideStar v-if="rootEntity?.is_favourite" width="16" height="16"
         class="my-auto text-ink-amber-6 stroke-current fill-current" />
+      <!-- Page-specific primary actions (e.g. "convert to native" when a DOCX/XLSX is open). -->
+      <slot name="actions" />
       <template v-if="!isLoggedIn && !inIframe">
         <Button variant="outline" @click="redirectLogin">{{ __("Sign In") }}</Button>
         <Button class="hidden md:block" variant="solid" :label="__('Try out Drive')"

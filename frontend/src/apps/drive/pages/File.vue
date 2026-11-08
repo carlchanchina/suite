@@ -1,7 +1,11 @@
 <template>
   <div class="flex w-full h-full">
     <div class="w-full h-full flex flex-col">
-      <Navbar v-if="!file?.error" :root-resource="file" :breadcrumbs="pageBreadcrumbs" />
+      <Navbar v-if="!file?.error" :root-resource="file" :breadcrumbs="pageBreadcrumbs">
+        <template #actions>
+          <ConvertToNativeButton :entity="file.data" />
+        </template>
+      </Navbar>
       <ErrorPage v-if="file.error" :error="file.error" />
       <div
         v-else
@@ -43,6 +47,7 @@ import {
   clearCrumbEntity,
 } from '@/apps/drive/data/breadcrumbs'
 import Navbar from '@/apps/drive/components/Navbar.vue'
+import ConvertToNativeButton from '@/apps/drive/components/ConvertToNativeButton.vue'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { Button } from 'frappe-ui'
 import FileRender from '@/apps/drive/components/FileRender.vue'
