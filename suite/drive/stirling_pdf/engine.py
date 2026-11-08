@@ -136,7 +136,7 @@ def unpack_outputs(operation, data, *, max_bytes):
                     raise EngineError("Split output exceeds the file or size limit")
                 # Do not extract engine-supplied names or paths onto the filesystem.
                 outputs = [archive.read(e) for e in entries]
-        except BadZipFile, RuntimeError:
+        except (BadZipFile, RuntimeError):
             raise EngineError("Invalid split archive") from None
     else:
         outputs = [data]
@@ -200,7 +200,7 @@ class Client:
             if not isinstance(value, dict):
                 raise ValueError
             return value
-        except ValueError, TypeError:
+        except (ValueError, TypeError):
             raise EngineError("Invalid Stirling-PDF job response") from None
 
     @staticmethod
