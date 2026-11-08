@@ -249,6 +249,44 @@ class TestOnlyOffice(TestCase):
         ):
             self.assertEqual(files.get_file_content("file-1"), b"office-bytes")
 
+    def test_forward_only_storage_stream_is_buffered_for_download(self):
+        """Object storage returns forward-only bodies; send_file needs tell/seek."""
+
+        class ForwardOnly:
+            def __init__(self, data):
+                self._data = data
+
+            def seekable(self):
+                return False
+
+            def read(self, *args):
+                return self._data
+
+        served = {}
+
+        def fake_send_file(stream, **kwargs):
+            served["stream"] = stream
+            served["kwargs"] = kwargs
+            return "response"
+
+        self.frappe.request = SimpleNamespace(environ={"REQUEST_METHOD": "GET"})
+        with (
+            patch.object(onlyoffice, "_validate_token", return_value={"user": "editor@example.com"}),
+            patch.object(onlyoffice, "_get_office_file", return_value=self.file),
+            patch.object(
+                onlyoffice,
+                "FileManager",
+                return_value=SimpleNamespace(get_file=lambda file: ForwardOnly(b"office-bytes")),
+            ),
+            patch.object(onlyoffice, "send_file", side_effect=fake_send_file),
+        ):
+            self.assertEqual(onlyoffice.read_file("file-1", "token"), "response")
+
+        stream = served["stream"]
+        self.assertTrue(stream.seekable())
+        self.assertEqual(stream.read(), b"office-bytes")
+        self.assertTrue(served["kwargs"]["conditional"])
+
     def test_native_writer_stays_blocked_from_binary_download(self):
         from suite.drive.api import files
 
