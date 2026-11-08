@@ -8,7 +8,7 @@ describe('PDF tools selection and merge ordering', () => {
     const [single, merge] = pdfActions(vi.fn(), true)
     expect(single.label).toBe('Process PDF')
     expect(single.submenu).toBeUndefined()
-    expect(pdfOperations().map(x => x.label)).toEqual(['Compress PDF', 'Split PDF', 'OCR', 'PDF to Word', 'Add watermark'])
+    expect(pdfOperations().map(x => x.label)).toEqual(['Compress PDF', 'Split PDF', 'OCR', 'PDF to Word', 'PDF to Excel', 'Add watermark'])
     expect(single.isEnabled(pdf, false)).toBe(true)
     expect(single.isEnabled(pdf, true)).toBe(false)
     expect(merge.isEnabled(pdf, true)).toBe(true)

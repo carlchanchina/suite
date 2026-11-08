@@ -3666,3 +3666,99 @@ msgstr "Stirling-PDF 任务响应无效"
 #. Drive PDF tools V1
 msgid "Stirling-PDF processing failed"
 msgstr "Stirling-PDF 处理失败"
+
+#. Drive Office conversion
+msgid "Convert to Suite document"
+msgstr "转换为 Suite 文档"
+
+#. Drive Office conversion
+msgid "The original file is kept. A new native document is created in the same folder and opened in its editor."
+msgstr "原文件保留不动。系统会在同一文件夹里新建一份原生文档，并直接打开它的编辑器。"
+
+#. Drive Office conversion
+msgid "Target"
+msgstr "目标格式"
+
+#. Drive Office conversion
+msgid "Writer document"
+msgstr "Writer 文档"
+
+#. Drive Office conversion
+msgid "Sheets spreadsheet"
+msgstr "Sheets 表格"
+
+#. Drive Office conversion
+msgid "Checking what may be lost..."
+msgstr "正在检查会丢失什么…"
+
+#. Drive Office conversion
+msgid "The following will not be preserved:"
+msgstr "下面这些内容不会被保留："
+
+#. Drive Office conversion
+msgid "No compatibility issues detected."
+msgstr "没发现兼容性问题。"
+
+#. Drive Office conversion
+msgid "Automatically convert uploaded DOCX/XLSX from now on"
+msgstr "以后上传的 DOCX/XLSX 自动转换"
+
+#. Drive Office conversion
+msgid "Files with formulas or formatting that cannot be preserved will still ask for confirmation."
+msgstr "含无法保留的公式或格式时，仍会先问一句再转。"
+
+#. Drive Office conversion
+msgid "Convert"
+msgstr "转换"
+
+#. Drive Office conversion
+msgid "Could not read the source file. Conversion is unavailable."
+msgstr "读不到源文件，暂时没法转换。"
+
+#. Drive Office conversion
+msgid "Conversion failed. The original file was left untouched."
+msgstr "转换失败，原文件没有动。"
+
+#. Drive Office conversion
+msgid "{n} formula(s) use functions this editor cannot evaluate and will display #NAME?"
+msgstr "{n} 个公式用了编辑器算不了的函数，会显示 #NAME?"
+
+#. Drive Office conversion
+msgid "{n} cell style(s) (font, colour, borders, alignment) will be dropped"
+msgstr "{n} 个单元格样式（字体、颜色、边框、对齐）会丢失"
+
+#. Drive Office conversion
+msgid "{n} number format(s) can only be kept verbatim and may render differently"
+msgstr "{n} 个数字格式只能原样保留，显示效果可能不一样"
+
+#. Drive Office conversion
+msgid "{n} worksheet(s) carry column widths, freeze panes or other layout that will be dropped"
+msgstr "{n} 个工作表的列宽、冻结窗格等版式会丢失"
+
+#. Drive Office conversion
+msgid "{n} part(s) of the DOCX could not be converted"
+msgstr "DOCX 里有 {n} 处内容转不过来"
+
+#. Drive Office conversion
+msgid "Read-only preview"
+msgstr "只读预览"
+
+#. Drive Office conversion
+msgid "Preparing a read-only preview..."
+msgstr "正在准备只读预览…"
+
+#. Drive Office conversion
+msgid "This file could not be previewed here. Please download it."
+msgstr "这个文件没法在这里预览，请下载后查看。"
+
+#. Drive Office conversion
+msgid "PDF to Excel"
+msgstr "PDF 转 Excel"
+
+#. Drive Office conversion
+msgid "Stirling-PDF did not return an Excel workbook"
+msgstr "Stirling-PDF 未返回有效的 Excel 工作簿"
+
+#. Drive Office conversion
+msgid "Stirling-PDF returned no file; this PDF may contain no table to extract"
+msgstr "这个 PDF 里没找到可提取的表格，没有生成文件"

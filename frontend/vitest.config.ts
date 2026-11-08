@@ -31,6 +31,7 @@ export default defineConfig({
 			"~icons/lucide/trash": path.resolve(__dirname, "src/test/icon-stub.ts"),
 			"~icons/lucide/file-cog": path.resolve(__dirname, "src/test/icon-stub.ts"),
 			"~icons/lucide/file-text": path.resolve(__dirname, "src/test/icon-stub.ts"),
+			"~icons/lucide/file-spreadsheet": path.resolve(__dirname, "src/test/icon-stub.ts"),
 		},
 	},
 	test: {

@@ -46,13 +46,14 @@ afterEach(() => {
 })
 
 describe('PDF preview actions', () => {
-  it('offers processing and conversion next to the built-in PDF viewer', async () => {
+  it('offers processing and every conversion next to the built-in PDF viewer', async () => {
     const root = await mount()
     const rail = root.querySelector('[data-testid="pdf-action-rail"]')
     expect(rail).not.toBeNull()
-    expect(rail?.querySelectorAll('button')).toHaveLength(2)
+    expect(rail?.querySelectorAll('button')).toHaveLength(3)
     expect(rail?.textContent).toContain('Process PDF')
     expect(rail?.textContent).toContain('PDF to Word')
+    expect(rail?.textContent).toContain('PDF to Excel')
   })
 
   it('stays hidden when the PDF engine is not configured', async () => {
@@ -73,5 +74,14 @@ describe('PDF preview actions', () => {
     expect(dialog).not.toBeNull()
     expect(dialog.dataset.operation).toBe('word')
     expect(dialog.dataset.file).toBe('pdf-1')
+  })
+
+  it('presets the Excel conversion from its own button', async () => {
+    const root = await mount()
+    const excel = root.querySelector('[data-testid="pdf-action-excel"]') as HTMLButtonElement
+    excel.click()
+    await nextTick()
+    const dialog = root.querySelector('[data-testid="pdf-tools-dialog"]') as HTMLElement
+    expect(dialog.dataset.operation).toBe('excel')
   })
 })

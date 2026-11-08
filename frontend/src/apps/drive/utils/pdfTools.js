@@ -6,6 +6,7 @@ export const pdfOperations = () => [
   { value: 'split', label: __('Split PDF') },
   { value: 'ocr', label: __('OCR') },
   { value: 'word', label: __('PDF to Word') },
+  { value: 'excel', label: __('PDF to Excel') },
   { value: 'watermark', label: __('Add watermark') },
 ]
 

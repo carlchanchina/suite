@@ -164,7 +164,7 @@ def _arguments(operation, source_ids, options):
 
 
 def _output_name(operation, source, name, index=0, count=1):
-    extension = ".docx" if operation == "word" else ".pdf"
+    extension = {"word": ".docx", "excel": ".xlsx"}.get(operation, ".pdf")
     if not name:
         stem = Path(source.file_name).stem
         suffix = {
@@ -266,16 +266,20 @@ def _save_outputs(outputs, job, sources):
                     )
                     if result is not None and result is not True:
                         frappe.throw(frappe._("PDF output was rejected by an upload validator"))
-            word = job.operation == "word"
-            mime = (
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                if word
-                else "application/pdf"
-            )
+            mime, file_type = {
+                "word": (
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    "Document",
+                ),
+                "excel": (
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    "Spreadsheet",
+                ),
+            }.get(job.operation, ("application/pdf", "PDF"))
             file = create_drive_file(
                 name,
                 job.folder,
-                "Document" if word else "PDF",
+                file_type,
                 lambda doc: "/" + str(manager.get_disk_path(doc).with_name(doc.name + Path(name).suffix)),
                 mime,
                 len(content),

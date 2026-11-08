@@ -116,12 +116,29 @@ class TestStirlingEngine(TestCase):
         with self.assertRaises(EngineError):
             unpack_outputs("word", pdf(), max_bytes=100000)
 
-    def test_only_six_operations_and_safe_parameters(self):
+    def test_xlsx_output_must_contain_workbook_content(self):
+        stream = BytesIO()
+        with ZipFile(stream, "w") as archive:
+            archive.writestr("xl/workbook.xml", "<workbook/>")
+        self.assertEqual(unpack_outputs("excel", stream.getvalue(), max_bytes=100000), [stream.getvalue()])
+        # A DOCX or a bare PDF is not an Excel workbook, whatever the engine claims.
+        with self.assertRaises(EngineError):
+            unpack_outputs("excel", pdf(), max_bytes=100000)
+        with self.assertRaises(EngineError):
+            unpack_outputs("excel", b"", max_bytes=100000)
+
+    def test_excel_without_tables_is_reported_as_such(self):
+        with self.assertRaises(EngineError) as empty:
+            unpack_outputs("excel", b"", max_bytes=100000)
+        self.assertIn("no table", str(empty.exception))
+
+    def test_only_seven_operations_and_safe_parameters(self):
         with self.assertRaises(EngineError):
             operation_request("arbitrary-endpoint", {})
         with self.assertRaises(EngineError):
             operation_request("watermark", {"text": ""})
         self.assertEqual(operation_request("word", {})[1]["outputFormat"], "docx")
+        self.assertEqual(operation_request("excel", {})[0], "/api/v1/convert/pdf/xlsx")
 
 
 class TestDrivePDFPermissions(TestCase):

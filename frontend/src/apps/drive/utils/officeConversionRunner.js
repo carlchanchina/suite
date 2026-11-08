@@ -7,6 +7,7 @@
 
 import { call } from 'frappe-ui'
 import emitter from '@/apps/drive/emitter'
+import { translate as __ } from '@/boot/translation'
 import {
   collectXlsxWarnings,
   detectConversionTarget,
@@ -72,7 +73,7 @@ export async function inspectConversion(entity) {
   return {
     target,
     warnings,
-    lines: summarizeWarnings(warnings),
+    lines: summarizeWarnings(warnings, __),
     kind: target === 'writer' ? 'docx' : 'xlsx',
   }
 }

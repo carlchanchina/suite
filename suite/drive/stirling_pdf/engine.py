@@ -16,6 +16,7 @@ OPERATIONS = {
     "split": "/api/v1/general/split-pages",
     "ocr": "/api/v1/misc/ocr-pdf",
     "word": "/api/v1/convert/pdf/word",
+    "excel": "/api/v1/convert/pdf/xlsx",
     "watermark": "/api/v1/security/add-watermark",
 }
 MAX_FILES = 100
@@ -77,6 +78,9 @@ def operation_request(operation, options):
         data = dict(languages=languages, ocrType="skip-text", ocrRenderType="sandwich", sidecar="false")
     elif operation == "word":
         data = dict(outputFormat="docx")
+    elif operation == "excel":
+        # Stirling extracts tables from the page geometry; no field is required.
+        data = dict()
     else:
         text = options.get("text", "")
         if not isinstance(text, str) or not text.strip() or len(text) > 200:
@@ -96,19 +100,33 @@ def operation_request(operation, options):
     return OPERATIONS[operation], data
 
 
+OOXML_MARKERS = {"word": "word/document.xml", "excel": "xl/workbook.xml"}
+
+
 def unpack_outputs(operation, data, *, max_bytes):
-    if not data or len(data) > max_bytes:
+    if not data:
+        # Stirling answers 204 when a table-based conversion finds nothing to write.
+        raise EngineError(
+            "Stirling-PDF returned no file; this PDF may contain no table to extract"
+            if operation == "excel"
+            else "PDF processing output exceeds the size limit"
+        )
+    if len(data) > max_bytes:
         raise EngineError("PDF processing output exceeds the size limit")
-    if operation == "word":
+    if operation in OOXML_MARKERS:
         try:
             with ZipFile(BytesIO(data)) as archive:
                 if (
-                    "word/document.xml" not in archive.namelist()
+                    OOXML_MARKERS[operation] not in archive.namelist()
                     or sum(entry.file_size for entry in archive.infolist()) > max_bytes
                 ):
                     raise BadZipFile
         except BadZipFile:
-            raise EngineError("Stirling-PDF did not return a Word document") from None
+            raise EngineError(
+                "Stirling-PDF did not return a Word document"
+                if operation == "word"
+                else "Stirling-PDF did not return an Excel workbook"
+            ) from None
         return [data]
     if operation == "split" and data.startswith(b"PK"):
         try:

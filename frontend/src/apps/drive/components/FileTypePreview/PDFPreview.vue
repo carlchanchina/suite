@@ -1,8 +1,9 @@
 <template>
   <div v-if="isMobile" class="flex flex-col gap-3 w-96 h-full justify-between grow">
-    <div v-if="toolsEnabled" class="flex gap-2 justify-center items-center">
+    <div v-if="toolsEnabled" class="flex flex-wrap gap-2 justify-center items-center">
       <Button :label="__('Process PDF')" @click="openTools('compress')" />
       <Button :label="__('PDF to Word')" @click="openTools('word')" />
+      <Button :label="__('PDF to Excel')" @click="openTools('excel')" />
     </div>
     <div class="flex gap-2 justify-center items-center">
       <Button @click="scale -= 0.25" :disabled="scale <= 0.25" label="-" />
@@ -68,6 +69,7 @@ import PDFToolsDialog from '@/apps/drive/components/PDFToolsDialog.vue'
 import { pdfToolsConfig } from '@/apps/drive/resources/permissions'
 import LucideFileCog from '~icons/lucide/file-cog'
 import LucideFileText from '~icons/lucide/file-text'
+import LucideFileSpreadsheet from '~icons/lucide/file-spreadsheet'
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const isMobile = breakpoints.smaller('sm')
@@ -81,6 +83,7 @@ const toolsEnabled = computed(() => Boolean(pdfToolsConfig.data?.enabled))
 const actions = computed(() => [
   { operation: 'compress', label: __('Process PDF'), icon: LucideFileCog },
   { operation: 'word', label: __('PDF to Word'), icon: LucideFileText },
+  { operation: 'excel', label: __('PDF to Excel'), icon: LucideFileSpreadsheet },
 ])
 const dialogOperation = ref('')
 
