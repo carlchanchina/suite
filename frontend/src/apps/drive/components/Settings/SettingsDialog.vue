@@ -9,9 +9,11 @@ import {
   ChartBar,
   CloudCog,
   HardDrive,
+  RefreshCw,
 } from 'lucide-vue-next'
 
 import BackendSettings from '@/apps/drive/components/Settings/BackendSettings.vue'
+import OfficeConversionSettings from '@/apps/drive/components/Settings/OfficeConversionSettings.vue'
 import StorageSettings from '@/apps/drive/components/Settings/StorageSettings.vue'
 import WebDAVSettings from '@/apps/drive/components/Settings/WebDAVSettings.vue'
 import { isAdmin, webdavConfig } from '@/apps/drive/resources/permissions'
@@ -46,6 +48,14 @@ const groups = computed<SettingsGroup[]>(() => [
         component: markRaw(WebDAVSettings),
         condition: () => Boolean(webdavConfig.data && Object.keys(webdavConfig.data).length),
       },
+      {
+        // User-level preference: must stay visible to every Drive user, not
+        // only to administrators (the Storage tab is admin-gated).
+        label: __('Office Conversion'),
+        value: 'conversion',
+        icon: RefreshCw,
+        component: markRaw(OfficeConversionSettings),
+      },
     ],
   },
   {
@@ -63,7 +73,7 @@ const groups = computed<SettingsGroup[]>(() => [
   },
 ])
 
-const legacyTabs = ['profile', 'statistics', 'webdav', 'storage']
+const legacyTabs = ['profile', 'statistics', 'webdav', 'storage', 'conversion']
 
 watch(
   () => props.suggestedTab,

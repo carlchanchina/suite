@@ -29,6 +29,9 @@ export default defineConfig({
 			"~icons/lucide/monitor-cog": path.resolve(__dirname, "src/test/icon-stub.ts"),
 			"~icons/lucide/star": path.resolve(__dirname, "src/test/icon-stub.ts"),
 			"~icons/lucide/trash": path.resolve(__dirname, "src/test/icon-stub.ts"),
+			"~icons/lucide/file-cog": path.resolve(__dirname, "src/test/icon-stub.ts"),
+			"~icons/lucide/file-text": path.resolve(__dirname, "src/test/icon-stub.ts"),
+			"~icons/lucide/file-spreadsheet": path.resolve(__dirname, "src/test/icon-stub.ts"),
 		},
 	},
 	test: {

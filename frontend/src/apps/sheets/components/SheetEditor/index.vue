@@ -1267,7 +1267,7 @@ import { useAppSwitcher } from '@/composables/useAppSwitcher'
 import { useThemeMenuOption } from '@/composables/useThemeMenuOption'
 import { useRootStore } from '@/stores/root'
 import { confirmLeave } from '@/utils/confirmLeave'
-import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { useSettingsMenuOption } from '@/composables/useSettingsMenuOption'
 import { appPageMeta } from '@/utils/documentTitle'
 import { userInitials } from '../../utils/session.js'
@@ -1331,7 +1331,7 @@ import NamedRangesDialog       from './NamedRangesDialog.vue'
 import { useSmartFill }        from './useSmartFill.js'
 import { cellHistory as fetchCellHistory } from '../../services/versions.js'
 import {
-   Avatar, Badge, Breadcrumbs, Button, Checkbox, Dialog, Dropdown, FormControl, KeyboardShortcut, KeyboardShortcutsDialog, Spinner, TextInput, Tooltip, usePageMeta } from 'frappe-ui'
+   Avatar, Badge, Breadcrumbs, Button, Checkbox, Dialog, Dropdown, FormControl, KeyboardShortcut, KeyboardShortcutsDialog, Spinner, TextInput, Tooltip, toast, usePageMeta } from 'frappe-ui'
 import {
   Icon as FeatherIcon,
 } from 'frappe-ui/experimental'
@@ -2086,7 +2086,7 @@ const unregisterPaletteGroups = useRootStore().registerPaletteGroups('sheets-edi
   }]
 })
 onScopeDispose(unregisterPaletteGroups)
-const { exportCSV, exportXLSX, exportPDF, importCSV, importXLSX } = useExportImport({
+const { exportCSV, exportXLSX, exportPDF, importCSV, importXLSX, importXLSXBlob } = useExportImport({
   getSheet:        () => sheet,
   getCurrentTitle: () => currentTitle.value,
   getGrid:         () => grid,
@@ -3479,6 +3479,9 @@ async function _loadInitialData() {
 // never strands the editor with a permanent spinner.
 const isInitialLoad = ref(true)
 
+const route = useRoute()
+const router = useRouter()
+
 onMounted(async () => {
   _setupGridInstance()
   _setupEventListeners()
@@ -3487,6 +3490,35 @@ onMounted(async () => {
   } finally {
     isInitialLoad.value = false
   }
+
+  // Drive -> native conversion: the sheet was created empty server-side and
+  // opened with ?import_from=<source File.name>. Import the source workbook
+  // now that the engine has finished loading, so the result is an editable
+  // native document. The original Drive file is left untouched. The loading
+  // overlay is already cleared above, so a failure never strands the spinner.
+  const importFrom = route.query.import_from
+  if (importFrom) {
+    try {
+      const res = await fetch(
+        '/api/method/suite.drive.api.files.get_file_content?entity_name=' + encodeURIComponent(importFrom),
+        { credentials: 'same-origin' },
+      )
+      if (!res.ok) throw new Error('get_file_content returned ' + res.status)
+      const blob = await res.blob()
+      const xlsxFile = new File([blob], importFrom + '.xlsx', {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+      await importXLSXBlob(xlsxFile)
+      // Drop the query so a refresh never re-imports into the now-populated doc.
+      const q = { ...route.query }
+      delete q.import_from
+      router.replace({ query: q })
+    } catch (e) {
+      console.error(e)
+      toast.error(__('Failed to import the source spreadsheet.'))
+    }
+  }
+
   // Focus the grid on open so arrow-key nav and Cmd+V work immediately, without
   // a priming click. Idle-guarded so a load that opened a dialog keeps its focus.
   _refocusGridIfIdle()

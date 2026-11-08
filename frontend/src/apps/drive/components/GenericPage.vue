@@ -86,6 +86,8 @@ import { move } from '@/apps/drive/resources/files'
 import DriveListSkeleton from '@/apps/drive/components/DriveListSkeleton.vue'
 import PDFToolsDialog from './PDFToolsDialog.vue'
 import { pdfActions } from '@/apps/drive/utils/pdfTools'
+import { detectConversionTarget } from '@/apps/drive/utils/officeConversion'
+import { requestConversion } from '@/apps/drive/utils/officeConversionRunner'
 import { settings, pdfToolsConfig } from '@/apps/drive/resources/permissions'
 import emitter from '@/apps/drive/emitter'
 import { useEmitter } from '@/apps/drive/utils/useEmitter'
@@ -542,6 +544,12 @@ const actionItems = computed(() => {
   } else {
     return [
       ...pdfActions((operation, files) => { pdfDialog.value = { operation, files: [...files] } }, Boolean(pdfToolsConfig.data?.enabled)),
+      {
+        label: __('Convert to Suite document'),
+        icon: LucideRotateCcw,
+        action: ([entity]) => requestConversion(entity),
+        isEnabled: (e) => Boolean(e && detectConversionTarget(e)),
+      },
       {
         label: __('Preview'),
         icon: LucideEye,

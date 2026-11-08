@@ -1,3 +1,4 @@
+import { toast as nToast } from 'frappe-ui'
 import { colLabel, parseCellId } from '../../utils/cells.js'
 import { toXlsxCell, fromXlsxCell, mergesToXlsx, mergesFromXlsx } from '../../engine/xlsx-io.js'
 
@@ -223,16 +224,28 @@ export function useExportImport({
     return out
   }
 
+  // Parse + ingest a workbook from a File/Blob. Split out from the file-input
+  // handler so programmatic imports (Drive -> native conversion) reuse the same
+  // lossless pipeline without faking a change event. Errors propagate to the
+  // caller so it can surface them and decide whether a retry is possible.
+  async function importXLSXBlob(file) {
+    const { read } = await import('xlsx')
+    const buf = await file.arrayBuffer()
+    // cellFormula keeps `=…`, cellDates yields Date objects, cellNF keeps the
+    // number-format code — all three are what makes the import lossless.
+    const wb = read(buf, { type: 'array', cellFormula: true, cellDates: true, cellNF: true })
+    await _ingestWorkbook(wb)
+  }
+
   async function importXLSX(e) {
     const file = e.target.files?.[0]
     if (!file) return
     try {
-      const { read } = await import('xlsx')
-      const buf = await file.arrayBuffer()
-      // cellFormula keeps `=…`, cellDates yields Date objects, cellNF keeps the
-      // number-format code — all three are what makes the import lossless.
-      const wb = read(buf, { type: 'array', cellFormula: true, cellDates: true, cellNF: true })
-      await _ingestWorkbook(wb)
+      await importXLSXBlob(file)
+    } catch (err) {
+      console.error(err)
+      nToast.error('Failed to import XLSX file.')
+      throw err
     } finally {
       e.target.value = ''   // always reset so re-picking the same file re-fires
     }
@@ -333,5 +346,5 @@ export function useExportImport({
     return fileName
   }
 
-  return { exportCSV, exportXLSX, exportPDF, importCSV, importXLSX }
+  return { exportCSV, exportXLSX, exportPDF, importCSV, importXLSX, importXLSXBlob }
 }

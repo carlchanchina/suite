@@ -28,7 +28,7 @@
    "label": "Operation",
    "fieldtype": "Select",
    "read_only": 1,
-   "options": "compress\nmerge\nsplit\nocr\nword\nwatermark"
+   "options": "compress\nmerge\nsplit\nocr\nword\nexcel\nwatermark"
   },
   {
    "fieldname": "source_file_ids",

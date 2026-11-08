@@ -5,6 +5,45 @@
       {{ __('Loading...') }}
     </div>
   </div>
+  <!-- Read-only fallback: the editor (or its Document Server) is unreachable,
+       so render the original bytes in the browser instead of leaking the file
+       to a third party. -->
+  <div
+    v-else-if="localPreview.status === 'loading'"
+    class="w-full h-full flex items-center justify-center text-ink-gray-7"
+    role="status"
+  >
+    {{ __('Preparing a read-only preview...') }}
+  </div>
+  <div v-else-if="localPreview.status === 'ready'" class="w-full h-full flex flex-col overflow-hidden">
+    <div
+      class="flex items-center justify-between gap-2 px-3 py-2 border-b border-outline-gray-2 text-p-sm text-ink-gray-6"
+    >
+      <span>{{ __('Read-only preview') }}</span>
+      <button class="underline" @click="download">{{ __('Download') }}</button>
+    </div>
+    <template v-if="localPreview.kind === 'xlsx'">
+      <div class="flex gap-1 px-3 py-2 overflow-x-auto border-b border-outline-gray-2">
+        <button
+          v-for="(sheet, index) in localPreview.sheets"
+          :key="sheet.name"
+          class="px-2 py-1 rounded-3 text-p-sm whitespace-nowrap"
+          :class="index === localPreview.active ? 'bg-surface-gray-3 text-ink-gray-9' : 'text-ink-gray-6'"
+          @click="localPreview.active = index"
+        >
+          {{ sheet.name }}
+        </button>
+      </div>
+      <div class="flex-1 overflow-auto p-2 spreadsheet-preview" v-html="localPreview.sheets[localPreview.active].html" />
+    </template>
+    <div v-else class="flex-1 overflow-auto p-4 prose prose-sm max-w-none document-preview" v-html="localPreview.html" />
+  </div>
+  <div
+    v-else-if="localPreview.status === 'error'"
+    class="w-full h-full flex items-center justify-center px-6 text-center text-ink-gray-7"
+  >
+    {{ __('This file could not be previewed here. Please download it.') }}
+  </div>
   <iframe
     v-else-if="onlyofficeFailed && warned && jwt_token"
     :src="'https://view.officeapps.live.com/op/embed.aspx?src=' + srcUrl"
@@ -50,6 +89,9 @@ const loading = ref(true)
 const warned = ref(false)
 const jwt_token = ref(null)
 const error = ref(null)
+const localPreview = ref({ status: 'idle', kind: null, html: '', sheets: [], active: 0 })
+const LOCAL_PREVIEWABLE = /\.(docx|xlsx|xlsm)$/i
+const MAX_LOCAL_PREVIEW_BYTES = 30 * 1024 * 1024
 let editor
 let timer
 let request
@@ -76,6 +118,67 @@ function fail(attempt) {
   onlyofficeFailed.value = true
   loading.value = false
   disposeEditor()
+  loadLocalPreview(attempt)
+}
+
+/** Strip anything executable before handing parsed HTML to v-html. */
+function sanitizeHtml(html) {
+  const parsed = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html')
+  parsed.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach((el) => el.remove())
+  parsed.querySelectorAll('*').forEach((el) => {
+    for (const attr of [...el.attributes]) {
+      if (/^on/i.test(attr.name) || /^javascript:/i.test(attr.value)) el.removeAttribute(attr.name)
+    }
+  })
+  const root = parsed.body.firstElementChild
+  return root ? root.innerHTML : ''
+}
+
+/**
+ * Render the original file in the browser when the editor is unreachable.
+ * This is what makes previews work on a phone that cannot reach the Document
+ * Server, and it keeps the bytes out of Microsoft's hands.
+ */
+async function loadLocalPreview(attempt) {
+  const fileName = String(props.previewEntity?.file_name || '')
+  if (!LOCAL_PREVIEWABLE.test(fileName)) {
+    localPreview.value = { status: 'unsupported', kind: null, html: '', sheets: [], active: 0 }
+    return
+  }
+  if (localPreview.value.status === 'loading' || localPreview.value.status === 'ready') return
+  localPreview.value = { status: 'loading', kind: null, html: '', sheets: [], active: 0 }
+  try {
+    // Deliberately no trigger_download: that flag 302s to a signed object-store
+    // URL, which the browser cannot read cross-origin.
+    const sourceUrl = `/api/method/suite.drive.api.files.get_file_content?entity_name=${encodeURIComponent(props.previewEntity.name)}`
+    const res = await fetch(sourceUrl, { credentials: 'same-origin' })
+    if (!res.ok) throw new Error(`get_file_content returned ${res.status}`)
+    const blob = await res.blob()
+    if (blob.size > MAX_LOCAL_PREVIEW_BYTES) throw new Error('file too large for a local preview')
+    const buffer = await blob.arrayBuffer()
+
+    if (/\.docx$/i.test(fileName)) {
+      const { convertToHtml } = await import('mammoth')
+      const { value } = await convertToHtml({ arrayBuffer: buffer })
+      if (!mounted || attempt !== generation) return
+      localPreview.value = { status: 'ready', kind: 'docx', html: sanitizeHtml(value), sheets: [], active: 0 }
+      return
+    }
+
+    const { read, utils } = await import('xlsx')
+    const workbook = read(buffer, { type: 'array' })
+    const sheets = workbook.SheetNames.slice(0, 20).map((name) => ({
+      name,
+      html: sanitizeHtml(utils.sheet_to_html(workbook.Sheets[name], { editable: false })),
+    }))
+    if (!mounted || attempt !== generation) return
+    localPreview.value = sheets.length
+      ? { status: 'ready', kind: 'xlsx', html: '', sheets, active: 0 }
+      : { status: 'error', kind: null, html: '', sheets: [], active: 0 }
+  } catch {
+    if (!mounted || attempt !== generation) return
+    localPreview.value = { status: 'error', kind: null, html: '', sheets: [], active: 0 }
+  }
 }
 
 function loadScript(src, signal) {
@@ -111,6 +214,7 @@ async function tryOnlyOffice() {
   warned.value = false
   jwt_token.value = null
   error.value = null
+  localPreview.value = { status: 'idle', kind: null, html: '', sheets: [], active: 0 }
   timer = setTimeout(() => { fail(attempt); request?.abort() }, 45_000)
   try {
     const mobile = window.innerWidth < 640
@@ -166,3 +270,31 @@ onBeforeUnmount(() => {
   disposeEditor()
 })
 </script>
+
+<style scoped>
+/* The local fallback renders raw HTML tables, so give them just enough
+   structure to stay readable on a phone. */
+.document-preview :deep(table) {
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+}
+.document-preview :deep(td),
+.document-preview :deep(th) {
+  border: 1px solid var(--outline-gray-3, #e2e2e2);
+  padding: 0.25rem 0.5rem;
+  vertical-align: top;
+}
+.document-preview :deep(img) {
+  max-width: 100%;
+  height: auto;
+}
+.spreadsheet-preview :deep(table) {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.spreadsheet-preview :deep(td) {
+  border: 1px solid var(--outline-gray-3, #e2e2e2);
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+</style>

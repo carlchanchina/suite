@@ -35,6 +35,7 @@
     <KeyboardShortcutsDialog v-model:open="showShortcuts" />
     <FileUploader
       v-if="normalView && ['drive-Folder', 'drive-Home'].includes($route.name) && !($route.name === 'drive-Home' && shareView)" />
+    <ConvertToNativeDialog />
     <FDialogs />
   </FrappeUIProvider>
 </template>
@@ -44,6 +45,7 @@ import Sidebar from '@/apps/drive/components/Sidebar.vue'
 import FDialogs from '@/apps/drive/components/FDialogs.vue'
 import BottomBar from '@/apps/drive/components/BottomBar.vue'
 import FileUploader from '@/apps/drive/components/FileUploader.vue'
+import ConvertToNativeDialog from '@/apps/drive/components/ConvertToNativeDialog.vue'
 import { useSessionStore } from '@/boot/session'
 import { computed, onMounted, onScopeDispose, provide, ref } from 'vue'
 import { sidebarCollapsed, shareView } from '@/apps/drive/data/prefs'
