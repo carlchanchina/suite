@@ -46,7 +46,10 @@ export function shouldAutoConvert(entity, enabled) {
 
 export function readAutoConvert() {
   try {
-    return localStorage.getItem(AUTO_CONVERT_KEY) === '1'
+    // On by default: uploading a DOCX/XLSX should immediately offer the native
+    // document, otherwise the feature looks broken. Users can opt out, and the
+    // explicit '0' is what keeps that opt-out sticky.
+    return localStorage.getItem(AUTO_CONVERT_KEY) !== '0'
   } catch {
     return false // private mode / storage disabled → stay safely off
   }

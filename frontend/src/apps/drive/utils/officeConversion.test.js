@@ -56,7 +56,13 @@ describe('detectConversionTarget', () => {
 describe('auto-convert setting', () => {
   beforeEach(() => localStorage.clear())
 
-  it('defaults to off', () => {
+  it('defaults to on so uploads are converted without hunting for a setting', () => {
+    expect(readAutoConvert()).toBe(true)
+  })
+
+  it('honours an explicit opt-out', () => {
+    writeAutoConvert(false)
+    expect(localStorage.getItem(AUTO_CONVERT_KEY)).toBe('0')
     expect(readAutoConvert()).toBe(false)
   })
 
