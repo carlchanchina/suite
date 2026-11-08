@@ -6,6 +6,7 @@
 import hashlib
 import json
 from datetime import UTC, datetime, timedelta, timezone
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -164,6 +165,17 @@ def get_config(entity_name: str, editor_type: str = "desktop"):
     return {"serverUrl": server_url, "config": config}
 
 
+def _rewindable(stream):
+    """Buffer forward-only storage streams (S3 bodies) so send_file can serve them.
+
+    werkzeug's conditional send_file needs tell/seek; object-storage bodies only
+    read once, which surfaced as a bare 500 and an empty editor.
+    """
+    if getattr(stream, "seekable", lambda: True)():
+        return stream
+    return BytesIO(stream.read())
+
+
 @frappe.whitelist(allow_guest=True)
 def read_file(entity_name: str, access_token: str):
     claims = _validate_token(entity_name, access_token)
@@ -173,7 +185,7 @@ def read_file(entity_name: str, access_token: str):
     if not file.is_private:
         return Response(status=302, headers={"Location": file.file_url})
     return send_file(
-        FileManager().get_file(file),
+        _rewindable(FileManager().get_file(file)),
         as_attachment=False,
         conditional=True,
         download_name=file.file_name,
