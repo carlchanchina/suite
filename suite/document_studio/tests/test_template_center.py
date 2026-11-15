@@ -1,0 +1,215 @@
+# Copyright (c) 2026, Suite contributors
+# See license.txt
+
+import json
+
+import frappe
+from frappe.tests import IntegrationTestCase
+
+from suite.document_studio.api import (
+    extract_placeholders,
+    get_source_fields,
+    preview_mapping,
+    save_mapping,
+    save_template,
+)
+from suite.document_studio.rendering import format_value, render_content
+
+
+def _unique(prefix: str) -> str:
+    return f"{prefix}-{frappe.generate_hash(8)}"
+
+
+class TestRendering(IntegrationTestCase):
+    def test_extract_placeholders_is_sorted_and_unique(self):
+        result = extract_placeholders("{{ b }} x {{a}} y {{ b }} z {{ a }}")
+        self.assertEqual(result, ["a", "b"])
+
+    def test_extract_placeholders_empty_content(self):
+        self.assertEqual(extract_placeholders(""), [])
+        self.assertEqual(extract_placeholders(None), [])
+
+    def test_render_fills_values_and_reports_unresolved(self):
+        html, unresolved = render_content("Hi {{name}}, due {{due}}. Bye {{unknown}}.", {"name": "Ada"})
+        self.assertEqual(html, "Hi Ada, due {{due}}. Bye {{unknown}}.")
+        self.assertEqual(unresolved, ["due", "unknown"])
+
+    def test_render_keeps_unknown_token_verbatim(self):
+        html, unresolved = render_content("Hello {{  spaced }}", {})
+        self.assertEqual(html, "Hello {{  spaced }}")
+        self.assertEqual(unresolved, ["spaced"])
+
+    def test_format_value(self):
+        from datetime import datetime
+
+        stamp = datetime(2026, 11, 15, 9, 30)
+        self.assertEqual(format_value(stamp, "date"), "2026-11-15")
+        self.assertEqual(format_value(stamp, "datetime"), "2026-11-15 09:30")
+        self.assertEqual(format_value(12345, "number"), "12345")
+        self.assertEqual(format_value("plain"), "plain")
+        self.assertEqual(format_value(None), "")
+        self.assertEqual(format_value(""), "")
+
+
+class TestTemplateCenter(IntegrationTestCase):
+    """Integration coverage for DS Template / DS Data Mapping and the API."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        frappe.set_user("Administrator")
+
+        # A source doctype a plain Suite User cannot read.
+        cls.role = frappe.get_doc(
+            {
+                "doctype": "Role",
+                "role_name": _unique("DS Test Role"),
+            }
+        ).insert()
+
+        cls.test_email = _unique("ds-test-user@example.com")
+        cls.user = frappe.get_doc(
+            {
+                "doctype": "User",
+                "email": cls.test_email,
+                "first_name": "DS Test User",
+            }
+        ).insert()
+        cls.user.add_roles("Suite User")
+
+        cls.template = frappe.get_doc(
+            {
+                "doctype": "DS Template",
+                "title": "DS Test Template",
+                "category": "Contracts",
+                "content": (
+                    "<p>Hello {{role_name}} ({{description}}) on {{created_on}}."
+                    " Spare {{unmapped}} and {{missing_value}}.</p>"
+                ),
+            }
+        ).insert()
+
+        cls.mapping = frappe.get_doc(
+            {
+                "doctype": "DS Data Mapping",
+                "title": "DS Test Mapping",
+                "template": cls.template.name,
+                "data_source": "Role",
+                "fields": [
+                    {
+                        "placeholder": "role_name",
+                        "source_field": "role_name",
+                        "format": "text",
+                    },
+                    {
+                        "placeholder": "description",
+                        "source_field": "home_page",
+                        "format": "text",
+                        "default_value": "no description",
+                    },
+                    {
+                        "placeholder": "created_on",
+                        "source_field": "creation",
+                        "format": "date",
+                    },
+                    {
+                        "placeholder": "missing_value",
+                        "source_field": "restrict_to_domain",
+                    },
+                ],
+            }
+        ).insert()
+
+    @classmethod
+    def tearDownClass(cls):
+        frappe.set_user("Administrator")
+        for doc in (cls.mapping, cls.template, cls.user, cls.role):
+            frappe.delete_doc(doc.doctype, doc.name, force=True)
+        super().tearDownClass()
+
+    def test_template_validate_extracts_placeholders(self):
+        placeholders = json.loads(self.template.placeholders)
+        self.assertEqual(
+            placeholders,
+            ["created_on", "description", "missing_value", "role_name", "unmapped"],
+        )
+
+    def test_preview_fills_values_and_defaults(self):
+        result = preview_mapping(self.mapping.name, self.role.name)
+
+        self.assertIn(self.role.role_name, result["html"])
+        self.assertIn("no description", result["html"])
+        self.assertRegex(result["html"], r"2026-\d{2}-\d{2}")
+        self.assertNotIn("{{role_name}}", result["html"])
+        # unmapped has no mapping row; missing_value maps to an empty field
+        # without a default, so both stay visible and are reported.
+        self.assertEqual(sorted(result["unresolved"]), ["missing_value", "unmapped"])
+        self.assertTrue(result["title"].startswith("DS Test Template"))
+
+    def test_preview_denied_for_user_without_source_permission(self):
+        frappe.set_user(self.test_email)
+        self.addCleanup(frappe.set_user, "Administrator")
+
+        # The Suite User can read the mapping but not the Role record.
+        with self.assertRaises(frappe.PermissionError):
+            preview_mapping(self.mapping.name, self.role.name)
+
+    def test_get_source_fields_denied_without_doctype_permission(self):
+        frappe.set_user(self.test_email)
+        self.addCleanup(frappe.set_user, "Administrator")
+
+        with self.assertRaises(frappe.PermissionError):
+            get_source_fields("Role")
+
+    def test_mapping_rejects_unknown_source_field(self):
+        doc = frappe.get_doc(
+            {
+                "doctype": "DS Data Mapping",
+                "title": _unique("Bad Mapping"),
+                "template": self.template.name,
+                "data_source": "Role",
+                "fields": [{"placeholder": "x", "source_field": "not_a_field"}],
+            }
+        )
+        with self.assertRaises(frappe.ValidationError):
+            doc.insert()
+
+    def test_save_template_creates_and_updates(self):
+        created = save_template(
+            values={
+                "title": _unique("Saved Template"),
+                "content": "<p>{{token_a}} {{token_a}} {{token_b}}</p>",
+            }
+        )
+        self.addCleanup(frappe.delete_doc, "DS Template", created["name"], force=True)
+
+        doc = frappe.get_doc("DS Template", created["name"])
+        self.assertEqual(json.loads(doc.placeholders), ["token_a", "token_b"])
+
+        save_template(created["name"], values={"category": "Updated"})
+        self.assertEqual(frappe.db.get_value("DS Template", created["name"], "category"), "Updated")
+
+    def test_save_mapping_round_trip(self):
+        created = save_mapping(
+            values={
+                "title": _unique("Saved Mapping"),
+                "template": self.template.name,
+                "data_source": "Role",
+                "fields": [
+                    {"placeholder": "role_name", "source_field": "role_name", "format": "date"},
+                    {"placeholder": "extra", "source_field": "home_page", "default_value": "d"},
+                ],
+            }
+        )
+        self.addCleanup(frappe.delete_doc, "DS Data Mapping", created["name"], force=True)
+
+        result = preview_mapping(created["name"], self.role.name)
+        # format=date renders the plain role_name text as-is; the template's
+        # other tokens have no rows in this round-trip mapping, so they are
+        # reported and kept verbatim.
+        self.assertNotIn("{{role_name}}", result["html"])
+        self.assertIn("d", result["html"])
+        self.assertEqual(
+            result["unresolved"],
+            ["created_on", "description", "missing_value", "unmapped"],
+        )
