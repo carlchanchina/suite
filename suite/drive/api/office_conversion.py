@@ -77,9 +77,7 @@ def record(
     # names of the resolved File rows so the Link fields always validate.
     src_name, out_name = persisted_pair(source, output, src, out)
 
-    existing = frappe.db.get_value(
-        DOCTYPE, {"source_file": src_name, "output_file": out_name}, "name"
-    )
+    existing = frappe.db.get_value(DOCTYPE, {"source_file": src_name, "output_file": out_name}, "name")
     if existing:
         return {"name": existing, "duplicate": True}
 
