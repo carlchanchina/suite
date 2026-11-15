@@ -63,16 +63,26 @@ def get_source_fields(doctype: str) -> list[dict]:
 
 
 @frappe.whitelist()
-def save_template(template: str | None = None, values: dict | None = None) -> dict:
-    """Create or update a DS Template from a controlled field allowlist."""
-    from suite.document_studio.doctype.ds_template.ds_template import DSTemplate
+def save_template(
+    name: str | None = None,
+    title: str | None = None,
+    description: str | None = None,
+    category: str | None = None,
+    content: str | None = None,
+    is_active: int | None = 1,
+) -> dict:
+    """Create or update a DS Template; fields match the frontend form payload."""
+    values = {
+        "title": title,
+        "description": description,
+        "category": category,
+        "content": content,
+        "is_active": is_active,
+    }
+    fields = {key: value for key, value in values.items() if value is not None}
 
-    values = values or {}
-    allowed = ("title", "description", "category", "content", "is_active")
-    fields = {key: values[key] for key in allowed if key in values}
-
-    if template:
-        doc = frappe.get_doc("DS Template", template)
+    if name:
+        doc = frappe.get_doc("DS Template", name)
         if not frappe.has_permission("DS Template", "write", doc=doc):
             frappe.throw(_("No permission to write DS Template"), frappe.PermissionError)
         doc.update(fields)
@@ -85,27 +95,31 @@ def save_template(template: str | None = None, values: dict | None = None) -> di
 
 
 @frappe.whitelist()
-def save_mapping(mapping: str | None = None, values: dict | None = None) -> dict:
-    """Create or update a DS Data Mapping from a controlled field allowlist."""
-    values = values or {}
-    allowed = ("title", "template", "data_source")
+def save_mapping(
+    name: str | None = None,
+    title: str | None = None,
+    template: str | None = None,
+    data_source: str | None = None,
+    fields: list[dict] | str | None = None,
+) -> dict:
+    """Create or update a DS Data Mapping; fields match the frontend form payload."""
+    if isinstance(fields, str):
+        fields = json.loads(fields)
+    values: dict[str, Any] = {"title": title, "template": template, "data_source": data_source}
+    values = {key: value for key, value in values.items() if value is not None}
     row_allowed = ("placeholder", "source_field", "format", "default_value")
-    fields = {key: values[key] for key in allowed if key in values}
+    if fields is not None:
+        values["fields"] = [{key: (row.get(key) or "") for key in row_allowed} for row in fields]
 
-    if "fields" in values:
-        fields["fields"] = [
-            {key: (row.get(key) or "") for key in row_allowed} for row in values["fields"] or []
-        ]
-
-    if mapping:
-        doc = frappe.get_doc("DS Data Mapping", mapping)
+    if name:
+        doc = frappe.get_doc("DS Data Mapping", name)
         if not frappe.has_permission("DS Data Mapping", "write", doc=doc):
             frappe.throw(_("No permission to write DS Data Mapping"), frappe.PermissionError)
-        doc.update(fields)
+        doc.update(values)
         doc.save()
     else:
         doc = frappe.new_doc("DS Data Mapping")
-        doc.update(fields)
+        doc.update(values)
         doc.insert()
     return {"name": doc.name}
 

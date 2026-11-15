@@ -176,30 +176,26 @@ class TestTemplateCenter(IntegrationTestCase):
 
     def test_save_template_creates_and_updates(self):
         created = save_template(
-            values={
-                "title": _unique("Saved Template"),
-                "content": "<p>{{token_a}} {{token_a}} {{token_b}}</p>",
-            }
+            title=_unique("Saved Template"),
+            content="<p>{{token_a}} {{token_a}} {{token_b}}</p>",
         )
         self.addCleanup(frappe.delete_doc, "DS Template", created["name"], force=True)
 
         doc = frappe.get_doc("DS Template", created["name"])
         self.assertEqual(json.loads(doc.placeholders), ["token_a", "token_b"])
 
-        save_template(created["name"], values={"category": "Updated"})
+        save_template(created["name"], category="Updated")
         self.assertEqual(frappe.db.get_value("DS Template", created["name"], "category"), "Updated")
 
     def test_save_mapping_round_trip(self):
         created = save_mapping(
-            values={
-                "title": _unique("Saved Mapping"),
-                "template": self.template.name,
-                "data_source": "Role",
-                "fields": [
-                    {"placeholder": "role_name", "source_field": "role_name", "format": "date"},
-                    {"placeholder": "extra", "source_field": "home_page", "default_value": "d"},
-                ],
-            }
+            title=_unique("Saved Mapping"),
+            template=self.template.name,
+            data_source="Role",
+            fields=[
+                {"placeholder": "role_name", "source_field": "role_name", "format": "date"},
+                {"placeholder": "extra", "source_field": "home_page", "default_value": "d"},
+            ],
         )
         self.addCleanup(frappe.delete_doc, "DS Data Mapping", created["name"], force=True)
 
