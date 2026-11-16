@@ -169,6 +169,42 @@ def _parse_cell(a1: str) -> tuple[int, int]:
     return int(m.group(2)), col
 
 
+def apply_cell_proposals(workbook: dict, sheet_id: str, proposals: list[dict]) -> dict:
+    """Return a copy of a workbook with validated cell proposals applied.
+
+    Coordinates are checked against the selected sheet's declared dimensions;
+    this pure helper is also covered without a running Frappe bench.
+    """
+    if not isinstance(workbook, dict) or not isinstance(workbook.get("sheets"), dict):
+        raise ValueError("Invalid workbook structure")
+    sheet = workbook["sheets"].get(sheet_id)
+    if not isinstance(sheet, dict):
+        raise ValueError("The selected worksheet no longer exists")
+    row_count = int(sheet.get("rowCount") or 0)
+    column_count = int(sheet.get("columnCount") or 0)
+
+    for proposal in clean_proposals(proposals):
+        if proposal.get("action") != "propose_cell_edit":
+            raise ValueError("Only cell edit proposals can be applied to a workbook")
+        start, *end = proposal["cell"].split(":")
+        start_row, start_col = _parse_cell(start)
+        end_row, end_col = _parse_cell(end[0]) if end else (start_row, start_col)
+        if end_row > row_count or end_col > column_count:
+            raise ValueError("The proposed cell is outside the worksheet bounds")
+        for row in range(start_row, end_row + 1):
+            for col in range(start_col, end_col + 1):
+                cell = (
+                    sheet.setdefault("cellData", {}).setdefault(str(row - 1), {}).setdefault(str(col - 1), {})
+                )
+                cell.pop("f", None)
+                if proposal["after"].startswith("="):
+                    cell["v"] = None
+                    cell["f"] = proposal["after"]
+                else:
+                    cell["v"] = proposal["after"]
+    return workbook
+
+
 # ── canonical payload binding ────────────────────────────────────────────────
 
 

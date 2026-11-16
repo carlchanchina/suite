@@ -28,6 +28,10 @@ const loading = ref(true)
 const saving = ref(false)
 const error = ref('')
 const status = ref('')
+const aiIntent = ref('')
+const aiCell = ref('A1')
+const aiBusy = ref(false)
+const aiResult = ref<any>(null)
 
 // A facade handle from createUniver; recreated on every (re)mount.
 type UniverHandle = ReturnType<typeof createUniver>
@@ -110,6 +114,9 @@ const saveResource = createResource({
   url: 'suite.document_studio.univer_api.save_univer_snapshot',
 })
 
+const aiProposeResource = createResource({ url: 'suite.document_studio.api.ai_propose' })
+const aiConfirmResource = createResource({ url: 'suite.document_studio.api.ai_confirm' })
+
 function destroyUniver() {
   univer?.dispose()
   univer = null
@@ -188,6 +195,53 @@ async function save() {
   }
 }
 
+async function proposeAI() {
+  if (!props.name) {
+    error.value = __('Save the workbook before asking AI to edit it.')
+    return
+  }
+  if (!aiIntent.value.trim()) return
+  aiBusy.value = true
+  error.value = ''
+  aiResult.value = null
+  try {
+    const snapshot = univer?.univerAPI.getActiveWorkbook()?.save() as WorkbookData | undefined
+    const sheetId = snapshot?.sheetOrder?.[0] || ''
+    aiResult.value = await aiProposeResource.submit({
+      intent: aiIntent.value,
+      editor_type: 'DS Univer Sheet',
+      editor_name: props.name,
+      selection: JSON.stringify({ cell: aiCell.value.trim().toUpperCase(), sheet_id: sheetId }),
+    })
+  } catch (e: any) {
+    error.value = e?.message || String(e)
+  } finally {
+    aiBusy.value = false
+  }
+}
+
+async function confirmAI() {
+  if (!aiResult.value?.payload || !aiResult.value?.digest) return
+  aiBusy.value = true
+  error.value = ''
+  try {
+    const result = await aiConfirmResource.submit({
+      proposal_digest: aiResult.value.digest,
+      payload: aiResult.value.payload,
+      apply: 1,
+    })
+    aiResult.value = result
+    if (result.applied) {
+      status.value = __('AI change applied')
+      await init()
+    }
+  } catch (e: any) {
+    error.value = e?.message || String(e)
+  } finally {
+    aiBusy.value = false
+  }
+}
+
 onBeforeUnmount(destroyUniver)
 
 usePageMeta(() => ({
@@ -220,8 +274,40 @@ usePageMeta(() => ({
     <div v-if="error" class="px-5 py-2 text-sm text-ink-red-6">{{ error }}</div>
 
     <!-- Univer needs an explicit-sized container with stable dimensions. -->
-    <div class="min-h-0 flex-1">
-      <div ref="container" class="h-full w-full" />
+    <div class="flex min-h-0 flex-1">
+      <div class="min-w-0 flex-1">
+        <div ref="container" class="h-full w-full" />
+      </div>
+      <aside class="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l border-outline-gray-2 p-4">
+        <h3 class="text-sm font-semibold text-ink-gray-9">{{ __('AI Assistant') }}</h3>
+        <label class="flex flex-col gap-1 text-xs text-ink-gray-6">
+          {{ __('Target cell') }}
+          <input v-model="aiCell" class="rounded border border-outline-gray-2 px-2 py-1.5 text-sm text-ink-gray-9" placeholder="A1" />
+        </label>
+        <textarea
+          v-model="aiIntent"
+          class="min-h-24 resize-y rounded border border-outline-gray-2 px-2 py-2 text-sm text-ink-gray-9"
+          :placeholder="__('Describe a change to this worksheet…')"
+        />
+        <Button variant="solid" :label="__('Propose change')" :loading="aiBusy" @click="proposeAI" />
+        <div v-if="aiResult" class="flex flex-col gap-2 rounded border border-outline-gray-2 p-3 text-sm">
+          <p class="font-medium text-ink-gray-9">{{ aiResult.status }}</p>
+          <p v-if="aiResult.reason" class="text-ink-gray-6">{{ aiResult.reason }}</p>
+          <template v-for="(proposal, index) in aiResult.proposals || []" :key="index">
+            <p class="text-ink-gray-9">{{ proposal.description }}</p>
+            <pre class="overflow-auto rounded bg-surface-gray-1 p-2 text-xs">{{ proposal.cell }}: {{ proposal.before || '∅' }} → {{ proposal.after }}</pre>
+          </template>
+          <Button
+            v-if="aiResult.status === 'ok' && aiResult.digest && aiResult.proposals?.length"
+            variant="outline"
+            :label="__('Confirm and apply')"
+            :loading="aiBusy"
+            @click="confirmAI"
+          />
+          <p v-if="aiResult.applied" class="text-ink-green-6">{{ __('Applied to the saved workbook.') }}</p>
+        </div>
+        <p class="text-xs text-ink-gray-6">{{ __('AI edits are proposals. Nothing changes until you confirm.') }}</p>
+      </aside>
     </div>
   </div>
 </template>

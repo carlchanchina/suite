@@ -112,6 +112,31 @@ def test_clean_accepts_bounded_range():
     assert out and out[0]["cell"] == "A1:B10"
 
 
+def test_apply_cell_proposal_changes_only_bounded_cells():
+    workbook = {
+        "sheetOrder": ["quote"],
+        "sheets": {"quote": {"rowCount": 4, "columnCount": 4, "cellData": {"0": {"0": {"v": "old"}}}}},
+    }
+    result = ai_validate.apply_cell_proposals(
+        workbook,
+        "quote",
+        [{"action": "propose_cell_edit", "cell": "A1:B1", "after": "new", "description": "replace"}],
+    )
+    assert result["sheets"]["quote"]["cellData"]["0"]["0"]["v"] == "new"
+    assert result["sheets"]["quote"]["cellData"]["0"]["1"]["v"] == "new"
+    assert "1" not in result["sheets"]["quote"]["cellData"]
+
+
+def test_apply_cell_proposal_rejects_out_of_bounds_cell():
+    workbook = {"sheets": {"quote": {"rowCount": 1, "columnCount": 1}}}
+    with pytest.raises(ValueError, match="outside the worksheet bounds"):
+        ai_validate.apply_cell_proposals(
+            workbook,
+            "quote",
+            [{"action": "propose_cell_edit", "cell": "B1", "after": "x", "description": "x"}],
+        )
+
+
 def test_clean_rejects_bad_placeholder_and_fieldname():
     for source_field in ("", "9bad", "bad name", "a; DROP TABLE users"):
         p = {

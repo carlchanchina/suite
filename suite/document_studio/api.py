@@ -196,8 +196,8 @@ MAX_CONTEXT_BYTES = 12_000
 MAX_CONTENT_EXCERPT = 3000
 MAX_MAPPING_ROWS = 200
 
-_DS_EDITOR_TYPES = ("DS Template", "DS Data Mapping")
-_SELECTION_KEYS = ("cell", "range", "placeholder", "source_field", "doctype", "active")
+_DS_EDITOR_TYPES = ("DS Template", "DS Data Mapping", "DS Univer Sheet")
+_SELECTION_KEYS = ("cell", "range", "placeholder", "source_field", "doctype", "active", "sheet_id")
 
 
 @frappe.whitelist()
@@ -302,7 +302,7 @@ def _ds_ai_context(editor_type: str, editor_name: str, selection: dict) -> dict:
             "content_excerpt": content[:MAX_CONTENT_EXCERPT],
             "content_truncated": len(content) > MAX_CONTENT_EXCERPT,
         }
-    else:  # DS Data Mapping
+    elif editor_type == "DS Data Mapping":
         rows = [
             {
                 "placeholder": row.get("placeholder") or "",
@@ -328,6 +328,41 @@ def _ds_ai_context(editor_type: str, editor_name: str, selection: dict) -> dict:
             "data_source": doc.data_source or "",
             "template": template_ctx,
             "fields": rows,
+        }
+    else:  # DS Univer Sheet — send workbook structure and one selected cell only.
+        from suite.sheets.doctype.sheet.storage import decode_sheets_data
+
+        try:
+            workbook = json.loads(decode_sheets_data(doc.snapshot))
+        except (TypeError, ValueError):
+            frappe.throw("The workbook snapshot is invalid.")
+        sheets = workbook.get("sheets") if isinstance(workbook, dict) else {}
+        sheet_id = selection.get("sheet_id") or next(iter(workbook.get("sheetOrder") or sheets), "")
+        sheet = sheets.get(sheet_id) if isinstance(sheets, dict) else None
+        if not isinstance(sheet, dict):
+            frappe.throw("The selected worksheet does not exist.")
+        selected_cell = (selection.get("cell") or "").strip().upper()
+        current_value = None
+        if selected_cell:
+            from suite.document_studio.ai_validate import _CELL_RE, _parse_cell
+
+            if not _CELL_RE.fullmatch(selected_cell):
+                frappe.throw("The selected cell must use A1 notation.")
+
+            row, col = _parse_cell(selected_cell)
+            current_value = (sheet.get("cellData") or {}).get(str(row - 1), {}).get(str(col - 1), {})
+            current_value = {key: current_value.get(key) for key in ("v", "f") if key in current_value}
+        ctx = {
+            "doctype": "DS Univer Sheet",
+            "name": doc.name,
+            "title": doc.title or "",
+            "sheet_id": sheet_id,
+            "sheet_name": sheet.get("name") or "",
+            "row_count": int(sheet.get("rowCount") or 0),
+            "column_count": int(sheet.get("columnCount") or 0),
+            "selected_cell": selected_cell,
+            "current_value": current_value,
+            "workbook_modified": str(doc.modified),
         }
 
     ctx["selection"] = selection
@@ -422,6 +457,7 @@ def ai_propose(intent: str, editor_type: str, editor_name: str, selection: str |
     payload_obj = {
         "editor_name": editor_name,
         "editor_type": editor_type,
+        "editor_modified": str(frappe.db.get_value(editor_type, editor_name, "modified")),
         "expires_at": expires.isoformat(),
         "intent": intent,
         "issued_at": issued.isoformat(),
@@ -538,6 +574,19 @@ def ai_confirm(proposal_digest: str, payload: str, apply: int | None = 0) -> dic
             doc.save()
             applied = True
             status = "applied"
+        elif (
+            editor_type == "DS Univer Sheet"
+            and clean
+            and all(proposal.get("action") == "propose_cell_edit" for proposal in clean)
+        ):
+            sheet_doc = frappe.get_doc("DS Univer Sheet", editor_name)
+            if not frappe.has_permission("DS Univer Sheet", "write", doc=sheet_doc):
+                frappe.throw(_("No permission to write this spreadsheet"), frappe.PermissionError)
+            if str(sheet_doc.modified) != str(obj.get("editor_modified")):
+                frappe.throw("The workbook changed after this proposal. Request a fresh proposal.")
+            _ds_apply_cell_proposals(sheet_doc, clean, obj.get("selection") or {})
+            applied = True
+            status = "applied"
         else:
             warnings.append("Applying this proposal type is pending integration; it was validated only.")
 
@@ -551,3 +600,19 @@ def ai_confirm(proposal_digest: str, payload: str, apply: int | None = 0) -> dic
         "provider": obj.get("provider") or "",
         "warnings": warnings,
     }
+
+
+def _ds_apply_cell_proposals(sheet_doc, proposals: list[dict], selection: dict) -> None:
+    """Apply bounded AI cell edits to a saved workbook after explicit confirm."""
+    from suite.document_studio.ai_validate import apply_cell_proposals
+    from suite.sheets.doctype.sheet.storage import decode_sheets_data, encode_sheets_data
+
+    workbook = json.loads(decode_sheets_data(sheet_doc.snapshot))
+    sheets = workbook.get("sheets") or {}
+    sheet_id = selection.get("sheet_id") or next(iter(workbook.get("sheetOrder") or sheets), "")
+    try:
+        apply_cell_proposals(workbook, sheet_id, proposals)
+    except ValueError as exc:
+        frappe.throw(str(exc))
+    sheet_doc.snapshot = encode_sheets_data(json.dumps(workbook, ensure_ascii=False, separators=(",", ":")))
+    sheet_doc.save()
