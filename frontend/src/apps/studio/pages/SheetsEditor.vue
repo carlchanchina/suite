@@ -1,0 +1,227 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { Button, createResource, usePageMeta } from 'frappe-ui'
+import { translate as __ } from '@/boot/translation'
+import { appDocumentTitle } from '@/utils/documentTitle'
+import type { WorkbookData } from '@univerjs/core'
+import { UniverSheetsCorePreset } from '@univerjs/preset-sheets-core'
+import UniverPresetSheetsCoreEnUS from '@univerjs/preset-sheets-core/locales/en-US'
+import { createUniver, LocaleType, mergeLocales } from '@univerjs/presets'
+import '@univerjs/preset-sheets-core/lib/index.css'
+
+/**
+ * Spreadsheet editor — mounts Univer (OSS Sheets core preset) into a
+ * container div and persists the workbook snapshot through the whitelisted
+ * `suite.document_studio.univer_api.save_univer_snapshot` method.
+ *
+ * The quotation-like seed workbook (customer/date/no header rows plus an
+ * item table with a SUM formula) is only the starting snapshot for a NEW
+ * spreadsheet; everything after that is real Univer editing state, saved
+ * and restored via the Facade API's snapshot methods.
+ */
+const props = defineProps<{ name?: string }>()
+
+const container = ref<HTMLElement | null>(null)
+const title = ref(__('Untitled Quotation Workbook'))
+const loading = ref(true)
+const saving = ref(false)
+const error = ref('')
+const status = ref('')
+
+// A facade handle from createUniver; recreated on every (re)mount.
+type UniverHandle = ReturnType<typeof createUniver>
+let univer: UniverHandle | null = null
+
+function quotationWorkbook(): WorkbookData {
+  const bold = { bl: 1 }
+  return {
+    id: 'studio-quotation-poc',
+    name: 'Quotation',
+    sheetOrder: ['quotation'],
+    sheets: {
+      quotation: {
+        id: 'quotation',
+        name: 'Quotation',
+        rowCount: 20,
+        columnCount: 8,
+        columnData: {
+          0: { width: 180 },
+          1: { width: 90 },
+          2: { width: 120 },
+          3: { width: 140 },
+        },
+        cellData: {
+          0: {
+            0: { v: 'Customer', s: bold },
+            1: { v: '' },
+            3: { v: 'Date', s: bold },
+            4: { v: '' },
+          },
+          1: {
+            0: { v: 'Quotation No.', s: bold },
+            1: { v: '' },
+          },
+          3: {
+            0: { v: 'Item', s: bold },
+            1: { v: 'Qty', s: bold },
+            2: { v: 'Rate', s: bold },
+            3: { v: 'Amount', s: bold },
+          },
+          4: {
+            0: { v: '' },
+            1: { v: null },
+            2: { v: null },
+            3: { v: null, f: '=B5*C5' },
+          },
+          5: {
+            0: { v: '' },
+            1: { v: null },
+            2: { v: null },
+            3: { v: null, f: '=B6*C6' },
+          },
+          6: {
+            0: { v: '' },
+            1: { v: null },
+            2: { v: null },
+            3: { v: null, f: '=B7*C7' },
+          },
+          7: {
+            0: { v: '' },
+            1: { v: null },
+            2: { v: null },
+            3: { v: null, f: '=B8*C8' },
+          },
+          8: {
+            0: { v: 'Total', s: bold },
+            3: { v: null, f: '=SUM(D5:D8)', s: bold },
+          },
+        },
+      },
+    },
+  }
+}
+
+const snapshotResource = createResource({
+  url: 'suite.document_studio.univer_api.get_univer_snapshot',
+})
+
+const saveResource = createResource({
+  url: 'suite.document_studio.univer_api.save_univer_snapshot',
+})
+
+function destroyUniver() {
+  univer?.dispose()
+  univer = null
+}
+
+async function mountUniver(initial: WorkbookData) {
+  if (!container.value) return
+  univer = createUniver({
+    locale: LocaleType.EN_US,
+    locales: {
+      [LocaleType.EN_US]: mergeLocales(UniverPresetSheetsCoreEnUS),
+    },
+    presets: [
+      UniverSheetsCorePreset({
+        container: container.value,
+      }),
+    ],
+  })
+  univer.univerAPI.createWorkbook(initial)
+}
+
+async function init() {
+  loading.value = true
+  error.value = ''
+  destroyUniver()
+  try {
+    if (props.name) {
+      const result = await snapshotResource.submit({ name: props.name })
+      title.value = result.title || result.name
+      await mountUniver(JSON.parse(result.data) as WorkbookData)
+      status.value = __('Loaded')
+    } else {
+      await mountUniver(quotationWorkbook())
+      status.value = ''
+    }
+  } catch (e: any) {
+    error.value = e?.message || String(e)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(init)
+// Route changes reuse this component (both editor routes map to it), so
+// re-init whenever the target sheet identity changes instead of relying on
+// remounting.
+const router = useRouter()
+const route = useRoute()
+watch(
+  () => `${route.name as string}:${props.name ?? ''}`,
+  () => init(),
+)
+
+async function save() {
+  saving.value = true
+  error.value = ''
+  try {
+    const data = univer?.univerAPI.getActiveWorkbook()?.save()
+    if (!data) {
+      error.value = __('No workbook is open.')
+      return
+    }
+    const result = await saveResource.submit({
+      name: props.name || null,
+      title: title.value,
+      data,
+    })
+    status.value = __('Saved')
+    if (!props.name && result?.name) {
+      router.replace({ name: 'studio-sheet-editor', params: { name: result.name } })
+    }
+  } catch (e: any) {
+    error.value = e?.message || String(e)
+  } finally {
+    saving.value = false
+  }
+}
+
+onBeforeUnmount(destroyUniver)
+
+usePageMeta(() => ({
+  title: appDocumentTitle(title.value || __('Spreadsheets'), 'Document Studio'),
+}))
+</script>
+
+<template>
+  <div class="flex h-full flex-col">
+    <header class="flex items-center gap-3 border-b border-outline-gray-2 px-5 py-2">
+      <Button
+        variant="ghost"
+        :label="__('← Back')"
+        @click="router.push({ name: 'studio-sheets' })"
+      />
+      <input
+        v-model="title"
+        class="min-w-0 flex-1 rounded border border-transparent bg-transparent px-2 py-1 text-base font-semibold text-ink-gray-9 outline-none transition hover:border-outline-gray-2 focus:border-outline-gray-4"
+        :placeholder="__('Spreadsheet title')"
+      />
+      <span v-if="status" class="text-xs text-ink-gray-6">{{ status }}</span>
+      <Button
+        variant="solid"
+        :label="__('Save')"
+        :loading="saving"
+        @click="save"
+      />
+    </header>
+
+    <div v-if="error" class="px-5 py-2 text-sm text-ink-red-6">{{ error }}</div>
+
+    <!-- Univer needs an explicit-sized container with stable dimensions. -->
+    <div class="min-h-0 flex-1">
+      <div ref="container" class="h-full w-full" />
+    </div>
+  </div>
+</template>
