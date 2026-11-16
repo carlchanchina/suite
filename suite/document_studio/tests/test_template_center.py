@@ -39,6 +39,16 @@ class TestRendering(IntegrationTestCase):
         self.assertEqual(html, "Hello {{  spaced }}")
         self.assertEqual(unresolved, ["spaced"])
 
+    def test_render_escapes_markup_in_values(self):
+        html, unresolved = render_content("<p>{{v}}</p>", {"v": "<img src=x onerror=alert(1)>"})
+        self.assertNotIn("<img", html)
+        self.assertIn("&lt;img src=x onerror=alert(1)&gt;", html)
+        self.assertEqual(unresolved, [])
+
+    def test_render_escapes_quotes_in_values(self):
+        html, _ = render_content('<p data-t="{{v}}">{{v}}</p>', {"v": 'onload="x"'})
+        self.assertNotIn('data-t="onload="', html)
+
     def test_format_value(self):
         from datetime import datetime
 

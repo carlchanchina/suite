@@ -107,6 +107,10 @@ def save_mapping(
         fields = json.loads(fields)
     values: dict[str, Any] = {"title": title, "template": template, "data_source": data_source}
     values = {key: value for key, value in values.items() if value is not None}
+    if values.get("template"):
+        template_doc = frappe.get_doc("DS Template", values["template"])
+        if not frappe.has_permission("DS Template", "read", doc=template_doc):
+            frappe.throw(_("No permission to read DS Template"), frappe.PermissionError)
     row_allowed = ("placeholder", "source_field", "format", "default_value")
     if fields is not None:
         values["fields"] = [{key: (row.get(key) or "") for key in row_allowed} for row in fields]
@@ -138,6 +142,10 @@ def preview_mapping(mapping: str, record: str) -> dict[str, Any]:
     if not frappe.has_permission("DS Data Mapping", "read", doc=mapping_doc):
         frappe.throw(_("No permission to read DS Data Mapping"), frappe.PermissionError)
 
+    template_doc = frappe.get_doc("DS Template", mapping_doc.template)
+    if not frappe.has_permission("DS Template", "read", doc=template_doc):
+        frappe.throw(_("No permission to read DS Template"), frappe.PermissionError)
+
     record_doc = frappe.get_doc(mapping_doc.data_source, record)
     if not record_doc.has_permission("read"):
         frappe.throw(
@@ -146,12 +154,18 @@ def preview_mapping(mapping: str, record: str) -> dict[str, Any]:
         )
 
     values: dict[str, str] = {}
+    source_meta = {df.fieldname: df for df in frappe.get_meta(mapping_doc.data_source).fields}
     for row in mapping_doc.fields or []:
-        raw = record_doc.get(row.source_field)
+        df = source_meta.get(row.source_field)
+        if df and (df.hidden or not record_doc.has_permission("read", permlevel=df.permlevel or 0)):
+            # Field is not visible/readable at the user's permlevel; treat it
+            # like an empty source value instead of disclosing it.
+            raw = None
+        else:
+            raw = record_doc.get(row.source_field)
         text = format_value(raw, row.format)
         values[row.placeholder] = text or (row.default_value or "")
 
-    template_doc = frappe.get_doc("DS Template", mapping_doc.template)
     html, unresolved = render_content(template_doc.content, values)
 
     return {
