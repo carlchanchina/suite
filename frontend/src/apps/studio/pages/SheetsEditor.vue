@@ -32,6 +32,14 @@ const aiIntent = ref('')
 const aiCell = ref('A1')
 const aiBusy = ref(false)
 const aiResult = ref<any>(null)
+const customers = ref<any[]>([])
+const quotations = ref<any[]>([])
+const templates = ref<any[]>([])
+const selectedCustomer = ref('')
+const selectedQuotation = ref('')
+const selectedTemplate = ref('')
+const sourceBusy = ref(false)
+const writerBusy = ref(false)
 
 // A facade handle from createUniver; recreated on every (re)mount.
 type UniverHandle = ReturnType<typeof createUniver>
@@ -47,7 +55,7 @@ function quotationWorkbook(): WorkbookData {
       quotation: {
         id: 'quotation',
         name: 'Quotation',
-        rowCount: 20,
+        rowCount: 120,
         columnCount: 8,
         columnData: {
           0: { width: 180 },
@@ -97,7 +105,7 @@ function quotationWorkbook(): WorkbookData {
             3: { v: null, f: '=B8*C8' },
           },
           8: {
-            0: { v: 'Total', s: bold },
+            0: { v: 'Draft subtotal', s: bold },
             3: { v: null, f: '=SUM(D5:D8)', s: bold },
           },
         },
@@ -116,6 +124,10 @@ const saveResource = createResource({
 
 const aiProposeResource = createResource({ url: 'suite.document_studio.api.ai_propose' })
 const aiConfirmResource = createResource({ url: 'suite.document_studio.api.ai_confirm' })
+const sourceListResource = createResource({ url: 'suite.document_studio.api.list_source_records' })
+const quotationDataResource = createResource({ url: 'suite.document_studio.api.get_quotation_workbook_data' })
+const templateListResource = createResource({ url: 'suite.document_studio.api.list_templates' })
+const writerDraftResource = createResource({ url: 'suite.document_studio.generation.create_writer_draft' })
 
 function destroyUniver() {
   univer?.dispose()
@@ -159,7 +171,36 @@ async function init() {
   }
 }
 
+async function loadCustomers() {
+  try {
+    customers.value = await sourceListResource.submit({ doctype: 'Customer' })
+  } catch (e: any) {
+    error.value = e?.message || String(e)
+  }
+}
+
+async function loadTemplates() {
+  try {
+    templates.value = await templateListResource.submit()
+  } catch (e: any) {
+    error.value = e?.message || String(e)
+  }
+}
+
+async function loadQuotations() {
+  quotations.value = []
+  selectedQuotation.value = ''
+  if (!selectedCustomer.value) return
+  try {
+    quotations.value = await sourceListResource.submit({ doctype: 'Quotation', customer: selectedCustomer.value })
+  } catch (e: any) {
+    error.value = e?.message || String(e)
+  }
+}
+
 onMounted(init)
+onMounted(loadCustomers)
+onMounted(loadTemplates)
 // Route changes reuse this component (both editor routes map to it), so
 // re-init whenever the target sheet identity changes instead of relying on
 // remounting.
@@ -192,6 +233,62 @@ async function save() {
     error.value = e?.message || String(e)
   } finally {
     saving.value = false
+  }
+}
+
+async function fillFromQuotation() {
+  const selected = quotations.value.find((quote) => quote.name === selectedQuotation.value)
+  if (!selected || !univer) return
+  sourceBusy.value = true
+  error.value = ''
+  try {
+    const quotation = await quotationDataResource.submit({
+      name: selected.name,
+      expected_modified: selected.modified,
+    })
+    const sheet = univer.univerAPI.getActiveWorkbook()?.getSheetByName('Quotation')
+    if (!sheet) throw new Error(__('The quotation worksheet was not found.'))
+    sheet.getRange('B1').setValue(quotation.customer || '')
+    sheet.getRange('E1').setValue(quotation.transaction_date || '')
+    sheet.getRange('B2').setValue(quotation.name)
+    const rows = Array.from({ length: 100 }, (_, index) => {
+      const item = quotation.items?.[index]
+      return item ? [item.item_name || item.item_code || item.description || '', item.qty ?? '', item.rate ?? ''] : ['', '', '']
+    })
+    sheet.getRange('A5:C104').setValues(rows)
+    sheet.getRange('D5:D104').setFormulas(
+      Array.from({ length: 100 }, (_, index) => [`=B${index + 5}*C${index + 5}`]),
+    )
+    sheet.getRange('D9').setValue('')
+    sheet.getRange('A105').setValue('Draft subtotal')
+    sheet.getRange('D105').setFormula('=SUM(D5:D104)')
+    title.value = `Quotation ${quotation.name}`
+    status.value = __('Quotation data filled; review and save as a draft.')
+  } catch (e: any) {
+    error.value = e?.message || String(e)
+  } finally {
+    sourceBusy.value = false
+  }
+}
+
+async function createWriterDraft() {
+  const quotation = quotations.value.find((quote) => quote.name === selectedQuotation.value)
+  if (!quotation || !selectedTemplate.value) return
+  writerBusy.value = true
+  error.value = ''
+  try {
+    const result = await writerDraftResource.submit({
+      template: selectedTemplate.value,
+      source_doctype: 'Quotation',
+      source_name: quotation.name,
+      expected_modified: quotation.modified,
+    })
+    status.value = __('Draft saved to Drive')
+    await router.push(result.writer_route)
+  } catch (e: any) {
+    error.value = e?.message || String(e)
+  } finally {
+    writerBusy.value = false
   }
 }
 
@@ -279,6 +376,37 @@ usePageMeta(() => ({
         <div ref="container" class="h-full w-full" />
       </div>
       <aside class="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l border-outline-gray-2 p-4">
+        <h3 class="text-sm font-semibold text-ink-gray-9">{{ __('Business data') }}</h3>
+        <label class="flex flex-col gap-1 text-xs text-ink-gray-6">
+          {{ __('Customer') }}
+          <select v-model="selectedCustomer" class="rounded border border-outline-gray-2 px-2 py-1.5 text-sm text-ink-gray-9" @change="loadQuotations">
+            <option value="">{{ __('Select a customer') }}</option>
+            <option v-for="customer in customers" :key="customer.name" :value="customer.name">
+              {{ customer.customer_name || customer.name }}
+            </option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1 text-xs text-ink-gray-6">
+          {{ __('Quotation') }}
+          <select v-model="selectedQuotation" class="rounded border border-outline-gray-2 px-2 py-1.5 text-sm text-ink-gray-9">
+            <option value="">{{ __('Select a quotation') }}</option>
+            <option v-for="quotation in quotations" :key="quotation.name" :value="quotation.name">
+              {{ quotation.name }} · {{ quotation.transaction_date || '' }}
+            </option>
+          </select>
+        </label>
+        <Button variant="outline" :label="__('Fill from quotation')" :loading="sourceBusy" :disabled="!selectedQuotation" @click="fillFromQuotation" />
+        <label class="flex flex-col gap-1 text-xs text-ink-gray-6">
+          {{ __('Template') }}
+          <select v-model="selectedTemplate" class="rounded border border-outline-gray-2 px-2 py-1.5 text-sm text-ink-gray-9">
+            <option value="">{{ __('Select a template') }}</option>
+            <option v-for="template in templates" :key="template.name" :value="template.name">
+              {{ template.title }}
+            </option>
+          </select>
+        </label>
+        <Button variant="solid" :label="__('Generate Writer draft in Drive')" :loading="writerBusy" :disabled="!selectedQuotation || !selectedTemplate" @click="createWriterDraft" />
+        <p class="text-xs text-ink-gray-6">{{ __('ERPNext source records stay unchanged. Workbook totals are draft subtotals and exclude ERPNext taxes or discounts.') }}</p>
         <h3 class="text-sm font-semibold text-ink-gray-9">{{ __('AI Assistant') }}</h3>
         <label class="flex flex-col gap-1 text-xs text-ink-gray-6">
           {{ __('Target cell') }}

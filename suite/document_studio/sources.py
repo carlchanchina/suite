@@ -199,3 +199,85 @@ def _canonical_value(value: Any) -> Any:
     if isinstance(value, datetime | date):
         return value.isoformat()
     return str(value)
+
+
+def list_source_records(doctype: str, search: str | None = None, customer: str | None = None) -> list[dict]:
+    """List a bounded set of readable Customer/Quotation records for Studio."""
+    ensure_allowlisted(doctype)
+    ensure_doctype_exists(doctype)
+    if not frappe.has_permission(doctype, "read"):
+        frappe.throw(_("No permission to read {0}").format(doctype), frappe.PermissionError)
+    candidates = ()
+    if doctype == "Customer":
+        candidates = ("name", "customer_name", "customer_group", "territory")
+    elif doctype == "Quotation":
+        candidates = ("name", "customer", "transaction_date", "grand_total", "docstatus", "modified")
+    else:
+        frappe.throw(
+            _("Quotation Item records are read through their parent Quotation"), frappe.ValidationError
+        )
+
+    readable = {field["fieldname"] for field in get_source_fields(doctype)}
+    fields = [field for field in candidates if field in ("name", "modified") or field in readable]
+    filters = []
+    if doctype == "Quotation" and customer:
+        customer_doc = frappe.get_doc("Customer", customer)
+        if not customer_doc.has_permission("read"):
+            frappe.throw(_("No permission to read Customer {0}").format(customer), frappe.PermissionError)
+        filters.append(["Quotation", "customer", "=", customer])
+    query = (search or "").strip()
+    if query:
+        if len(query) > 100:
+            frappe.throw(_("Search text is too long"), frappe.ValidationError)
+        filters.append([doctype, "name", "like", f"%{query}%"])
+    return frappe.get_list(
+        doctype,
+        fields=fields,
+        filters=filters,
+        order_by="modified desc" if "modified" in fields else "name asc",
+        limit_page_length=50,
+    )
+
+
+def get_quotation_workbook_data(name: str, expected_modified: str) -> dict[str, Any]:
+    """Return permission-checked Quotation header and safe line-item values.
+
+    This is a read-only adapter for the Studio quotation workbook. Child
+    values are limited to visible scalar fields; the parent Quotation
+    permission and stale revision are verified before any data is returned.
+    """
+    ensure_doctype_exists("Quotation Item")
+    snapshot = build_snapshot("Quotation", name, expected_modified)
+    doc = frappe.get_doc("Quotation", name)
+    if str(doc.modified) != str(expected_modified):
+        frappe.throw(
+            _("Quotation {0} changed while its workbook data was being loaded").format(name),
+            StaleSourceRecordError,
+        )
+    items = doc.get("items") or []
+    if len(items) > 100:
+        frappe.throw(
+            _("Quotation {0} has more than 100 rows and cannot be loaded into this workbook").format(name),
+            frappe.ValidationError,
+        )
+    item_fields = ("item_code", "item_name", "description", "qty", "rate", "amount")
+    meta = frappe.get_meta("Quotation Item")
+    defs = {df.fieldname: df for df in meta.fields if df.fieldname}
+    rows = []
+    for item in items:
+        values = {}
+        for field in item_fields:
+            df = defs.get(field)
+            if not df or df.hidden or (df.permlevel or 0):
+                continue
+            values[field] = _canonical_value(item.get(field))
+        rows.append(values)
+    return {
+        "doctype": "Quotation",
+        "name": name,
+        "modified": str(doc.modified),
+        "customer": snapshot.get("customer", ""),
+        "transaction_date": snapshot.get("transaction_date", ""),
+        "grand_total": snapshot.get("grand_total", ""),
+        "items": rows,
+    }

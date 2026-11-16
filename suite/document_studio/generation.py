@@ -14,6 +14,7 @@ from frappe import _
 
 from suite.document_studio import sources
 from suite.document_studio.rendering import format_value, render_content
+from suite.writer.api.docs import create_document as create_writer_document
 
 EDITOR_TYPES = ("univer", "writer", "none")
 
@@ -106,6 +107,46 @@ def create_generation(
     )
     doc.insert()
     return {"name": doc.name}
+
+
+@frappe.whitelist(methods=["POST"])
+def create_writer_draft(
+    template: str,
+    source_doctype: str,
+    source_name: str,
+    expected_modified: str,
+) -> dict:
+    """Render a permission-checked preview into a Writer document in Drive."""
+    prepared = prepare_generation(template, source_doctype, source_name, expected_modified)
+    if not frappe.has_permission("DS Generation", "create"):
+        frappe.throw(_("No permission to create DS Generation"), frappe.PermissionError)
+
+    template_doc = frappe.get_doc("DS Template", template)
+    title = f"{template_doc.title} - {source_name} (Draft)"
+    provenance = create_generation(
+        template=template,
+        source_doctype=source_doctype,
+        source_name=source_name,
+        expected_modified=expected_modified,
+        editor_type="writer",
+    )
+
+    drive_file = create_writer_document(title=title)
+    writer_doc = frappe.get_doc("Writer Document", drive_file.content_docname)
+    # Writer's native editor loads `html` for non-collaborative documents;
+    # collab documents instead require a Yjs update, which this renderer does
+    # not produce. Keep this generated draft in Writer's supported HTML mode.
+    writer_doc.collab = 0
+    writer_doc.save_html(prepared["preview_html"])
+    frappe.db.set_value("DS Generation", provenance["name"], "output_file", drive_file.name)
+    return {
+        "generation": provenance["name"],
+        "drive_file": drive_file.name,
+        "title": title,
+        "writer_route": f"/writer/w/{drive_file.name}",
+        "classification": "draft",
+        "unresolved": prepared["unresolved"],
+    }
 
 
 def _latest_mapping_name(template: str, source_doctype: str) -> str:

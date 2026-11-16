@@ -268,3 +268,29 @@ class TestBuildSnapshot:
         assert first == second
         assert len(first) == 64
         assert first != sources.snapshot_digest({"a": 2, "b": "x"})
+
+
+class TestStudioSourceChoices:
+    def test_quotation_search_preserves_customer_filter_and_returns_revision(self, stub, monkeypatch):
+        captured = {}
+
+        def record_get_list(doctype, **kwargs):
+            captured.update(doctype=doctype, **kwargs)
+            return []
+
+        monkeypatch.setattr(stub, "get_list", record_get_list, raising=False)
+        result = sources.list_source_records("Quotation", search="QTN-", customer="CUST-1")
+
+        assert result == []
+        assert captured["doctype"] == "Quotation"
+        assert captured["filters"] == [
+            ["Quotation", "customer", "=", "CUST-1"],
+            ["Quotation", "name", "like", "%QTN-%"],
+        ]
+        assert "modified" in captured["fields"]
+        assert captured["limit_page_length"] == 50
+
+    def test_quotation_choice_requires_customer_read_access(self, stub, monkeypatch):
+        monkeypatch.setattr(stub, "get_doc", lambda doctype, name: FakeDoc(readable_permlevels=()))
+        with pytest.raises(stub.PermissionError, match="No permission to read Customer"):
+            sources.list_source_records("Quotation", customer="CUST-1")

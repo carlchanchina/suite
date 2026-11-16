@@ -13,6 +13,7 @@
   "source_modified",
   "snapshot_hash",
   "editor_type",
+  "output_file",
   "state",
   "classification"
  ],
@@ -75,6 +76,13 @@
    "in_list_view": 1,
    "label": "Editor Type",
    "options": "univer\nwriter\nnone"
+  },
+  {
+   "fieldname": "output_file",
+   "fieldtype": "Link",
+   "label": "Drive File",
+   "options": "File",
+   "read_only": 1
   },
   {
    "default": "draft",

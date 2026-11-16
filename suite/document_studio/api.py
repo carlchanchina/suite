@@ -616,3 +616,19 @@ def _ds_apply_cell_proposals(sheet_doc, proposals: list[dict], selection: dict) 
         frappe.throw(str(exc))
     sheet_doc.snapshot = encode_sheets_data(json.dumps(workbook, ensure_ascii=False, separators=(",", ":")))
     sheet_doc.save()
+
+
+@frappe.whitelist()
+def list_source_records(doctype: str, search: str | None = None, customer: str | None = None) -> list[dict]:
+    """Permission-checked, bounded source choices for the Studio UI."""
+    from suite.document_studio.sources import list_source_records as list_records
+
+    return list_records(doctype, search, customer)
+
+
+@frappe.whitelist()
+def get_quotation_workbook_data(name: str, expected_modified: str) -> dict:
+    """Return safe Quotation values for filling a draft workbook."""
+    from suite.document_studio.sources import get_quotation_workbook_data as get_data
+
+    return get_data(name, expected_modified)
