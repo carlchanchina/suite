@@ -223,7 +223,7 @@ async function save() {
     const result = await saveResource.submit({
       name: props.name || null,
       title: title.value,
-      data,
+      data: JSON.stringify(data),
     })
     status.value = __('Saved')
     if (!props.name && result?.name) {
