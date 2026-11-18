@@ -24,6 +24,23 @@ export const routes: RouteRecordRaw[] = [
         name: 'studio-mappings',
         component: () => import('@/apps/studio/pages/Mappings.vue'),
       },
+      {
+        path: 'sheets',
+        name: 'studio-sheets',
+        component: () => import('@/apps/studio/pages/Sheets.vue'),
+      },
+      {
+        // Static 'new' beats the :name route; absence of a name means create-new.
+        path: 'sheets/new',
+        name: 'studio-sheet-new',
+        component: () => import('@/apps/studio/pages/SheetsEditor.vue'),
+      },
+      {
+        path: 'sheets/:name',
+        name: 'studio-sheet-editor',
+        component: () => import('@/apps/studio/pages/SheetsEditor.vue'),
+        props: true,
+      },
     ],
   },
 ]

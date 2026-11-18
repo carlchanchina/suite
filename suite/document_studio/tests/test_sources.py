@@ -1,0 +1,327 @@
+# Copyright (c) 2026, Suite contributors
+# See license.txt
+
+"""Pure tests for the allowlisted source adapter.
+
+These run without frappe installed: `suite.document_studio.sources` is
+imported once against a minimal `frappe` stub, which the tests then patch
+per test. Integration coverage against a real site lives in
+test_generation.py and needs the bench.
+"""
+
+import importlib
+import sys
+import types
+from datetime import datetime
+from types import SimpleNamespace
+
+import pytest
+
+
+def _make_fake_frappe():
+    fake = types.ModuleType("frappe")
+
+    class ValidationError(Exception):
+        pass
+
+    class PermissionError(ValidationError):
+        pass
+
+    class DoesNotExistError(ValidationError):
+        pass
+
+    fake.ValidationError = ValidationError
+    fake.PermissionError = PermissionError
+    fake.DoesNotExistError = DoesNotExistError
+    fake._ = lambda msg: msg
+
+    def throw(msg, exc=None):
+        raise (exc or ValidationError)(msg)
+
+    fake.throw = throw
+    return fake
+
+
+def _load_sources():
+    """Import sources.py against the frappe stub without leaking it.
+
+    The stub is swapped in only for the import; `sys.modules` is restored
+    afterwards so other test modules (e.g. on the bench) still see real
+    frappe. The returned module keeps its reference to the stub.
+    """
+    fake = _make_fake_frappe()
+    saved_frappe = sys.modules.pop("frappe", None)
+    saved_sources = sys.modules.pop("suite.document_studio.sources", None)
+    sys.modules["frappe"] = fake
+    try:
+        module = importlib.import_module("suite.document_studio.sources")
+    finally:
+        sys.modules.pop("frappe", None)
+        if saved_frappe is not None:
+            sys.modules["frappe"] = saved_frappe
+        if saved_sources is not None:
+            sys.modules["suite.document_studio.sources"] = saved_sources
+    return module, fake
+
+
+sources, fake_frappe = _load_sources()
+
+
+class FakeField:
+    def __init__(self, fieldname, fieldtype="Data", label=None, hidden=0, permlevel=0):
+        self.fieldname = fieldname
+        self.fieldtype = fieldtype
+        self.label = label
+        self.hidden = hidden
+        self.permlevel = permlevel
+
+
+class FakePerm:
+    def __init__(self, role, read=1, permlevel=0):
+        self.role = role
+        self.read = read
+        self.permlevel = permlevel
+
+    def get(self, key, default=None):
+        return getattr(self, key, default)
+
+
+class FakeMeta:
+    def __init__(self, fields, permissions=()):
+        self.fields = fields
+        self.permissions = list(permissions)
+
+
+class FakeDoc:
+    def __init__(self, values=None, modified="2026-11-16 10:00:00.000000", readable_permlevels=(0,)):
+        self.values = dict(values or {})
+        self.modified = modified
+        self.readable_permlevels = set(readable_permlevels)
+        self.permission_checks = []
+
+    def has_permission(self, permtype="read", **kwargs):
+        self.permission_checks.append((permtype, kwargs))
+        return kwargs.get("permlevel", 0) in self.readable_permlevels
+
+    def has_permlevel_access_to(self, fieldname, df=None, permission_type="read"):
+        return ((df.permlevel if df else 0) or 0) in self.readable_permlevels
+
+    def get(self, fieldname):
+        return self.values.get(fieldname)
+
+
+@pytest.fixture
+def stub(monkeypatch):
+    """Default optimistic stubs; individual tests override what they probe."""
+    monkeypatch.setattr(fake_frappe, "has_permission", lambda *args, **kwargs: True, raising=False)
+    monkeypatch.setattr(
+        fake_frappe,
+        "get_roles",
+        lambda user=None: ["Suite User"],
+        raising=False,
+    )
+    monkeypatch.setattr(
+        fake_frappe,
+        "db",
+        SimpleNamespace(exists=lambda doctype, name=None: True),
+        raising=False,
+    )
+    monkeypatch.setattr(fake_frappe, "get_meta", lambda doctype: FakeMeta([]), raising=False)
+    monkeypatch.setattr(fake_frappe, "get_doc", lambda doctype, name: FakeDoc(), raising=False)
+    return fake_frappe
+
+
+class TestAllowlist:
+    def test_disallowed_doctype_is_rejected_even_with_permission(self, stub):
+        with pytest.raises(stub.PermissionError, match="allowlist"):
+            sources.get_source_fields("Lead")
+        with pytest.raises(stub.PermissionError, match="allowlist"):
+            sources.build_snapshot("Lead", "LEAD-1", "2026-11-16 10:00:00.000000")
+
+    def test_allowed_doctypes_pass_the_allowlist(self, stub):
+        for doctype in sources.ALLOWED_SOURCE_DOCTYPES:
+            assert sources.get_source_fields(doctype) == []
+
+    def test_allowlist_covers_exactly_the_quotation_sources(self):
+        assert sources.ALLOWED_SOURCE_DOCTYPES == ("Customer", "Quotation", "Quotation Item")
+
+
+class TestSourceAvailability:
+    def test_missing_doctype_is_source_unavailable(self, stub, monkeypatch):
+        monkeypatch.setattr(
+            stub.db, "exists", lambda doctype, name=None: not (doctype == "DocType" and name == "Customer")
+        )
+        with pytest.raises(sources.SourceUnavailableError, match="unavailable") as excinfo:
+            sources.get_source_fields("Customer")
+        assert isinstance(excinfo.value, stub.ValidationError)
+        assert "ERPNext" in str(excinfo.value)
+
+    def test_missing_record_is_source_unavailable(self, stub, monkeypatch):
+        monkeypatch.setattr(
+            stub.db, "exists", lambda doctype, name=None: not (doctype == "Customer" and name == "CUST-404")
+        )
+        with pytest.raises(sources.SourceUnavailableError, match="does not exist"):
+            sources.build_snapshot("Customer", "CUST-404", "2026-11-16 10:00:00.000000")
+
+
+class TestGetSourceFields:
+    def test_denies_user_without_doctype_read_permission(self, stub, monkeypatch):
+        monkeypatch.setattr(stub, "has_permission", lambda *args, **kwargs: False)
+        with pytest.raises(stub.PermissionError, match="No permission"):
+            sources.get_source_fields("Quotation")
+
+    def test_excludes_hidden_table_and_layout_fields(self, stub, monkeypatch):
+        monkeypatch.setattr(
+            stub,
+            "get_meta",
+            lambda doctype: FakeMeta(
+                [
+                    FakeField("customer_name", label="Customer Name"),
+                    FakeField("internal_notes", hidden=1),
+                    FakeField("items", fieldtype="Table"),
+                    FakeField("tags", fieldtype="Table MultiSelect"),
+                    FakeField("address_block", fieldtype="HTML"),
+                    FakeField("spacer", fieldtype="Section Break"),
+                ]
+            ),
+        )
+        fields = sources.get_source_fields("Customer")
+        assert [field["fieldname"] for field in fields] == ["customer_name"]
+        assert fields[0]["label"] == "Customer Name"
+        assert fields[0]["fieldtype"] == "Data"
+
+    def test_respects_permlevel_read_access(self, stub, monkeypatch):
+        monkeypatch.setattr(
+            stub,
+            "get_meta",
+            lambda doctype: FakeMeta(
+                [
+                    FakeField("customer_name"),
+                    FakeField("internal_notes", permlevel=2),
+                    FakeField("audit_trail", permlevel=3),
+                ],
+                permissions=[
+                    FakePerm("Suite User", read=1, permlevel=0),
+                    FakePerm("Suite User", read=1, permlevel=2),
+                ],
+            ),
+        )
+        fields = sources.get_source_fields("Customer")
+        assert [field["fieldname"] for field in fields] == ["customer_name", "internal_notes"]
+        assert fields[1]["permlevel"] == 2
+
+
+class TestBuildSnapshot:
+    def test_denies_user_without_record_read_permission(self, stub, monkeypatch):
+        doc = FakeDoc(readable_permlevels=())
+        monkeypatch.setattr(stub, "get_doc", lambda doctype, name: doc)
+        with pytest.raises(stub.PermissionError, match="No permission"):
+            sources.build_snapshot("Quotation", "QTN-1", doc.modified)
+        assert doc.permission_checks == [("read", {})]  # record read was checked first
+
+    def test_rejects_stale_modified(self, stub, monkeypatch):
+        doc = FakeDoc(modified="2026-11-16 10:00:00.000000")
+        monkeypatch.setattr(stub, "get_doc", lambda doctype, name: doc)
+        with pytest.raises(sources.StaleSourceRecordError, match="changed") as excinfo:
+            sources.build_snapshot("Quotation", "QTN-1", "2026-11-15 09:00:00.000000")
+        assert isinstance(excinfo.value, stub.ValidationError)
+        assert "2026-11-15 09:00:00.000000" in str(excinfo.value)
+        # the record read happened before the staleness check, but no values were read
+        assert doc.permission_checks == [("read", {})]
+
+    def test_accepts_exact_modified_and_reads_values(self, stub, monkeypatch):
+        doc = FakeDoc(
+            values={
+                "customer_name": "Alice <Accounts>",
+                "hidden_note": "secret",
+                "level2_note": "leaked",
+                "creation": datetime(2026, 11, 16, 10, 0, 0),
+            },
+            modified="2026-11-16 10:00:00.000000",
+        )
+        monkeypatch.setattr(stub, "get_doc", lambda doctype, name: doc)
+        monkeypatch.setattr(
+            stub,
+            "get_meta",
+            lambda doctype: FakeMeta(
+                [
+                    FakeField("customer_name"),
+                    FakeField("hidden_note", hidden=1),
+                    FakeField("items", fieldtype="Table"),
+                    FakeField("level2_note", permlevel=2),
+                ]
+            ),
+        )
+        snapshot = sources.build_snapshot("Customer", "CUST-1", "2026-11-16 10:00:00.000000")
+
+        assert snapshot["customer_name"] == "Alice <Accounts>"
+        assert snapshot["creation"] == "2026-11-16T10:00:00"
+        # standard columns are part of the snapshot; missing values canonicalize to ""
+        assert snapshot["name"] == ""
+        assert "hidden_note" not in snapshot
+        assert "level2_note" not in snapshot  # permlevel 2, fake doc grants none
+        assert "items" not in snapshot  # child tables are not snapshotted
+
+    def test_snapshot_digest_is_deterministic_and_order_independent(self):
+        first = sources.snapshot_digest({"a": 1, "b": "x"})
+        second = sources.snapshot_digest({"b": "x", "a": 1})
+        assert first == second
+        assert len(first) == 64
+        assert first != sources.snapshot_digest({"a": 2, "b": "x"})
+
+
+class TestStudioSourceChoices:
+    def test_quotation_search_preserves_customer_filter_and_returns_revision(self, stub, monkeypatch):
+        captured = {}
+
+        def record_get_list(doctype, **kwargs):
+            captured.update(doctype=doctype, **kwargs)
+            return []
+
+        monkeypatch.setattr(stub, "get_list", record_get_list, raising=False)
+        monkeypatch.setattr(
+            sources,
+            "get_source_fields",
+            lambda doctype: [
+                {"fieldname": field}
+                for field in ("party_name", "transaction_date", "grand_total", "docstatus", "modified")
+            ],
+        )
+        result = sources.list_source_records("Quotation", search="QTN-", customer="CUST-1")
+
+        assert result == []
+        assert captured["doctype"] == "Quotation"
+        assert captured["filters"] == [
+            ["Quotation", "quotation_to", "=", "Customer"],
+            ["Quotation", "party_name", "=", "CUST-1"],
+            ["Quotation", "name", "like", "%QTN-%"],
+        ]
+        assert "party_name" in captured["fields"]
+        assert "modified" in captured["fields"]
+        assert captured["limit_page_length"] == 50
+
+    def test_quotation_choice_requires_customer_read_access(self, stub, monkeypatch):
+        monkeypatch.setattr(stub, "get_doc", lambda doctype, name: FakeDoc(readable_permlevels=()))
+        with pytest.raises(stub.PermissionError, match="No permission to read Customer"):
+            sources.list_source_records("Quotation", customer="CUST-1")
+
+    def test_quotation_workbook_data_maps_erpnext_party_name_to_customer(self, stub, monkeypatch):
+        modified = "2026-11-18 10:00:00.000000"
+        doc = FakeDoc(values={"items": []}, modified=modified)
+        monkeypatch.setattr(stub, "get_doc", lambda doctype, name: doc)
+        monkeypatch.setattr(stub.db, "get_value", lambda *args: modified, raising=False)
+        monkeypatch.setattr(
+            sources,
+            "build_snapshot",
+            lambda doctype, name, expected_modified: {
+                "party_name": "CUST-1",
+                "transaction_date": "2026-11-18",
+                "grand_total": 2500,
+            },
+        )
+
+        result = sources.get_quotation_workbook_data("QTN-1", modified)
+
+        assert result["customer"] == "CUST-1"
+        assert result["transaction_date"] == "2026-11-18"
+        assert result["grand_total"] == 2500

@@ -9,6 +9,7 @@ doctype controllers can use it.
 
 import re
 from datetime import date, datetime
+from html import escape as html_escape
 from typing import Any
 
 PLACEHOLDER_RE = re.compile(r"\{\{\s*([^{}]+?)\s*\}\}")
@@ -40,7 +41,8 @@ def render_content(content: str, values: dict[str, str]) -> tuple[str, list[str]
     """Fill `content` with `values`.
 
     Tokens without a non-empty value are left intact and reported as
-    unresolved. Returns (html, unresolved_tokens).
+    unresolved. Values are HTML-escaped so source data cannot inject
+    markup into the rendered preview. Returns (html, unresolved_tokens).
     """
     unresolved: set[str] = set()
 
@@ -48,7 +50,7 @@ def render_content(content: str, values: dict[str, str]) -> tuple[str, list[str]
         token = match.group(1).strip()
         value = values.get(token)
         if value:
-            return value
+            return html_escape(value, quote=True)
         unresolved.add(token)
         return match.group(0)
 

@@ -107,6 +107,10 @@ def save_mapping(
         fields = json.loads(fields)
     values: dict[str, Any] = {"title": title, "template": template, "data_source": data_source}
     values = {key: value for key, value in values.items() if value is not None}
+    if values.get("template"):
+        template_doc = frappe.get_doc("DS Template", values["template"])
+        if not frappe.has_permission("DS Template", "read", doc=template_doc):
+            frappe.throw(_("No permission to read DS Template"), frappe.PermissionError)
     row_allowed = ("placeholder", "source_field", "format", "default_value")
     if fields is not None:
         values["fields"] = [{key: (row.get(key) or "") for key in row_allowed} for row in fields]
@@ -138,6 +142,10 @@ def preview_mapping(mapping: str, record: str) -> dict[str, Any]:
     if not frappe.has_permission("DS Data Mapping", "read", doc=mapping_doc):
         frappe.throw(_("No permission to read DS Data Mapping"), frappe.PermissionError)
 
+    template_doc = frappe.get_doc("DS Template", mapping_doc.template)
+    if not frappe.has_permission("DS Template", "read", doc=template_doc):
+        frappe.throw(_("No permission to read DS Template"), frappe.PermissionError)
+
     record_doc = frappe.get_doc(mapping_doc.data_source, record)
     if not record_doc.has_permission("read"):
         frappe.throw(
@@ -146,12 +154,18 @@ def preview_mapping(mapping: str, record: str) -> dict[str, Any]:
         )
 
     values: dict[str, str] = {}
+    source_meta = {df.fieldname: df for df in frappe.get_meta(mapping_doc.data_source).fields}
     for row in mapping_doc.fields or []:
-        raw = record_doc.get(row.source_field)
+        df = source_meta.get(row.source_field)
+        if df and (df.hidden or not record_doc.has_permission("read", permlevel=df.permlevel or 0)):
+            # Field is not visible/readable at the user's permlevel; treat it
+            # like an empty source value instead of disclosing it.
+            raw = None
+        else:
+            raw = record_doc.get(row.source_field)
         text = format_value(raw, row.format)
         values[row.placeholder] = text or (row.default_value or "")
 
-    template_doc = frappe.get_doc("DS Template", mapping_doc.template)
     html, unresolved = render_content(template_doc.content, values)
 
     return {
@@ -159,3 +173,462 @@ def preview_mapping(mapping: str, record: str) -> dict[str, Any]:
         "html": html,
         "unresolved": unresolved,
     }
+
+
+# ── AI proposals (provider-agnostic, two-phase propose/confirm) ─────────────
+#
+# Configuration lives in the "DS AI Settings" singleton (module Document
+# Studio); the provider, base URL, model and credential are selected there and
+# resolved by suite.document_studio.ai_client. The key is a Password field —
+# encrypted at rest, read server-side via get_password only at call time, and
+# NEVER returned to the browser: get_ai_settings reports a keyIsSet boolean
+# only. Proposals are never persisted: ai_propose returns a canonical payload
+# bound to the user/site/target with a SHA-256 digest, and ai_confirm
+# re-verifies the digest, the user binding and permissions before any change.
+
+DS_AI_SETTINGS = "DS AI Settings"
+
+MAX_INTENT_LEN = 2000
+MAX_SELECTION_LEN = 4000
+MAX_PAYLOAD_LEN = 100_000
+PROPOSAL_TTL_SECONDS = 3600
+MAX_CONTEXT_BYTES = 12_000
+MAX_CONTENT_EXCERPT = 3000
+MAX_MAPPING_ROWS = 200
+
+_DS_EDITOR_TYPES = ("DS Template", "DS Data Mapping", "DS Univer Sheet")
+_SELECTION_KEYS = ("cell", "range", "placeholder", "source_field", "doctype", "active", "sheet_id")
+
+
+@frappe.whitelist()
+def get_ai_settings() -> dict:
+    """Expose the (non-secret) AI configuration. The key is never returned."""
+    if "System Manager" not in frappe.get_roles():
+        frappe.throw(_("Only System Managers can view AI settings"), frappe.PermissionError)
+    doc = frappe.get_cached_doc(DS_AI_SETTINGS)
+    return {
+        "enabled": bool(doc.enabled),
+        "provider": (doc.provider or "").strip() or "openai_compatible",
+        "model": (doc.model or "").strip(),
+        "base_url": doc.base_url or "",
+        "supports_tools": bool(doc.supports_tools),
+        "keyIsSet": bool(doc.get_password("api_key", raise_exception=False)),
+    }
+
+
+def _ds_ai_load_settings() -> dict:
+    """Resolve DS AI Settings into the provider-agnostic client's dict form."""
+    import frappe.utils
+
+    doc = frappe.get_cached_doc(DS_AI_SETTINGS)
+    params = doc.get("params")
+    if isinstance(params, str):
+        params = frappe.parse_json(params)
+    return {
+        "enabled": bool(doc.enabled),
+        "provider": (doc.provider or "").strip() or "openai_compatible",
+        "base_url": (doc.base_url or "").strip(),
+        "model": (doc.model or "").strip(),
+        "api_key": doc.get_password("api_key", raise_exception=False) or "",
+        "supports_tools": bool(doc.supports_tools),
+        "timeout": frappe.utils.cint(doc.timeout) or 60,
+        "params": params if isinstance(params, dict) else {},
+    }
+
+
+def _ds_rate_limit(key: str, limit: int, seconds: int) -> None:
+    """Per-user fixed-window counter (no Rate Limit doctype row required)."""
+    import time
+
+    import frappe
+
+    window = int(time.time()) // seconds
+    name = f"ds_ai_rl|{frappe.session.user}|{key}|{window}"
+    cache = frappe.cache()
+    count = frappe.utils.cint(cache.get_value(name))
+    if count >= limit:
+        frappe.throw("Too many AI requests — try again in a moment.", frappe.RateLimitExceededError)
+    cache.set_value(name, count + 1, expires_in_sec=seconds + 5)
+
+
+def _ds_clean_selection(selection: str | None) -> dict:
+    """Bounded, allowlisted selection metadata (structure only, no values)."""
+    if not selection or not str(selection).strip():
+        return {}
+    selection = str(selection)
+    if len(selection) > MAX_SELECTION_LEN:
+        frappe.throw("The selection is too large.")
+    parsed = None
+    try:
+        parsed = json.loads(selection)
+    except ValueError:
+        frappe.throw("selection must be valid JSON.")
+    if not isinstance(parsed, dict):
+        frappe.throw("selection must be a JSON object.")
+    cleaned = {}
+    for key in _SELECTION_KEYS:
+        value = parsed.get(key)
+        if value is None:
+            continue
+        if not isinstance(value, str) or len(value) > 200:
+            continue
+        cleaned[key] = value
+    return cleaned
+
+
+def _ds_ai_context(editor_type: str, editor_name: str, selection: dict) -> dict:
+    """Minimal, structural context for the model — no business record values.
+
+    The caller must already hold read permission on the editor document and
+    (for mappings) on the referenced template; nothing the user could not see
+    in the UI is sent upstream.
+    """
+    doc = frappe.get_doc(editor_type, editor_name)
+
+    if editor_type == "DS Template":
+        placeholders = doc.get("placeholders")
+        if isinstance(placeholders, str):
+            try:
+                placeholders = json.loads(placeholders or "[]")
+            except ValueError:
+                placeholders = []
+        content = doc.content or ""
+        ctx = {
+            "doctype": "DS Template",
+            "name": doc.name,
+            "title": doc.title or "",
+            "category": doc.category or "",
+            "placeholders": placeholders if isinstance(placeholders, list) else [],
+            "content_excerpt": content[:MAX_CONTENT_EXCERPT],
+            "content_truncated": len(content) > MAX_CONTENT_EXCERPT,
+        }
+    elif editor_type == "DS Data Mapping":
+        rows = [
+            {
+                "placeholder": row.get("placeholder") or "",
+                "source_field": row.get("source_field") or "",
+                "format": row.get("format") or "",
+                "default_value": row.get("default_value") or "",
+            }
+            for row in (doc.fields or [])[:MAX_MAPPING_ROWS]
+        ]
+        template_ctx = None
+        if doc.template:
+            template_doc = frappe.get_doc("DS Template", doc.template)
+            if frappe.has_permission("DS Template", "read", doc=template_doc):
+                template_ctx = {
+                    "name": template_doc.name,
+                    "title": template_doc.title or "",
+                    "placeholders": _ds_template_placeholders(template_doc),
+                }
+        ctx = {
+            "doctype": "DS Data Mapping",
+            "name": doc.name,
+            "title": doc.title or "",
+            "data_source": doc.data_source or "",
+            "template": template_ctx,
+            "fields": rows,
+        }
+    else:  # DS Univer Sheet — send workbook structure and one selected cell only.
+        from suite.sheets.doctype.sheet.storage import decode_sheets_data
+
+        try:
+            workbook = json.loads(decode_sheets_data(doc.snapshot))
+        except (TypeError, ValueError):
+            frappe.throw("The workbook snapshot is invalid.")
+        sheets = workbook.get("sheets") if isinstance(workbook, dict) else {}
+        sheet_id = selection.get("sheet_id") or next(iter(workbook.get("sheetOrder") or sheets), "")
+        sheet = sheets.get(sheet_id) if isinstance(sheets, dict) else None
+        if not isinstance(sheet, dict):
+            frappe.throw("The selected worksheet does not exist.")
+        selected_cell = (selection.get("cell") or "").strip().upper()
+        current_value = None
+        if selected_cell:
+            from suite.document_studio.ai_validate import _CELL_RE, _parse_cell
+
+            if not _CELL_RE.fullmatch(selected_cell):
+                frappe.throw("The selected cell must use A1 notation.")
+
+            row, col = _parse_cell(selected_cell)
+            current_value = (sheet.get("cellData") or {}).get(str(row - 1), {}).get(str(col - 1), {})
+            current_value = {key: current_value.get(key) for key in ("v", "f") if key in current_value}
+        ctx = {
+            "doctype": "DS Univer Sheet",
+            "name": doc.name,
+            "title": doc.title or "",
+            "sheet_id": sheet_id,
+            "sheet_name": sheet.get("name") or "",
+            "row_count": int(sheet.get("rowCount") or 0),
+            "column_count": int(sheet.get("columnCount") or 0),
+            "selected_cell": selected_cell,
+            "current_value": current_value,
+            "workbook_modified": str(doc.modified),
+        }
+
+    ctx["selection"] = selection
+    _ds_enforce_context_cap(ctx)
+    return ctx
+
+
+def _ds_template_placeholders(template_doc) -> list:
+    raw = template_doc.get("placeholders")
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw or "[]")
+        except ValueError:
+            raw = []
+    return raw if isinstance(raw, list) else []
+
+
+def _ds_enforce_context_cap(ctx: dict) -> None:
+    """Drop mapping rows from the end until the serialized context fits."""
+    while len(json.dumps(ctx, default=str)) > MAX_CONTEXT_BYTES and ctx.get("fields"):
+        ctx["fields"].pop()
+
+
+@frappe.whitelist()
+def test_connection() -> dict:
+    """One real minimal call against the configured provider (System Manager).
+
+    Proves the settings (base URL, key, model) actually reach the provider.
+    The API key is used server-side only and is never returned or logged.
+    """
+    if "System Manager" not in frappe.get_roles():
+        frappe.throw(_("Only System Managers can test the AI connection"), frappe.PermissionError)
+    _ds_rate_limit("test_connection", 6, 60)
+
+    from suite.document_studio import ai_client
+
+    return ai_client.test_connection(_ds_ai_load_settings())
+
+
+@frappe.whitelist()
+def ai_propose(intent: str, editor_type: str, editor_name: str, selection: str | None = None) -> dict:
+    """Turn a plain-language request into validated Document-Studio proposals.
+
+    Two-phase contract (no persistence): the response carries a canonical
+    payload bound to the current user/site/target plus its SHA-256 digest;
+    ``ai_confirm`` re-verifies both before touching anything. If no provider
+    is configured — or the model cannot answer in the required shape — the
+    result is an explicit ``unconfigured``/``unsupported`` status; proposals
+    are never mocked.
+    """
+    _ds_rate_limit("ai_propose", 12, 60)
+
+    if editor_type not in _DS_EDITOR_TYPES:
+        frappe.throw(_("Unsupported editor type {0}").format(editor_type), frappe.PermissionError)
+    frappe.has_permission(editor_type, "read", doc=editor_name, throw=True)
+
+    intent = (intent or "").strip()
+    if not intent:
+        frappe.throw("Describe the change you'd like first.")
+    if len(intent) > MAX_INTENT_LEN:
+        frappe.throw("That request is too long.")
+
+    sel = _ds_clean_selection(selection)
+    ctx = _ds_ai_context(editor_type, editor_name, sel)
+
+    from suite.document_studio import ai_client
+
+    result = ai_client.generate_proposal(intent, ctx, _ds_ai_load_settings())
+    if result.get("status") != "ok":
+        return {
+            "status": result.get("status") or "error",
+            "reason": result.get("reason") or "",
+            "proposals": [],
+            "digest": None,
+            "warnings": [],
+        }
+
+    from suite.document_studio import ai_validate
+
+    raw_proposals = result.get("proposals") or []
+    clean = ai_validate.clean_proposals(raw_proposals)
+    warnings = []
+    if len(clean) < len(raw_proposals):
+        warnings.append(f"{len(raw_proposals) - len(clean)} proposal(s) dropped by server-side validation.")
+    if not clean:
+        warnings.append("No valid proposals were returned.")
+
+    from datetime import timedelta
+
+    issued = frappe.utils.now_datetime()
+    expires = issued + timedelta(seconds=PROPOSAL_TTL_SECONDS)
+    payload_obj = {
+        "editor_name": editor_name,
+        "editor_type": editor_type,
+        "editor_modified": str(frappe.db.get_value(editor_type, editor_name, "modified")),
+        "expires_at": expires.isoformat(),
+        "intent": intent,
+        "issued_at": issued.isoformat(),
+        "model": result.get("model") or "",
+        "proposals": clean,
+        "provider": result.get("provider") or "",
+        "selection": sel,
+        "site": frappe.local.site,
+        "user": frappe.session.user,
+    }
+    canonical = ai_validate.canonical_json(payload_obj)
+    digest = ai_validate.digest_payload(canonical)
+    frappe.cache().set_value(
+        f"ds_ai_proposal|{digest}",
+        canonical,
+        expires_in_sec=PROPOSAL_TTL_SECONDS,
+    )
+
+    return {
+        "status": "ok",
+        "proposal_id": digest,
+        "digest": digest,
+        "proposals": clean,
+        "model": result.get("model") or "",
+        "provider": result.get("provider") or "",
+        "warnings": warnings,
+        "payload": canonical,
+        "expires_at": expires.isoformat(),
+    }
+
+
+@frappe.whitelist()
+def ai_confirm(proposal_digest: str, payload: str, apply: int | None = 0) -> dict:
+    """Re-verify a proposal's digest/user/permission, then optionally apply it.
+
+    Applying is POC-bounded: only a single ``propose_template_edit`` on a
+    DS Template the user can write. Anything else returns the re-validated
+    proposal marked ``pending-integration`` — no silent partial application.
+    """
+    _ds_rate_limit("ai_confirm", 30, 60)
+
+    import hmac
+
+    from suite.document_studio import ai_validate
+
+    payload = (payload or "").strip()
+    if not payload or len(payload) > MAX_PAYLOAD_LEN:
+        frappe.throw("The proposal payload is missing or too large.")
+    proposal_digest = (proposal_digest or "").strip()
+    if not proposal_digest:
+        frappe.throw("A proposal digest is required.")
+
+    computed = ai_validate.digest_payload(payload)
+    if not hmac.compare_digest(computed, proposal_digest):
+        frappe.throw("The proposal digest does not match its payload — it may have been tampered with.")
+
+    # The client digest alone is not an authenticity proof: a caller can hash
+    # an edited payload. Require the exact server-issued payload from cache.
+    issued_payload = frappe.cache().get_value(f"ds_ai_proposal|{proposal_digest}")
+    if isinstance(issued_payload, bytes):
+        issued_payload = issued_payload.decode("utf-8")
+    if not issued_payload or not hmac.compare_digest(str(issued_payload), payload):
+        frappe.throw(
+            "This proposal was not issued by the server or has already expired.", frappe.PermissionError
+        )
+
+    obj = None
+    try:
+        obj = json.loads(payload)
+    except ValueError:
+        frappe.throw("The proposal payload is not valid JSON.")
+    if not isinstance(obj, dict):
+        frappe.throw("The proposal payload is not a proposal object.")
+
+    if obj.get("user") != frappe.session.user:
+        frappe.throw("This proposal was issued to a different user.", frappe.PermissionError)
+
+    editor_type = obj.get("editor_type")
+    editor_name = obj.get("editor_name")
+    if editor_type not in _DS_EDITOR_TYPES:
+        frappe.throw(_("Unsupported editor type {0}").format(editor_type), frappe.PermissionError)
+    frappe.has_permission(editor_type, "read", doc=editor_name, throw=True)
+
+    expires = None
+    try:
+        expires = frappe.utils.get_datetime(obj.get("expires_at"))
+    except Exception:
+        frappe.throw("The proposal payload is malformed.")
+    if expires and expires < frappe.utils.now_datetime():
+        frappe.throw("This proposal has expired — request a new one.")
+
+    raw_proposals = obj.get("proposals")
+    clean = ai_validate.clean_proposals(raw_proposals)
+    warnings = []
+    if isinstance(raw_proposals, list) and len(clean) < len(raw_proposals):
+        warnings.append("The payload no longer passes validation; nothing will be applied.")
+
+    applying = int(apply or 0)
+    applied = False
+    status = "pending-integration"
+    if applying and warnings:
+        applying = False
+        warnings.append("Apply skipped because the payload failed re-validation.")
+    if applying:
+        if (
+            editor_type == "DS Template"
+            and len(clean) == 1
+            and clean[0].get("action") == "propose_template_edit"
+        ):
+            doc = frappe.get_doc("DS Template", editor_name)
+            if not frappe.has_permission("DS Template", "write", doc=doc):
+                frappe.throw(_("No permission to write DS Template"), frappe.PermissionError)
+            doc.content = clean[0].get("after") or ""
+            doc.save()
+            applied = True
+            status = "applied"
+        elif (
+            editor_type == "DS Univer Sheet"
+            and clean
+            and all(proposal.get("action") == "propose_cell_edit" for proposal in clean)
+        ):
+            sheet_doc = frappe.get_doc("DS Univer Sheet", editor_name)
+            if not frappe.has_permission("DS Univer Sheet", "write", doc=sheet_doc):
+                frappe.throw(_("No permission to write this spreadsheet"), frappe.PermissionError)
+            if str(sheet_doc.modified) != str(obj.get("editor_modified")):
+                frappe.throw("The workbook changed after this proposal. Request a fresh proposal.")
+            _ds_apply_cell_proposals(sheet_doc, clean, obj.get("selection") or {})
+            applied = True
+            status = "applied"
+        else:
+            warnings.append("Applying this proposal type is pending integration; it was validated only.")
+
+    frappe.cache().delete_value(f"ds_ai_proposal|{proposal_digest}")
+
+    return {
+        "applied": applied,
+        "status": status,
+        "proposals": clean,
+        "model": obj.get("model") or "",
+        "provider": obj.get("provider") or "",
+        "warnings": warnings,
+    }
+
+
+def _ds_apply_cell_proposals(sheet_doc, proposals: list[dict], selection: dict) -> None:
+    """Apply bounded AI cell edits to a saved workbook after explicit confirm."""
+    from suite.document_studio.ai_validate import apply_cell_proposals
+    from suite.sheets.doctype.sheet.storage import decode_sheets_data, encode_sheets_data
+
+    workbook = json.loads(decode_sheets_data(sheet_doc.snapshot))
+    sheets = workbook.get("sheets") or {}
+    sheet_id = selection.get("sheet_id") or next(iter(workbook.get("sheetOrder") or sheets), "")
+    try:
+        apply_cell_proposals(workbook, sheet_id, proposals)
+    except ValueError as exc:
+        frappe.throw(str(exc))
+    sheet_doc.snapshot = encode_sheets_data(json.dumps(workbook, ensure_ascii=False, separators=(",", ":")))
+    sheet_doc.save()
+
+
+@frappe.whitelist()
+def list_source_records(doctype: str, search: str | None = None, customer: str | None = None) -> list[dict]:
+    """Permission-checked, bounded source choices for the Studio UI."""
+    from suite.document_studio.sources import list_source_records as list_records
+
+    return list_records(doctype, search, customer)
+
+
+@frappe.whitelist()
+def get_quotation_workbook_data(name: str, expected_modified: str) -> dict:
+    """Return safe Quotation values for filling a draft workbook."""
+    from suite.document_studio.sources import get_quotation_workbook_data as get_data
+
+    return get_data(name, expected_modified)

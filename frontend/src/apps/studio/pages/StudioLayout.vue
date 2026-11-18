@@ -19,6 +19,7 @@ const route = useRoute()
 const navItems = computed(() => [
   { name: 'studio-templates', label: __('Templates') },
   { name: 'studio-mappings', label: __('Mappings') },
+  { name: 'studio-sheets', label: __('Spreadsheets') },
 ])
 </script>
 

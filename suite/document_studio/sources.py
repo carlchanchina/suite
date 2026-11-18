@@ -1,0 +1,288 @@
+# Copyright (c) 2026, Suite contributors
+# See license.txt
+
+"""Read-only source adapters for the draft-generation pipeline.
+
+Only the allowlisted quotation-source DocTypes may be snapshotted. The DEV
+site may or may not have ERPNext installed, so doctype existence is verified
+with `frappe.db.exists` at call time and surfaced as a clear
+"source unavailable" error instead of failing at import time.
+
+Every function here is read-only: source business documents are never
+created, saved or deleted through this module.
+"""
+
+import json
+from datetime import date, datetime
+from hashlib import sha256
+from typing import Any
+
+import frappe
+from frappe import _
+
+from suite.document_studio.rendering import STANDARD_COLUMNS
+
+# DocTypes a generation may read from. Extend only with review of the
+# document-studio spec: everything not listed here is denied by default.
+ALLOWED_SOURCE_DOCTYPES = ("Customer", "Quotation", "Quotation Item")
+
+# Fieldtypes that carry no readable value of their own. Child tables are
+# excluded because the snapshot covers scalar fields of the parent record.
+NON_VALUE_FIELDTYPES = frozenset(
+    {
+        "Button",
+        "Column Break",
+        "Fold",
+        "Heading",
+        "HTML",
+        "Section Break",
+        "Tab Break",
+        "Tab",
+        "Table",
+        "Table MultiSelect",
+    }
+)
+
+
+class SourceUnavailableError(frappe.ValidationError):
+    """The allowlisted source DocType or record does not exist on this site."""
+
+
+class StaleSourceRecordError(frappe.ValidationError):
+    """The source record changed since the caller last saw it."""
+
+
+def ensure_allowlisted(doctype: str) -> None:
+    """Reject doctypes outside the source allowlist."""
+    if doctype not in ALLOWED_SOURCE_DOCTYPES:
+        frappe.throw(
+            _("Source doctype {0} is not in the allowlist: {1}").format(
+                doctype, ", ".join(ALLOWED_SOURCE_DOCTYPES)
+            ),
+            frappe.PermissionError,
+        )
+
+
+def ensure_doctype_exists(doctype: str) -> None:
+    """Fail with a clear error when the site does not have the source DocType.
+
+    ERPNext may simply not be installed; that is an environment condition,
+    not a permission or validation failure.
+    """
+    if not frappe.db.exists("DocType", doctype):
+        frappe.throw(
+            _("Source doctype {0} is unavailable on this site (is ERPNext installed?)").format(doctype),
+            SourceUnavailableError,
+        )
+
+
+def get_source_fields(doctype: str) -> list[dict]:
+    """Field descriptors of `doctype` the current user can actually read.
+
+    Returns meta fields minus hidden fields, minus non-value layout/table
+    fieldtypes, minus fields at permlevels the user has no read access to.
+    Standard document columns (name, creation, modified, ...) are readable
+    too but are not meta fielddefs; the snapshot includes them regardless.
+    """
+    ensure_allowlisted(doctype)
+    ensure_doctype_exists(doctype)
+    if not frappe.has_permission(doctype, "read"):
+        frappe.throw(_("No permission to read {0}").format(doctype), frappe.PermissionError)
+
+    readable_levels = _readable_permlevels(doctype)
+    return [
+        {
+            "fieldname": df.fieldname,
+            "label": df.label or df.fieldname,
+            "fieldtype": df.fieldtype,
+            "permlevel": df.permlevel or 0,
+        }
+        for df in frappe.get_meta(doctype).fields
+        if df.fieldname
+        and df.fieldtype not in NON_VALUE_FIELDTYPES
+        and not df.hidden
+        and (readable_levels is None or (df.permlevel or 0) in readable_levels)
+    ]
+
+
+def build_snapshot(doctype: str, name: str, expected_modified: str) -> dict[str, Any]:
+    """Return a canonical fieldname -> value snapshot of one source record.
+
+    Verifies, in order: the doctype is allowlisted and available, the record
+    exists, the caller has read permission on the record, and the record has
+    not changed since the caller saw it (`expected_modified`). Raises
+    `StaleSourceRecordError` on a revision mismatch so callers can reject
+    stale requests instead of silently mixing revisions.
+    """
+    ensure_allowlisted(doctype)
+    ensure_doctype_exists(doctype)
+    if not frappe.db.exists(doctype, name):
+        frappe.throw(_("Record {0} of {1} does not exist").format(name, doctype), SourceUnavailableError)
+
+    doc = frappe.get_doc(doctype, name)
+    if not doc.has_permission("read"):
+        frappe.throw(
+            _("No permission to read {0} {1}").format(doctype, name),
+            frappe.PermissionError,
+        )
+
+    if str(doc.modified) != str(expected_modified):
+        frappe.throw(
+            _("Record {0} of {1} changed since it was loaded (modified {2}, expected {3})").format(
+                name, doctype, doc.modified, expected_modified
+            ),
+            StaleSourceRecordError,
+        )
+
+    snapshot: dict[str, Any] = {column: _canonical_value(doc.get(column)) for column in STANDARD_COLUMNS}
+    for df in frappe.get_meta(doctype).fields:
+        if not df.fieldname or df.fieldtype in NON_VALUE_FIELDTYPES or df.hidden:
+            continue
+        if not _doc_can_read_field(doc, df):
+            continue
+        snapshot[df.fieldname] = _canonical_value(doc.get(df.fieldname))
+    return snapshot
+
+
+def snapshot_digest(snapshot: dict[str, Any]) -> str:
+    """Stable sha256 of the canonical snapshot (key order independent)."""
+    canonical = json.dumps(
+        snapshot,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        default=str,
+    )
+    return sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _is_current_user_administrator() -> bool:
+    return getattr(getattr(frappe, "session", None), "user", None) == "Administrator"
+
+
+def _readable_permlevels(doctype: str) -> set[int] | None:
+    """Permlevels at which the current user has doctype-level read access.
+
+    `None` means "every permlevel". `frappe.has_permission` has no permlevel
+    parameter in frappe 16/17, so this mirrors frappe's own
+    `Document.get_permlevel_access("read")` over the same DocPerm rows.
+    Permlevel 0 is always included: doctype-level read access was already
+    verified with `frappe.has_permission` before this is consulted.
+    """
+    if _is_current_user_administrator():
+        return None
+    roles = set(frappe.get_roles())
+    levels = {
+        int(perm.permlevel or 0)
+        for perm in frappe.get_meta(doctype).permissions or []
+        if perm.role in roles and perm.get("read")
+    }
+    levels.add(0)
+    return levels
+
+
+def _doc_can_read_field(doc: Any, df: Any) -> bool:
+    """Whether the current user may read one field of a loaded record."""
+    if not (df.permlevel or 0):
+        return True
+    if _is_current_user_administrator():
+        return True
+    return bool(doc.has_permlevel_access_to(df.fieldname, df, "read"))
+
+
+def _canonical_value(value: Any) -> Any:
+    """Serialize a source value into the JSON-serializable canonical form."""
+    if value is None:
+        return ""
+    if isinstance(value, bool | int | float | str):
+        return value
+    if isinstance(value, datetime | date):
+        return value.isoformat()
+    return str(value)
+
+
+def list_source_records(doctype: str, search: str | None = None, customer: str | None = None) -> list[dict]:
+    """List a bounded set of readable Customer/Quotation records for Studio."""
+    ensure_allowlisted(doctype)
+    ensure_doctype_exists(doctype)
+    if not frappe.has_permission(doctype, "read"):
+        frappe.throw(_("No permission to read {0}").format(doctype), frappe.PermissionError)
+    candidates = ()
+    if doctype == "Customer":
+        candidates = ("name", "customer_name", "customer_group", "territory")
+    elif doctype == "Quotation":
+        candidates = ("name", "party_name", "transaction_date", "grand_total", "docstatus", "modified")
+    else:
+        frappe.throw(
+            _("Quotation Item records are read through their parent Quotation"), frappe.ValidationError
+        )
+
+    readable = {field["fieldname"] for field in get_source_fields(doctype)}
+    fields = [field for field in candidates if field in ("name", "modified") or field in readable]
+    filters = []
+    if doctype == "Quotation" and customer:
+        customer_doc = frappe.get_doc("Customer", customer)
+        if not customer_doc.has_permission("read"):
+            frappe.throw(_("No permission to read Customer {0}").format(customer), frappe.PermissionError)
+        filters.extend(
+            [
+                ["Quotation", "quotation_to", "=", "Customer"],
+                ["Quotation", "party_name", "=", customer],
+            ]
+        )
+    query = (search or "").strip()
+    if query:
+        if len(query) > 100:
+            frappe.throw(_("Search text is too long"), frappe.ValidationError)
+        filters.append([doctype, "name", "like", f"%{query}%"])
+    return frappe.get_list(
+        doctype,
+        fields=fields,
+        filters=filters,
+        order_by="modified desc" if "modified" in fields else "name asc",
+        limit_page_length=50,
+    )
+
+
+def get_quotation_workbook_data(name: str, expected_modified: str) -> dict[str, Any]:
+    """Return permission-checked Quotation header and safe line-item values.
+
+    This is a read-only adapter for the Studio quotation workbook. Child
+    values are limited to visible scalar fields; the parent Quotation
+    permission and stale revision are verified before any data is returned.
+    """
+    ensure_doctype_exists("Quotation Item")
+    snapshot = build_snapshot("Quotation", name, expected_modified)
+    doc = frappe.get_doc("Quotation", name)
+    if str(doc.modified) != str(expected_modified):
+        frappe.throw(
+            _("Quotation {0} changed while its workbook data was being loaded").format(name),
+            StaleSourceRecordError,
+        )
+    items = doc.get("items") or []
+    if len(items) > 100:
+        frappe.throw(
+            _("Quotation {0} has more than 100 rows and cannot be loaded into this workbook").format(name),
+            frappe.ValidationError,
+        )
+    item_fields = ("item_code", "item_name", "description", "qty", "rate", "amount")
+    meta = frappe.get_meta("Quotation Item")
+    defs = {df.fieldname: df for df in meta.fields if df.fieldname}
+    rows = []
+    for item in items:
+        values = {}
+        for field in item_fields:
+            df = defs.get(field)
+            if not df or df.hidden or (df.permlevel or 0):
+                continue
+            values[field] = _canonical_value(item.get(field))
+        rows.append(values)
+    return {
+        "doctype": "Quotation",
+        "name": name,
+        "modified": str(doc.modified),
+        "customer": snapshot.get("party_name", ""),
+        "transaction_date": snapshot.get("transaction_date", ""),
+        "grand_total": snapshot.get("grand_total", ""),
+        "items": rows,
+    }
