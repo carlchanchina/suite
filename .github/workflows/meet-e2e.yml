@@ -167,6 +167,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends mariadb-client
           python -m pip install uv
 
+      - name: Configure CI MariaDB client
+        run: bash .github/scripts/setup_ci_mariadb_client.sh
+
       - name: Add to Hosts
         run: echo "127.0.0.1 meet.test" | sudo tee -a /etc/hosts
 
@@ -192,10 +195,8 @@ jobs:
           fi
           python -c 'from bench.bench import Bench; Bench(".").apps.sync(app_name="suite", app_dir="suite")'
           bench build --app suite
-          # This job's disposable MariaDB 10.6 service has no TLS; newer clients require it by default.
-          # Scope the opt-out to these loopback CI setup commands, never global client config.
-          mariadb --skip-ssl --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
-          mariadb --skip-ssl --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
+          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
+          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
           bench new-site --db-root-password root --admin-password admin meet.test
           bench --site meet.test install-app suite
         env:

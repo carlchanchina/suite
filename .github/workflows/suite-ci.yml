@@ -112,15 +112,17 @@ jobs:
             sudo apt-get install -y --no-install-recommends mariadb-client
           }
 
+      - name: Configure CI MariaDB client
+        if: steps.backend-changes.outputs.run == '1'
+        run: bash .github/scripts/setup_ci_mariadb_client.sh
+
       - name: Setup Bench
         if: steps.backend-changes.outputs.run == '1'
         run: |
           pip install frappe-bench "unittest-xml-reporting~=4.0"
           bench init --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
-          # This job's disposable MariaDB 10.6 service has no TLS; newer clients require it by default.
-          # Scope the opt-out to these loopback CI setup commands, never global client config.
-          mariadb --skip-ssl --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
-          mariadb --skip-ssl --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
+          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
+          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 
       - name: Install Suite
         if: steps.backend-changes.outputs.run == '1'
@@ -418,15 +420,16 @@ jobs:
             sudo apt-get install -y --no-install-recommends mariadb-client
           }
 
+      - name: Configure CI MariaDB client
+        run: bash .github/scripts/setup_ci_mariadb_client.sh
+
       - name: Setup Bench
         if: steps.mail-calendar-changes.outputs.run == '1'
         run: |
           pip install frappe-bench "unittest-xml-reporting~=4.0"
           bench init --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
-          # This job's disposable MariaDB 10.6 service has no TLS; newer clients require it by default.
-          # Scope the opt-out to these loopback CI setup commands, never global client config.
-          mariadb --skip-ssl --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
-          mariadb --skip-ssl --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
+          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
+          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 
       - name: Install Suite
         if: steps.mail-calendar-changes.outputs.run == '1'
