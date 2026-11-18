@@ -279,14 +279,24 @@ class TestStudioSourceChoices:
             return []
 
         monkeypatch.setattr(stub, "get_list", record_get_list, raising=False)
+        monkeypatch.setattr(
+            sources,
+            "get_source_fields",
+            lambda doctype: [
+                {"fieldname": field}
+                for field in ("party_name", "transaction_date", "grand_total", "docstatus", "modified")
+            ],
+        )
         result = sources.list_source_records("Quotation", search="QTN-", customer="CUST-1")
 
         assert result == []
         assert captured["doctype"] == "Quotation"
         assert captured["filters"] == [
-            ["Quotation", "customer", "=", "CUST-1"],
+            ["Quotation", "quotation_to", "=", "Customer"],
+            ["Quotation", "party_name", "=", "CUST-1"],
             ["Quotation", "name", "like", "%QTN-%"],
         ]
+        assert "party_name" in captured["fields"]
         assert "modified" in captured["fields"]
         assert captured["limit_page_length"] == 50
 
@@ -294,3 +304,24 @@ class TestStudioSourceChoices:
         monkeypatch.setattr(stub, "get_doc", lambda doctype, name: FakeDoc(readable_permlevels=()))
         with pytest.raises(stub.PermissionError, match="No permission to read Customer"):
             sources.list_source_records("Quotation", customer="CUST-1")
+
+    def test_quotation_workbook_data_maps_erpnext_party_name_to_customer(self, stub, monkeypatch):
+        modified = "2026-11-18 10:00:00.000000"
+        doc = FakeDoc(values={"items": []}, modified=modified)
+        monkeypatch.setattr(stub, "get_doc", lambda doctype, name: doc)
+        monkeypatch.setattr(stub.db, "get_value", lambda *args: modified, raising=False)
+        monkeypatch.setattr(
+            sources,
+            "build_snapshot",
+            lambda doctype, name, expected_modified: {
+                "party_name": "CUST-1",
+                "transaction_date": "2026-11-18",
+                "grand_total": 2500,
+            },
+        )
+
+        result = sources.get_quotation_workbook_data("QTN-1", modified)
+
+        assert result["customer"] == "CUST-1"
+        assert result["transaction_date"] == "2026-11-18"
+        assert result["grand_total"] == 2500

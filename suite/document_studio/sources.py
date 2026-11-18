@@ -211,7 +211,7 @@ def list_source_records(doctype: str, search: str | None = None, customer: str |
     if doctype == "Customer":
         candidates = ("name", "customer_name", "customer_group", "territory")
     elif doctype == "Quotation":
-        candidates = ("name", "customer", "transaction_date", "grand_total", "docstatus", "modified")
+        candidates = ("name", "party_name", "transaction_date", "grand_total", "docstatus", "modified")
     else:
         frappe.throw(
             _("Quotation Item records are read through their parent Quotation"), frappe.ValidationError
@@ -224,7 +224,12 @@ def list_source_records(doctype: str, search: str | None = None, customer: str |
         customer_doc = frappe.get_doc("Customer", customer)
         if not customer_doc.has_permission("read"):
             frappe.throw(_("No permission to read Customer {0}").format(customer), frappe.PermissionError)
-        filters.append(["Quotation", "customer", "=", customer])
+        filters.extend(
+            [
+                ["Quotation", "quotation_to", "=", "Customer"],
+                ["Quotation", "party_name", "=", customer],
+            ]
+        )
     query = (search or "").strip()
     if query:
         if len(query) > 100:
@@ -276,7 +281,7 @@ def get_quotation_workbook_data(name: str, expected_modified: str) -> dict[str, 
         "doctype": "Quotation",
         "name": name,
         "modified": str(doc.modified),
-        "customer": snapshot.get("customer", ""),
+        "customer": snapshot.get("party_name", ""),
         "transaction_date": snapshot.get("transaction_date", ""),
         "grand_total": snapshot.get("grand_total", ""),
         "items": rows,
