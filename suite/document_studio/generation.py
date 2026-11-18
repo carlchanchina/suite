@@ -28,6 +28,7 @@ def prepare_generation(template: str, source_doctype: str, source_name: str, exp
     record via the allowlisted source adapter and renders the template with
     HTML-escaped values. Nothing is persisted.
     """
+    sources.ensure_allowlisted(source_doctype)
     template_doc = frappe.get_doc("DS Template", template)
     if not frappe.has_permission("DS Template", "read", doc=template_doc):
         frappe.throw(_("No permission to read DS Template"), frappe.PermissionError)
