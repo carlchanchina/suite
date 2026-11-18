@@ -104,7 +104,7 @@ concurrency:
 
 jobs:
   e2e:
-    runs-on: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || 'suite-e2e-meet' }}
+    runs-on: ${{ github.repository == 'frappe/suite' && (github.event_name != 'pull_request_target' || github.event.pull_request.head.repo.full_name == github.repository) && 'suite-e2e-meet' || 'ubuntu-latest' }}
     # Historical durations keep each self-contained group near the same runtime.
     strategy:
       fail-fast: false
@@ -192,8 +192,10 @@ jobs:
           fi
           python -c 'from bench.bench import Bench; Bench(".").apps.sync(app_name="suite", app_dir="suite")'
           bench build --app suite
-          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
-          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
+          # This job's disposable MariaDB 10.6 service has no TLS; newer clients require it by default.
+          # Scope the opt-out to these loopback CI setup commands, never global client config.
+          mariadb --skip-ssl --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
+          mariadb --skip-ssl --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
           bench new-site --db-root-password root --admin-password admin meet.test
           bench --site meet.test install-app suite
         env:
