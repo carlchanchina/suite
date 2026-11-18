@@ -253,13 +253,12 @@ async function fillFromQuotation() {
     sheet.getRange('B2').setValue(quotation.name)
     const rows = Array.from({ length: 100 }, (_, index) => {
       const item = quotation.items?.[index]
-      return item ? [item.item_name || item.item_code || item.description || '', item.qty ?? '', item.rate ?? ''] : ['', '', '']
+      return item ? [item.item_name || item.item_code || item.description || '', item.qty ?? null, item.rate ?? null] : ['', null, null]
     })
     sheet.getRange('A5:C104').setValues(rows)
     sheet.getRange('D5:D104').setFormulas(
       Array.from({ length: 100 }, (_, index) => [`=B${index + 5}*C${index + 5}`]),
     )
-    sheet.getRange('D9').setValue('')
     sheet.getRange('A105').setValue('Draft subtotal')
     sheet.getRange('D105').setFormula('=SUM(D5:D104)')
     title.value = `Quotation ${quotation.name}`
