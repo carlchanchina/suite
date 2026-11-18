@@ -131,6 +131,8 @@ jobs:
         run: |
           bench get-app suite $GITHUB_WORKSPACE --skip-assets
           bench setup requirements --dev
+          # Suite test modules import pytest during Frappe unittest discovery.
+          uv pip install 'pytest>=8,<10' --python "$PWD/env/bin/python"
           bench new-site --db-root-password root --admin-password admin test_site
           bench --site test_site install-app suite
           bench build
