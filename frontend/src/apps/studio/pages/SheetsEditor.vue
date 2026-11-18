@@ -130,7 +130,7 @@ const templateListResource = createResource({ url: 'suite.document_studio.api.li
 const writerDraftResource = createResource({ url: 'suite.document_studio.generation.create_writer_draft' })
 
 function destroyUniver() {
-  univer?.dispose()
+  univer?.univer.dispose()
   univer = null
 }
 
