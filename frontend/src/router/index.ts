@@ -17,6 +17,7 @@ import { routes as mailRoutes } from '@/apps/mail/routes'
 import { routes as meetRoutes } from '@/apps/meet/routes'
 import { routes as sheetsRoutes } from '@/apps/sheets/routes'
 import { routes as slidesRoutes } from '@/apps/slides/routes'
+import { routes as studioRoutes } from '@/apps/studio/routes'
 import { routes as writerRoutes } from '@/apps/writer/routes'
 import { hasServerBoot, useSessionStore } from '@/boot/session'
 import APPLE_SPLASH_DEVICES from './pwa-splash-devices.json'
@@ -50,6 +51,7 @@ const appRoutes: Record<string, RouteRecordRaw[]> = {
   meet: meetRoutes,
   mail: mailRoutes,
   calendar: calendarRoutes,
+  studio: studioRoutes,
 }
 
 /**

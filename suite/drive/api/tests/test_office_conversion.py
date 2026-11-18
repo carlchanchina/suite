@@ -102,9 +102,7 @@ class TestPersistedPair(unittest.TestCase):
     def test_stores_resolved_file_names_not_caller_supplied_ids(self):
         # create_sheet returns a Sheet id, not a File name. Writing that id into
         # the output_file Link field raises LinkValidationError on insert.
-        src_name, out_name = persisted_pair(
-            "src-123", "sheet-id-9", source(), output(name="file-789")
-        )
+        src_name, out_name = persisted_pair("src-123", "sheet-id-9", source(), output(name="file-789"))
         self.assertEqual(src_name, "src-123")
         self.assertEqual(out_name, "file-789")
         self.assertNotEqual(out_name, "sheet-id-9")
