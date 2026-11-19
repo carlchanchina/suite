@@ -55,7 +55,7 @@ class TestQuotationGeneration(IntegrationTestCase):
                 "fields": [
                     {
                         "placeholder": "customer_name",
-                        "source_field": "customer_name",
+                        "source_field": "party_name",
                         "format": "text",
                     },
                     {
@@ -87,9 +87,6 @@ class TestQuotationGeneration(IntegrationTestCase):
 
     @classmethod
     def _make_customer(cls):
-        existing = frappe.get_all("Customer", limit=1)
-        if existing:
-            return frappe.get_doc("Customer", existing[0].name)
         return frappe.get_doc(
             {
                 "doctype": "Customer",
@@ -123,7 +120,7 @@ class TestQuotationGeneration(IntegrationTestCase):
             {
                 "doctype": "Quotation",
                 "quotation_to": "Customer",
-                "customer": cls.customer.name,
+                "party_name": cls.customer.name,
                 "company": company,
                 "items": [{"item_code": item_code, "qty": 1}],
             }
@@ -136,7 +133,7 @@ class TestQuotationGeneration(IntegrationTestCase):
         )
 
         self.assertEqual(result["mapping"], self.mapping.name)
-        self.assertIn(self.customer.customer_name, result["preview_html"])
+        self.assertIn(self.customer.name, result["preview_html"])
         self.assertNotIn("{{customer_name}}", result["preview_html"])
         self.assertNotIn("{{transaction_date}}", result["preview_html"])
         self.assertRegex(result["preview_html"], r"\d{4}-\d{2}-\d{2}")

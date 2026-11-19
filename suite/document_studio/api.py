@@ -157,7 +157,7 @@ def preview_mapping(mapping: str, record: str) -> dict[str, Any]:
     source_meta = {df.fieldname: df for df in frappe.get_meta(mapping_doc.data_source).fields}
     for row in mapping_doc.fields or []:
         df = source_meta.get(row.source_field)
-        if df and (df.hidden or not record_doc.has_permission("read", permlevel=df.permlevel or 0)):
+        if df and (df.hidden or not record_doc.has_permlevel_access_to(df.fieldname, df, "read")):
             # Field is not visible/readable at the user's permlevel; treat it
             # like an empty source value instead of disclosing it.
             raw = None
