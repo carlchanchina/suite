@@ -112,6 +112,10 @@ jobs:
             sudo apt-get install -y --no-install-recommends mariadb-client
           }
 
+      - name: Configure CI MariaDB client
+        if: steps.backend-changes.outputs.run == '1'
+        run: bash .github/scripts/setup_ci_mariadb_client.sh
+
       - name: Setup Bench
         if: steps.backend-changes.outputs.run == '1'
         run: |
@@ -127,6 +131,8 @@ jobs:
         run: |
           bench get-app suite $GITHUB_WORKSPACE --skip-assets
           bench setup requirements --dev
+          # Suite test modules import pytest during Frappe unittest discovery.
+          uv pip install 'pytest>=8,<10' --python "$PWD/env/bin/python"
           bench new-site --db-root-password root --admin-password admin test_site
           bench --site test_site install-app suite
           bench build
@@ -415,6 +421,9 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends mariadb-client
           }
+
+      - name: Configure CI MariaDB client
+        run: bash .github/scripts/setup_ci_mariadb_client.sh
 
       - name: Setup Bench
         if: steps.mail-calendar-changes.outputs.run == '1'

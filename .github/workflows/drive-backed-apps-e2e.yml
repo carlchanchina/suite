@@ -167,6 +167,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends mariadb-client
           python -m pip install uv
 
+      - name: Configure CI MariaDB client
+        run: bash .github/scripts/setup_ci_mariadb_client.sh
+
       - name: Add to hosts
         run: echo "127.0.0.1 drive-writer.test" | sudo tee -a /etc/hosts
 
