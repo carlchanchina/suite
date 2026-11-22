@@ -241,3 +241,25 @@ def test_propose_degrades_when_provider_raises(outline, monkeypatch):
     assert "provider timeout" in (result["ai_reason"] or "")
     assert len(result["steps"]) >= 4
     assert all(step["origin"] == "deterministic-skeleton" for step in result["steps"])
+
+
+def bench_set_mapping_field(mapping, placeholder, source_field):
+    """Bench-only helper: repoint one mapping row to a different source field."""
+    import frappe
+
+    doc = frappe.get_doc("DS Data Mapping", mapping)
+    changed = False
+    for row in doc.fields or []:
+        if row.placeholder == placeholder and row.source_field != source_field:
+            row.source_field = source_field
+            changed = True
+    if changed:
+        doc.save()
+    return {
+        "mapping": mapping,
+        "changed": changed,
+        "fields": [
+            {"placeholder": row.placeholder, "source_field": row.source_field}
+            for row in doc.fields or []
+        ],
+    }
