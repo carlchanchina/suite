@@ -319,6 +319,8 @@ def get_child_table_fields(parent_doctype: str, child_table: str) -> list[dict]:
             frappe.PermissionError,
         )
     ensure_doctype_exists(child_table)
+    if not frappe.has_permission(parent_doctype, "read"):
+        frappe.throw(_("No permission to read {0}").format(parent_doctype), frappe.PermissionError)
     readable_levels = _readable_permlevels(child_table)
     return [
         {
