@@ -377,7 +377,7 @@ class TestChildTableSupport:
             )
 
     def test_child_snapshot_rejects_unreadable_parent(self, stub, monkeypatch):
-        monkeypatch.setattr(stub, "get_doc", lambda doctype, name: FakeDoc(can_read=False))
+        monkeypatch.setattr(stub, "get_doc", lambda doctype, name: FakeDoc(readable_permlevels=()))
         monkeypatch.setattr(stub, "get_meta", self._parent_meta)
         with pytest.raises(stub.PermissionError, match="No permission to read"):
             sources.build_child_snapshot(
