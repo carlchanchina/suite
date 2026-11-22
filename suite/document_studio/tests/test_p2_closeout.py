@@ -113,6 +113,7 @@ def test_cjk_font_override_is_injected(adapter):
     module, _fake = adapter
     html = module._inject_cjk_font("<html><head></head><body>中文</body></html>")
     assert "Noto Sans CJK SC" in html
+    assert "action-banner" in html
     assert html.index("Noto Sans CJK SC") < html.index("</head>")
 
 

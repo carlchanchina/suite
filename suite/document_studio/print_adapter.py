@@ -33,7 +33,9 @@ _EXTERNAL_ASSET_TAG_RE = re.compile(r"<(?:script|link)\b[^>]*(?:src|href)\s*=\s*
 # searchable text instead of falling back to the JP font subset.
 _CJK_FONT_OVERRIDE = (
     "<style>html,body,.print-format{font-family:'Noto Sans CJK SC','Microsoft YaHei',"
-    "sans-serif !important;}</style></head>"
+    "sans-serif !important;}"
+    ".action-banner,.print-hide,.no-print,.page-actions{display:none !important;}"
+    "</style></head>"
 )
 _DOC_FIELD_RE = re.compile(r"\bdoc\.([a-z_][a-z0-9_]*)", re.IGNORECASE)
 _ROW_FIELD_RE = re.compile(r"\brow\.([a-z_][a-z0-9_]*)", re.IGNORECASE)
