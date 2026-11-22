@@ -44,6 +44,35 @@ def outline(monkeypatch):
     return importlib.import_module("suite.document_studio.outline")
 
 
+def bench_outline_debug(template, mapping, source_name, intent):
+    """Return the raw AI reply for a P3 prompt (bench diagnostics only)."""
+    import frappe
+    from suite.document_studio import ai_client, outline
+
+    expected_modified = frappe.db.get_value("Quotation", source_name, "modified")
+    context = outline.build_context(
+        template, mapping, "Quotation", source_name, str(expected_modified), intent
+    )
+    settings = ai_client.load_settings()
+    provider = ai_client.resolve_provider(settings)
+    prompt = outline._canonical(
+        {
+            "intent": context["intent"],
+            "authorized_fields": context["authorized_fields"],
+            "template": context["template"],
+        }
+    )
+    result = provider.generate(outline._SYSTEM, prompt, tools=None, params=settings.get("params") or {})
+    steps = outline._parse_steps(result.get("text") or "")
+    clean, warnings = outline.validate_steps(steps, context["values"])
+    return {
+        "provider_result": result,
+        "parsed_steps": steps,
+        "clean_steps": clean,
+        "warnings": warnings,
+    }
+
+
 def bench_outline_e2e(template, mapping, source_name, intent):
     """Bench-side end-to-end check with the site's real AI provider."""
     import json
