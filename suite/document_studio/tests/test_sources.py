@@ -325,3 +325,66 @@ class TestStudioSourceChoices:
         assert result["customer"] == "CUST-1"
         assert result["transaction_date"] == "2026-11-18"
         assert result["grand_total"] == 2500
+
+
+class TestChildTableSupport:
+    """P2: child rows are read only through an allowlisted parent."""
+
+    def test_relationship_allowlist_is_exact(self):
+        assert sources.ALLOWED_CHILD_TABLES == {"Quotation": ("Quotation Item",)}
+
+    def test_unreachable_child_table_rejected(self, stub):
+        with pytest.raises(stub.PermissionError, match="not reachable"):
+            sources.get_child_table_fields("Customer", "Quotation Item")
+        with pytest.raises(stub.PermissionError, match="not reachable"):
+            sources.get_child_table_fields("Quotation", "Sales Invoice Item")
+
+    def test_child_fields_exclude_hidden_and_permlevel(self, stub, monkeypatch):
+        monkeypatch.setattr(
+            stub,
+            "get_meta",
+            lambda doctype: FakeMeta(
+                [
+                    FakeField("item_code", label="Item"),
+                    FakeField("secret", hidden=1),
+                    FakeField("cost", permlevel=2),
+                    FakeField("qty", fieldtype="Float"),
+                ]
+            ),
+        )
+        monkeypatch.setattr(stub, "get_roles", lambda *a, **k: ["Suite User"], raising=False)
+        fields = sources.get_child_table_fields("Quotation", "Quotation Item")
+        names = [f["fieldname"] for f in fields]
+        assert "item_code" in names and "qty" in names
+        assert "secret" not in names and "cost" not in names
+
+    def test_child_snapshot_rejects_stale_parent(self, stub, monkeypatch):
+        doc = FakeDoc(values={"items": []}, modified="2026-11-22 11:00:00.000000")
+        monkeypatch.setattr(stub, "get_doc", lambda doctype, name: doc)
+        with pytest.raises(sources.StaleSourceRecordError, match="changed since"):
+            sources.build_child_snapshot(
+                "Quotation", "QTN-1", "Quotation Item", "2026-11-22 10:00:00.000000"
+            )
+
+    def test_child_snapshot_rejects_unreadable_parent(self, stub, monkeypatch):
+        monkeypatch.setattr(stub, "get_doc", lambda doctype, name: FakeDoc(can_read=False))
+        with pytest.raises(stub.PermissionError, match="No permission"):
+            sources.build_child_snapshot(
+                "Quotation", "QTN-1", "Quotation Item", "2026-11-22 10:00:00.000000"
+            )
+
+    def test_child_snapshot_returns_canonical_rows(self, stub, monkeypatch):
+        modified = "2026-11-22 10:00:00.000000"
+        doc = FakeDoc(
+            values={"items": [SimpleNamespace(item_code="A", qty=2), SimpleNamespace(item_code="B", qty=None)]},
+            modified=modified,
+        )
+        monkeypatch.setattr(stub, "get_doc", lambda doctype, name: doc)
+        monkeypatch.setattr(
+            stub,
+            "get_meta",
+            lambda doctype: FakeMeta([FakeField("item_code"), FakeField("qty", fieldtype="Float")]),
+        )
+        monkeypatch.setattr(stub, "get_roles", lambda *a, **k: ["Suite User"], raising=False)
+        rows = sources.build_child_snapshot("Quotation", "QTN-1", "Quotation Item", modified)
+        assert rows == [{"item_code": "A", "qty": 2}, {"item_code": "B", "qty": ""}]

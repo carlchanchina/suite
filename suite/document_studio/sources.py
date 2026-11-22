@@ -26,6 +26,13 @@ from suite.document_studio.rendering import STANDARD_COLUMNS
 # document-studio spec: everything not listed here is denied by default.
 ALLOWED_SOURCE_DOCTYPES = ("Customer", "Quotation", "Quotation Item")
 
+# Parent -> child table relationships a mapping may traverse. Child rows are
+# read only through their allowlisted parent, never as standalone documents,
+# so a caller cannot enumerate another party's line items by name.
+ALLOWED_CHILD_TABLES: dict[str, tuple[str, ...]] = {
+    "Quotation": ("Quotation Item",),
+}
+
 # Fieldtypes that carry no readable value of their own. Child tables are
 # excluded because the snapshot covers scalar fields of the parent record.
 NON_VALUE_FIELDTYPES = frozenset(
@@ -286,3 +293,97 @@ def get_quotation_workbook_data(name: str, expected_modified: str) -> dict[str, 
         "grand_total": snapshot.get("grand_total", ""),
         "items": rows,
     }
+
+
+# ── Child table support (P2) ─────────────────────────────────────────────────
+#
+# Child rows are never addressable on their own. The caller passes an
+# allowlisted parent doctype + parent name; the parent's read permission is
+# verified, then its child table is read through the loaded document. Field
+# descriptors use the same hidden/permlevel filtering as the parent adapter,
+# so `describe_source` and generation rendering agree on what is readable.
+
+MAX_CHILD_ROWS = 100
+
+
+def get_child_table_fields(parent_doctype: str, child_table: str) -> list[dict]:
+    """Readable scalar fields of `child_table` reached through `parent_doctype`.
+
+    Rejects relationships outside ALLOWED_CHILD_TABLES. Field enumeration uses
+    the same visible/permlevel rules as get_source_fields.
+    """
+    allowed = ALLOWED_CHILD_TABLES.get(parent_doctype, ())
+    if child_table not in allowed:
+        frappe.throw(
+            _("Child table {0} is not reachable from {1}").format(child_table, parent_doctype),
+            frappe.PermissionError,
+        )
+    ensure_doctype_exists(child_table)
+    readable_levels = _readable_permlevels(child_table)
+    return [
+        {
+            "fieldname": df.fieldname,
+            "label": df.label or df.fieldname,
+            "fieldtype": df.fieldtype,
+            "permlevel": df.permlevel or 0,
+        }
+        for df in frappe.get_meta(child_table).fields
+        if df.fieldname
+        and df.fieldtype not in NON_VALUE_FIELDTYPES
+        and not df.hidden
+        and (readable_levels is None or (df.permlevel or 0) in readable_levels)
+    ]
+
+
+def build_child_snapshot(parent_doctype: str, parent_name: str, child_table: str, expected_modified: str) -> list[dict]:
+    """Return permission-checked, canonical rows of a child table of a parent.
+
+    Verifies the parent relationship is allowlisted, the parent record exists
+    and is readable, and its revision matches `expected_modified` (stale
+    requests are rejected). Caps row count and fields to bounded, safe values.
+    """
+    allowed = ALLOWED_CHILD_TABLES.get(parent_doctype, ())
+    if child_table not in allowed:
+        frappe.throw(
+            _("Child table {0} is not reachable from {1}").format(child_table, parent_doctype),
+            frappe.PermissionError,
+        )
+    ensure_doctype_exists(parent_doctype)
+    if not frappe.db.exists(parent_doctype, parent_name):
+        frappe.throw(
+            _("Record {0} of {1} does not exist").format(parent_name, parent_doctype),
+            SourceUnavailableError,
+        )
+
+    parent = frappe.get_doc(parent_doctype, parent_name)
+    if not parent.has_permission("read"):
+        frappe.throw(
+            _("No permission to read {0} {1}").format(parent_doctype, parent_name),
+            frappe.PermissionError,
+        )
+    if str(parent.modified) != str(expected_modified):
+        frappe.throw(
+            _("Record {0} of {1} changed since it was loaded").format(parent_name, parent_doctype),
+            StaleSourceRecordError,
+        )
+
+    rows = parent.get(child_table) or []
+    if len(rows) > MAX_CHILD_ROWS:
+        frappe.throw(
+            _("{0} has more than {1} rows and cannot be loaded").format(child_table, MAX_CHILD_ROWS),
+            frappe.ValidationError,
+        )
+
+    descriptors = {d["fieldname"]: d for d in get_child_table_fields(parent_doctype, child_table)}
+    # Keep permlevel filtering consistent with get_child_table_fields: a field
+    # above the caller's permlevel never reaches the snapshot.
+    readable_levels = _readable_permlevels(child_table)
+    result = []
+    for row in rows:
+        values = {}
+        for fieldname, desc in descriptors.items():
+            if desc.get("permlevel") and readable_levels is not None and desc["permlevel"] not in readable_levels:
+                continue
+            values[fieldname] = _canonical_value(row.get(fieldname))
+        result.append(values)
+    return result
