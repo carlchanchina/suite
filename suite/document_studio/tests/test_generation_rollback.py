@@ -98,6 +98,27 @@ def _load_generation(monkeypatch, *, size_update=None, can_upload=True, gen_doc=
     return generation, fake, manager, adapter
 
 
+def check_low_perm_print(user: str, doctype: str, name: str, print_format: str) -> dict:
+    """Bench-side check of field-level Print Format isolation."""
+    import frappe
+    from suite.document_studio.print_adapter import list_print_formats, render_html
+
+    previous = frappe.session.user
+    frappe.set_user(user)
+    denied = False
+    message = ""
+    try:
+        formats = [row["name"] for row in list_print_formats(doctype)]
+        try:
+            render_html(doctype, name, print_format)
+        except frappe.PermissionError as exc:
+            denied = True
+            message = str(exc)
+    finally:
+        frappe.set_user(previous)
+    return {"formats": formats, "denied": denied, "message": message}
+
+
 def simulate_failed_output(doctype: str, name: str, print_format: str) -> dict:
     """Bench-side check: force a post-upload failure and report DB cleanup.
 
