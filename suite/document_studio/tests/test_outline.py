@@ -1,0 +1,122 @@
+# Copyright (c) 2026, Suite contributors
+# See license.txt
+
+"""Pure tests for grounded AI outline validation."""
+
+import importlib
+import sys
+import types
+
+import pytest
+
+
+@pytest.fixture
+def outline(monkeypatch):
+    fake = types.ModuleType("frappe")
+
+    class ValidationError(Exception):
+        pass
+
+    class PermissionError(ValidationError):
+        pass
+
+    fake.ValidationError = ValidationError
+    fake.PermissionError = PermissionError
+    fake._ = lambda msg: msg
+    fake.throw = lambda msg, exc=None: (_ for _ in ()).throw((exc or ValidationError)(msg))
+
+    ai_client = types.ModuleType("suite.document_studio.ai_client")
+    ai_client.load_settings = lambda: {"enabled": True, "model": "test"}
+    ai_client.resolve_provider = lambda settings: None
+    sources = types.ModuleType("suite.document_studio.sources")
+    sources.snapshot_digest = lambda snapshot: "hash"
+    rendering = types.ModuleType("suite.document_studio.rendering")
+    rendering.render_content = lambda content, values: (content, [])
+
+    for name, module in {
+        "frappe": fake,
+        "suite.document_studio.ai_client": ai_client,
+        "suite.document_studio.sources": sources,
+        "suite.document_studio.rendering": rendering,
+    }.items():
+        monkeypatch.setitem(sys.modules, name, module)
+    sys.modules.pop("suite.document_studio.outline", None)
+    return importlib.import_module("suite.document_studio.outline")
+
+
+def bench_outline_e2e(template, mapping, source_name, intent):
+    """Bench-side end-to-end check with the site's real AI provider."""
+    import json
+
+    import frappe
+    from suite.document_studio.api import outline_confirm, outline_propose
+
+    expected_modified = frappe.db.get_value("Quotation", source_name, "modified")
+    proposal = outline_propose(
+        template, mapping, "Quotation", source_name, str(expected_modified), intent
+    )
+    if proposal.get("status") != "ok":
+        return {"proposal": proposal, "saved": None}
+    saved = outline_confirm(
+        proposal["digest"],
+        proposal["payload"],
+        1,
+        json.dumps(proposal["steps"], ensure_ascii=False),
+    )
+    return {
+        "proposal": {
+            "status": proposal["status"],
+            "digest": proposal["digest"],
+            "steps": proposal["steps"],
+            "warnings": proposal.get("warnings"),
+            "template_version": proposal.get("template_version"),
+        },
+        "saved": saved,
+    }
+
+
+def test_grounded_numeric_value_is_allowed(outline):
+    values = {"condition": "85℃ / GJB150.3A-2009"}
+    steps, warnings = outline.validate_steps(
+        [{"title": "高温试验", "description": "按授权条件设置 85℃ 并保温。", "evidence": "condition"}],
+        values,
+    )
+    assert len(steps) == 1
+    assert warnings == []
+
+
+def test_fabricated_numeric_value_is_rejected(outline):
+    values = {"condition": "85℃"}
+    steps, warnings = outline.validate_steps(
+        [{"title": "高温试验", "description": "设置 120℃ 并记录。", "evidence": ""}],
+        values,
+    )
+    assert steps == []
+    assert "unauthorised numeric values" in warnings[0]
+
+
+def test_standard_code_is_not_a_fabricated_measurement(outline):
+    steps, warnings = outline.validate_steps(
+        [{"title": "依据标准", "description": "按 GJB150.3A-2009 执行。", "evidence": ""}],
+        {},
+    )
+    assert len(steps) == 1
+    assert warnings == []
+
+
+def test_result_claim_is_rejected(outline):
+    steps, warnings = outline.validate_steps(
+        [{"title": "判定", "description": "检测结果为合格。", "evidence": ""}],
+        {},
+    )
+    assert steps == []
+    assert "result/conclusion" in warnings[0]
+
+
+def test_missing_title_or_description_is_rejected(outline):
+    steps, warnings = outline.validate_steps(
+        [{"title": "只有标题", "description": ""}, {"title": "有效步骤", "description": "执行检查。"}],
+        {},
+    )
+    assert [step["title"] for step in steps] == ["有效步骤"]
+    assert warnings

@@ -869,3 +869,32 @@ def generate_blocks(
         _parse_quote_refs(quote_refs),
         title,
     )
+# ── P3: grounded AI test-outline workflow ────────────────────────────────────
+
+
+@frappe.whitelist()
+def outline_propose(
+    template: str,
+    mapping: str,
+    source_doctype: str,
+    source_name: str,
+    expected_modified: str,
+    intent: str,
+) -> dict:
+    """Propose a grounded trial outline. Nothing is persisted on this call."""
+    from suite.document_studio.outline import propose_outline
+
+    return propose_outline(template, mapping, source_doctype, source_name, expected_modified, intent)
+
+
+@frappe.whitelist(methods=["POST"])
+def outline_confirm(
+    digest: str,
+    payload: str,
+    approved: int | None = 0,
+    steps: str | None = None,
+) -> dict:
+    """Verify the proposal and, after explicit approval, save PDF + generation."""
+    from suite.document_studio.outline import confirm_outline
+
+    return confirm_outline(payload, digest, approved, steps)
