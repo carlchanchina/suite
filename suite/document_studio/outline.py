@@ -273,6 +273,13 @@ def propose_outline(
     }
 
 
+def _same_modified(left: object, right: object) -> bool:
+    try:
+        return frappe.utils.get_datetime(str(left)) == frappe.utils.get_datetime(str(right))
+    except Exception:
+        return str(left) == str(right)
+
+
 def _verify_payload(digest: str, payload: str) -> dict:
     import hmac
 
@@ -405,9 +412,9 @@ def confirm_outline(payload: str, digest: str, approved: int = 0, steps: str | N
     if not source_doc.has_permission("read"):
         frappe.throw(_("No permission to read {0} {1}").format(source["doctype"], source["name"]), frappe.PermissionError)
     if (
-        str(template.modified) != context["template_version"]["modified"]
-        or str(mapping.modified) != context["mapping_version"]["modified"]
-        or str(source_doc.modified) != source["modified"]
+        not _same_modified(template.modified, context["template_version"]["modified"])
+        or not _same_modified(mapping.modified, context["mapping_version"]["modified"])
+        or not _same_modified(source_doc.modified, source["modified"])
     ):
         frappe.throw(_("The template, mapping or source changed after the draft was issued."), frappe.ValidationError)
 
