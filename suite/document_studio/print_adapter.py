@@ -25,6 +25,9 @@ from frappe import _
 # back to system fonts, which is acceptable and deterministic.
 _EXTERNAL_CSS_RE = re.compile(r"@import\s+url\((['\"]?)https?://[^)]+?\)\s*;?", re.IGNORECASE)
 _EXTERNAL_URL_RE = re.compile(r"url\((['\"]?)https?://[^)]+?\1\)", re.IGNORECASE)
+# Script/link tags pointing at server assets: wkhtmltopdf has no base URL when
+# converting a raw HTML string and fails DNS resolution on these paths.
+_EXTERNAL_ASSET_TAG_RE = re.compile(r"<(?:script|link)\b[^>]*(?:src|href)\s*=\s*[^>]*>\s*(?:</script>)?", re.IGNORECASE)
 
 # DocTypes a Print Format may be rendered against. Same allowlist family as
 # sources.ALLOWED_SOURCE_DOCTYPES; formal output is intentionally narrow.
@@ -116,6 +119,7 @@ def render_pdf(doctype: str, name: str, print_format: str | None = None) -> byte
     # Strip external CSS references so an offline bench does not fail on DNS.
     html = _EXTERNAL_CSS_RE.sub("", html)
     html = _EXTERNAL_URL_RE.sub("url()", html)
+    html = _EXTERNAL_ASSET_TAG_RE.sub("", html)
     pdf = get_pdf(html, options={"disable-javascript": "", "disable-local-file-access": ""})
     if isinstance(pdf, str):
         pdf = pdf.encode("utf-8")
