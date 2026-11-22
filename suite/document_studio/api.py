@@ -632,3 +632,92 @@ def get_quotation_workbook_data(name: str, expected_modified: str) -> dict:
     from suite.document_studio.sources import get_quotation_workbook_data as get_data
 
     return get_data(name, expected_modified)
+
+
+# ── Workbench home ───────────────────────────────────────────────────────────
+#
+# The workbench is a read-only aggregate view. It never queries the File table
+# directly: recent/favourite files come from Drive's own permission-filtered
+# list API, so enterprise isolation and share rules stay in exactly one place.
+# All Studio counts also go through frappe.get_list, which applies the
+# DocType permissions (including `if_owner` on DS sheets/generations).
+
+_WORKBENCH_LIST_LIMIT = 5
+
+
+def _safe_recent(kind: str) -> list[dict]:
+    """Return Drive's recent/favourite files for the current user, or [] on error.
+
+    Drive owns the permission model for files. If the Drive API is unavailable
+    or returns nothing for this user, the workbench still renders its Studio
+    sections; a file query failure must never break the whole home page.
+    """
+    from suite.drive.api.list import favourites, recents
+
+    fn = recents if kind == "recents" else favourites
+    try:
+        rows = fn(limit=_WORKBENCH_LIST_LIMIT) or []
+    except Exception:
+        # File visibility is already enforced by Drive; on failure show none
+        # rather than risk surfacing rows outside the caller's scope.
+        return []
+    result = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        result.append(
+            {
+                "name": row.get("name"),
+                "title": row.get("title") or row.get("file_name") or row.get("name"),
+                "file_type": row.get("file_type"),
+                "is_folder": bool(row.get("is_folder")),
+                "modified": row.get("modified"),
+            }
+        )
+    return result
+
+
+@frappe.whitelist()
+def get_workbench() -> dict:
+    """Counts and short lists for the Studio home, scoped to the current user.
+
+    Every value here is permission-filtered at query time:
+      - templates: DS Template read permission,
+      - workbooks/generations: DS DocType permissions (`if_owner` for Suite User),
+      - recent/favourite files: Drive's own list API (enterprise isolation,
+        sharing and trash rules are not re-implemented here).
+    """
+    templates = frappe.get_list(
+        "DS Template",
+        fields=["name", "title", "category", "modified"],
+        filters={"is_active": 1},
+        order_by="modified desc",
+        limit_page_length=_WORKBENCH_LIST_LIMIT,
+    )
+    mappings = frappe.get_list(
+        "DS Data Mapping",
+        fields=["name", "title", "data_source", "modified"],
+        order_by="modified desc",
+        limit_page_length=_WORKBENCH_LIST_LIMIT,
+    )
+    sheets = frappe.get_list(
+        "DS Univer Sheet",
+        fields=["name", "title", "modified"],
+        order_by="modified desc",
+        limit_page_length=_WORKBENCH_LIST_LIMIT,
+    )
+    generations = frappe.get_list(
+        "DS Generation",
+        fields=["name", "title", "state", "editor_type", "output_file", "modified"],
+        order_by="modified desc",
+        limit_page_length=_WORKBENCH_LIST_LIMIT,
+    )
+    return {
+        "templates": templates,
+        "mappings": mappings,
+        "sheets": sheets,
+        "generations": generations,
+        "recent_files": _safe_recent("recents"),
+        "favourite_files": _safe_recent("favourites"),
+        "is_admin": "System Manager" in frappe.get_roles(),
+    }

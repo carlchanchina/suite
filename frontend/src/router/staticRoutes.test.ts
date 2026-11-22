@@ -11,6 +11,11 @@ describe('suite route table', () => {
     ['/meet/room-1', 'meet-meeting'],
     ['/mail/login', 'mail-login'],
     ['/calendar', 'calendar-root-shortcut'],
+    ['/studio', 'studio-home'],
+    ['/studio/templates', 'studio-templates'],
+    ['/studio/mappings', 'studio-mappings'],
+    ['/studio/ai', 'studio-ai'],
+    ['/studio/sheets', 'studio-sheets'],
   ])('resolves %s before any navigation', (path, name) => {
     expect(router.resolve(path).name).toBe(name)
   })
