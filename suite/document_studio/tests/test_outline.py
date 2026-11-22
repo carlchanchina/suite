@@ -185,6 +185,14 @@ def test_deterministic_skeleton_is_safe(outline):
     assert not warnings
 
 
+def test_unresolved_placeholders_are_collapsed(outline):
+    body = "<p>委托方：{{ customer }}</p><p>日期：{{ test_date }}</p>"
+    out = outline._collapse_unresolved(body, ["customer"])
+    assert "{{ customer }}" not in out
+    assert "—" in out
+    assert "{{ test_date }}" in out
+
+
 def test_propose_degrades_when_provider_raises(outline, monkeypatch):
     import datetime
     import types as _types

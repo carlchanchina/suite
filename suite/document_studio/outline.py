@@ -38,6 +38,7 @@ _NUMBER_UNIT_RE = re.compile(
 )
 _RESULT_CLAIM_RE = re.compile(r"(实测结果|测得结果|检测结果为|结论为|判定结果为|合格结论|不合格结论)")
 _PLACEHOLDER_RE = re.compile(r"^(?:\.{2,}|…+|示例|样例|todo|n/?a|无|[-—]+)$", re.IGNORECASE)
+_PLACEHOLDER_TOKEN_RE = re.compile(r"\{\{\s*([^{}]+?)\s*\}\}")
 
 _SYSTEM = (
     "You draft a TEST OUTLINE for an ISO/IEC 17025 laboratory. "
@@ -379,13 +380,25 @@ def _verify_payload(digest: str, payload: str) -> dict:
     return obj
 
 
-def _render_outline_html(context: dict, steps: list[dict], provenance: dict) -> bytes:
+def _collapse_unresolved(body: str, unresolved: list[str]) -> str:
+    """Replace leftover placeholders with an em dash so no raw token ships."""
+    if not unresolved:
+        return body
+    pending = set(unresolved)
+    return _PLACEHOLDER_TOKEN_RE.sub(
+        lambda match: "—" if match.group(1) in pending else match.group(0),
+        body,
+    )
+
+
+def _render_outline_html(context: dict, steps: list[dict], provenance: dict) -> tuple[bytes, list[str]]:
     from frappe.utils.pdf import get_pdf
 
     from suite.document_studio.print_adapter import _inject_cjk_font
 
     template = frappe.get_doc("DS Template", context["template_version"]["name"])
-    body, _unresolved = render_content(template.content or "", context["values"])
+    body, unresolved = render_content(template.content or "", context["values"])
+    body = _collapse_unresolved(body, unresolved)
     rows = "".join(
         "<tr><td>{}</td><td><strong>{}</strong><br/>{}<br/><small>{}</small></td></tr>".format(
             index,
@@ -416,7 +429,7 @@ def _render_outline_html(context: dict, steps: list[dict], provenance: dict) -> 
         + footer
         + "</body></html>"
     )
-    return get_pdf(_inject_cjk_font(document))
+    return get_pdf(_inject_cjk_font(document)), unresolved
 
 
 def _save_drive_file(file_name: str, pdf: bytes):
@@ -535,7 +548,9 @@ def confirm_outline(payload: str, digest: str, approved: int = 0, steps: str | N
             )
         ),
     }
-    pdf = _render_outline_html(context, final_steps, provenance)
+    pdf, unresolved = _render_outline_html(context, final_steps, provenance)
+    if unresolved:
+        provenance["unresolved_fields"] = unresolved
     file_name = f"{source['name']}-AI试验大纲-{template_name}.pdf".replace(" ", "_")[:140]
     drive_file = _save_drive_file(file_name, pdf)
 
