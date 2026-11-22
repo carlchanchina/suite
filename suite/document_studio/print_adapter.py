@@ -100,13 +100,26 @@ def render_pdf(doctype: str, name: str, print_format: str | None = None) -> byte
     # site-level "chrome" setting would trigger an on-demand Chromium download
     # on first use. Both render the same Jinja Print Format; pinning keeps the
     # Studio output deterministic and offline-capable.
-    pdf = get_print(
-        doctype=doctype,
-        name=name,
-        print_format=resolved or None,
-        as_pdf=True,
-        pdf_generator="wkhtmltopdf",
-    )
+    #
+    # get_print reads frappe.local.form_dict["pdf_generator"] *before* its
+    # pdf_generator argument, so set it explicitly and restore afterwards to
+    # avoid leaking the override into the surrounding request.
+    form_dict = getattr(frappe, "local", None).form_dict
+    previous = form_dict.get("pdf_generator")
+    form_dict.pdf_generator = "wkhtmltopdf"
+    try:
+        pdf = get_print(
+            doctype=doctype,
+            name=name,
+            print_format=resolved or None,
+            as_pdf=True,
+            pdf_generator="wkhtmltopdf",
+        )
+    finally:
+        if previous is None:
+            form_dict.pop("pdf_generator", None)
+        else:
+            form_dict.pdf_generator = previous
     if isinstance(pdf, str):
         pdf = pdf.encode("utf-8")
     if not pdf:
