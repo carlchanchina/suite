@@ -212,7 +212,8 @@ def propose_outline(
             "template": context["template"],
         }
     )
-    result = provider.generate(_SYSTEM, prompt, tools=None, params=settings.get("params") or {})
+    ai_params = {**(settings.get("params") or {}), "max_tokens": 2048}
+    result = provider.generate(_SYSTEM, prompt, tools=None, params=ai_params)
     if result.get("status") != "ok":
         return {
             "status": result.get("status") or "error",

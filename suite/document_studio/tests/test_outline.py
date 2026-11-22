@@ -62,7 +62,8 @@ def bench_outline_debug(template, mapping, source_name, intent):
             "template": context["template"],
         }
     )
-    result = provider.generate(outline._SYSTEM, prompt, tools=None, params=settings.get("params") or {})
+    ai_params = {**(settings.get("params") or {}), "max_tokens": 2048}
+    result = provider.generate(outline._SYSTEM, prompt, tools=None, params=ai_params)
     steps = outline._parse_steps(result.get("text") or "")
     clean, warnings = outline.validate_steps(steps, context["values"])
     return {
