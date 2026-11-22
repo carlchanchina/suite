@@ -15,8 +15,16 @@ in ``generation.py``. Nothing here creates or mutates a business record.
 
 from __future__ import annotations
 
+import re
+
 import frappe
 from frappe import _
+
+# External @import / url() references (e.g. Google Fonts) make wkhtmltopdf
+# fail with HostNotFoundError on offline/air-gapped benches. Print PDFs fall
+# back to system fonts, which is acceptable and deterministic.
+_EXTERNAL_CSS_RE = re.compile(r"@import\s+url\((['\"]?)https?://[^)]+?\)\s*;?", re.IGNORECASE)
+_EXTERNAL_URL_RE = re.compile(r"url\((['\"]?)https?://[^)]+?\1\)", re.IGNORECASE)
 
 # DocTypes a Print Format may be rendered against. Same allowlist family as
 # sources.ALLOWED_SOURCE_DOCTYPES; formal output is intentionally narrow.
@@ -92,34 +100,23 @@ def render_html(doctype: str, name: str, print_format: str | None = None) -> dic
 
 
 def render_pdf(doctype: str, name: str, print_format: str | None = None) -> bytes:
-    """Render a Print Format to PDF bytes. Frappe re-checks print permission."""
-    from frappe.utils.print_utils import get_print
+    """Render a Print Format to PDF bytes via wkhtmltopdf.
 
-    resolved, _doc = _guard(doctype, name, print_format)
-    # Pin wkhtmltopdf: it is the generator shipped with this bench, whereas a
-    # site-level "chrome" setting would trigger an on-demand Chromium download
-    # on first use. Both render the same Jinja Print Format; pinning keeps the
-    # Studio output deterministic and offline-capable.
-    #
-    # get_print reads frappe.local.form_dict["pdf_generator"] *before* its
-    # pdf_generator argument, so set it explicitly and restore afterwards to
-    # avoid leaking the override into the surrounding request.
-    form_dict = getattr(frappe, "local", None).form_dict
-    previous = form_dict.get("pdf_generator")
-    form_dict.pdf_generator = "wkhtmltopdf"
-    try:
-        pdf = get_print(
-            doctype=doctype,
-            name=name,
-            print_format=resolved or None,
-            as_pdf=True,
-            pdf_generator="wkhtmltopdf",
-        )
-    finally:
-        if previous is None:
-            form_dict.pop("pdf_generator", None)
-        else:
-            form_dict.pdf_generator = previous
+    Uses render_html() (Frappe's native Jinja print rendering, with its own
+    permission checks) and feeds the resulting HTML to frappe.utils.pdf.get_pdf,
+    which is a pure pdfkit/wkhtmltopdf path. This avoids get_print's optional
+    Chrome engine that would download Chromium on first use on this bench.
+    The business record is never written.
+    """
+    from frappe.utils.pdf import get_pdf
+
+    html = render_html(doctype, name, print_format)["html"]
+    if not html.strip():
+        frappe.throw(_("Print renderer returned no HTML to convert"), frappe.ValidationError)
+    # Strip external CSS references so an offline bench does not fail on DNS.
+    html = _EXTERNAL_CSS_RE.sub("", html)
+    html = _EXTERNAL_URL_RE.sub("url()", html)
+    pdf = get_pdf(html, options={"disable-javascript": "", "disable-local-file-access": ""})
     if isinstance(pdf, str):
         pdf = pdf.encode("utf-8")
     if not pdf:
