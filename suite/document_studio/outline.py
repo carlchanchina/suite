@@ -281,7 +281,7 @@ def _verify_payload(digest: str, payload: str) -> dict:
     issued = frappe.cache().get_value(f"ds_outline_proposal|{digest}")
     if isinstance(issued, bytes):
         issued = issued.decode("utf-8")
-    if not issued or not hmac.compare_digest(str(issued), payload):
+    if not issued or not hmac.compare_digest(str(issued).encode("utf-8"), payload.encode("utf-8")):
         frappe.throw(_("This proposal was not issued by the server or has expired."), frappe.PermissionError)
     obj = json.loads(payload)
     if obj.get("user") != frappe.session.user or obj.get("site") != frappe.local.site:
