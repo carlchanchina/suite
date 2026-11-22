@@ -71,10 +71,11 @@ class FakeMeta:
 
 
 class FakeDoc:
-    def __init__(self, values=None, modified="2026-11-22 10:00:00.000000", can_read=True):
+    def __init__(self, values=None, modified="2026-11-22 10:00:00.000000", can_read=True, doc_type=None):
         self.values = dict(values or {})
         self.modified = modified
         self.can_read = can_read
+        self.doc_type = doc_type
 
     def has_permission(self, permtype="read", **kwargs):
         return self.can_read
@@ -119,7 +120,7 @@ class TestPrintAdapterAllowlist:
     def test_print_format_wrong_doctype_rejected(self, pf, monkeypatch):
         def get_doc(doctype, name):
             if doctype == "Print Format":
-                return FakeDoc({"doc_type": "Customer"})
+                return FakeDoc(doc_type="Customer")
             return FakeDoc()
 
         monkeypatch.setattr(pf, "get_doc", get_doc)

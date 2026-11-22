@@ -379,7 +379,7 @@ class TestChildTableSupport:
     def test_child_snapshot_rejects_unreadable_parent(self, stub, monkeypatch):
         monkeypatch.setattr(stub, "get_doc", lambda doctype, name: FakeDoc(can_read=False))
         monkeypatch.setattr(stub, "get_meta", self._parent_meta)
-        with pytest.raises(stub.PermissionError, match="No permission"):
+        with pytest.raises(stub.PermissionError, match="No permission to read"):
             sources.build_child_snapshot(
                 "Quotation", "QTN-1", "Quotation Item", "2026-11-22 10:00:00.000000"
             )
@@ -387,7 +387,7 @@ class TestChildTableSupport:
     def test_child_snapshot_returns_canonical_rows(self, stub, monkeypatch):
         modified = "2026-11-22 10:00:00.000000"
         doc = FakeDoc(
-            values={"items": [SimpleNamespace(item_code="A", qty=2), SimpleNamespace(item_code="B", qty=None)]},
+            values={"items": [{"item_code": "A", "qty": 2}, {"item_code": "B", "qty": None}]},
             modified=modified,
         )
         monkeypatch.setattr(stub, "get_doc", lambda doctype, name: doc)
