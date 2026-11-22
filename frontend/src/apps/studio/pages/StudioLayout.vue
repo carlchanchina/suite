@@ -31,6 +31,7 @@ const workItems = computed(() => [
 const documentItems = computed(() => [
   { name: 'studio-templates', label: __('Templates') },
   { name: 'studio-ai', label: __('AI Documents') },
+  { name: 'studio-trial-outline', label: __('AI 试验大纲') },
   { name: 'studio-sheets', label: __('Workbooks') },
 ])
 

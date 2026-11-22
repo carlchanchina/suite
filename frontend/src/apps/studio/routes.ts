@@ -44,6 +44,11 @@ export const routes: RouteRecordRaw[] = [
         props: true,
       },
       {
+        path: 'trial-outline',
+        name: 'studio-trial-outline',
+        component: () => import('@/apps/studio/pages/TrialOutline.vue'),
+      },
+      {
         path: 'sheets',
         name: 'studio-sheets',
         component: () => import('@/apps/studio/pages/Sheets.vue'),
