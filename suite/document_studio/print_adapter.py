@@ -96,7 +96,17 @@ def render_pdf(doctype: str, name: str, print_format: str | None = None) -> byte
     from frappe.utils.print_utils import get_print
 
     resolved, _doc = _guard(doctype, name, print_format)
-    pdf = get_print(doctype=doctype, name=name, print_format=resolved or None, as_pdf=True)
+    # Pin wkhtmltopdf: it is the generator shipped with this bench, whereas a
+    # site-level "chrome" setting would trigger an on-demand Chromium download
+    # on first use. Both render the same Jinja Print Format; pinning keeps the
+    # Studio output deterministic and offline-capable.
+    pdf = get_print(
+        doctype=doctype,
+        name=name,
+        print_format=resolved or None,
+        as_pdf=True,
+        pdf_generator="wkhtmltopdf",
+    )
     if isinstance(pdf, str):
         pdf = pdf.encode("utf-8")
     if not pdf:

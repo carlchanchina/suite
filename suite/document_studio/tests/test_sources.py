@@ -358,9 +358,19 @@ class TestChildTableSupport:
         assert "item_code" in names and "qty" in names
         assert "secret" not in names and "cost" not in names
 
+    @staticmethod
+    def _parent_meta(doctype):
+        """Parent Quotation meta declares the child table under fieldname 'items'."""
+        if doctype == "Quotation":
+            field = FakeField("items", fieldtype="Table")
+            field.options = "Quotation Item"
+            return FakeMeta([field])
+        return FakeMeta([FakeField("item_code"), FakeField("qty", fieldtype="Float")])
+
     def test_child_snapshot_rejects_stale_parent(self, stub, monkeypatch):
         doc = FakeDoc(values={"items": []}, modified="2026-11-22 11:00:00.000000")
         monkeypatch.setattr(stub, "get_doc", lambda doctype, name: doc)
+        monkeypatch.setattr(stub, "get_meta", self._parent_meta)
         with pytest.raises(sources.StaleSourceRecordError, match="changed since"):
             sources.build_child_snapshot(
                 "Quotation", "QTN-1", "Quotation Item", "2026-11-22 10:00:00.000000"
@@ -368,6 +378,7 @@ class TestChildTableSupport:
 
     def test_child_snapshot_rejects_unreadable_parent(self, stub, monkeypatch):
         monkeypatch.setattr(stub, "get_doc", lambda doctype, name: FakeDoc(can_read=False))
+        monkeypatch.setattr(stub, "get_meta", self._parent_meta)
         with pytest.raises(stub.PermissionError, match="No permission"):
             sources.build_child_snapshot(
                 "Quotation", "QTN-1", "Quotation Item", "2026-11-22 10:00:00.000000"
@@ -380,11 +391,7 @@ class TestChildTableSupport:
             modified=modified,
         )
         monkeypatch.setattr(stub, "get_doc", lambda doctype, name: doc)
-        monkeypatch.setattr(
-            stub,
-            "get_meta",
-            lambda doctype: FakeMeta([FakeField("item_code"), FakeField("qty", fieldtype="Float")]),
-        )
+        monkeypatch.setattr(stub, "get_meta", self._parent_meta)
         monkeypatch.setattr(stub, "get_roles", lambda *a, **k: ["Suite User"], raising=False)
         rows = sources.build_child_snapshot("Quotation", "QTN-1", "Quotation Item", modified)
         assert rows == [{"item_code": "A", "qty": 2}, {"item_code": "B", "qty": ""}]

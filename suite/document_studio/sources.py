@@ -367,7 +367,21 @@ def build_child_snapshot(parent_doctype: str, parent_name: str, child_table: str
             StaleSourceRecordError,
         )
 
-    rows = parent.get(child_table) or []
+    # Child rows live on the parent under a *fieldname* (e.g. "items"), which
+    # is not necessarily the doctype name ("Quotation Item"). Resolve it from
+    # the parent meta; deny if the relationship is declared but no table field
+    # actually points at it.
+    table_fields = [
+        df.fieldname
+        for df in frappe.get_meta(parent_doctype).fields
+        if df.fieldtype == "Table" and df.options == child_table
+    ]
+    if not table_fields:
+        frappe.throw(
+            _("Parent {0} has no table field for {1}").format(parent_doctype, child_table),
+            frappe.ValidationError,
+        )
+    rows = parent.get(table_fields[0]) or []
     if len(rows) > MAX_CHILD_ROWS:
         frappe.throw(
             _("{0} has more than {1} rows and cannot be loaded").format(child_table, MAX_CHILD_ROWS),
