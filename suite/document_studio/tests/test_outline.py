@@ -112,6 +112,19 @@ def test_reasoning_tail_json_can_be_parsed(outline):
     assert outline._parse_steps(text)[0]["title"] == "步骤一"
 
 
+def test_placeholder_steps_are_rejected(outline):
+    steps, warnings = outline.validate_steps(
+        [{"title": "...", "description": "...", "evidence": "..."}], {}
+    )
+    assert steps == []
+    assert "placeholder" in warnings[0]
+
+
+def test_last_json_object_wins_in_reasoning(outline):
+    text = 'Example {"steps":[{"title":"...","description":"..."}]} Final {"steps":[{"title":"步骤一","description":"核对样品。"}]}'
+    assert outline._parse_steps(text)[0]["title"] == "步骤一"
+
+
 def test_grounded_numeric_value_is_allowed(outline):
     values = {"condition": "85℃ / GJB150.3A-2009"}
     steps, warnings = outline.validate_steps(

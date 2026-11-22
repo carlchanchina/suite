@@ -37,6 +37,7 @@ _NUMBER_UNIT_RE = re.compile(
     re.IGNORECASE,
 )
 _RESULT_CLAIM_RE = re.compile(r"(实测结果|测得结果|检测结果为|结论为|判定结果为|合格结论|不合格结论)")
+_PLACEHOLDER_RE = re.compile(r"^(?:\.{2,}|…+|示例|样例|todo|n/?a|无|[-—]+)$", re.IGNORECASE)
 
 _SYSTEM = (
     "You draft a TEST OUTLINE for an ISO/IEC 17025 laboratory. "
@@ -87,6 +88,9 @@ def validate_steps(steps: object, allowed_values: dict[str, object]) -> tuple[li
             continue
         if len(title) > MAX_TITLE or len(description) > MAX_DESCRIPTION:
             warnings.append(f"Step {index} is too long; dropped.")
+            continue
+        if _PLACEHOLDER_RE.match(title) or _PLACEHOLDER_RE.match(description):
+            warnings.append(f"Step {index} is a placeholder; dropped.")
             continue
         text = f"{title} {description} {evidence}"
         if _RESULT_CLAIM_RE.search(text):
@@ -183,9 +187,10 @@ def build_context(template_name, mapping_name, source_doctype, source_name, expe
 
 
 def _extract_steps(text: str) -> list:
-    """Find the first JSON object with a steps list inside model text."""
+    """Find the last usable JSON steps object (reasoning often echoes examples first)."""
     if not isinstance(text, str):
         return []
+    found: list[list] = []
     decoder = json.JSONDecoder()
     for match in re.finditer(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL):
         try:
@@ -193,7 +198,7 @@ def _extract_steps(text: str) -> list:
         except ValueError:
             continue
         if isinstance(parsed, dict) and isinstance(parsed.get("steps"), list):
-            return parsed["steps"]
+            found.append(parsed["steps"])
     for index, char in enumerate(text):
         if char != "{":
             continue
@@ -202,8 +207,8 @@ def _extract_steps(text: str) -> list:
         except ValueError:
             continue
         if isinstance(parsed, dict) and isinstance(parsed.get("steps"), list):
-            return parsed["steps"]
-    return []
+            found.append(parsed["steps"])
+    return found[-1] if found else []
 
 
 def _parse_steps(text: str) -> list:
