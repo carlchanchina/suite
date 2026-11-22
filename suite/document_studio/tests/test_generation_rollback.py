@@ -98,6 +98,36 @@ def _load_generation(monkeypatch, *, size_update=None, can_upload=True, gen_doc=
     return generation, fake, manager, adapter
 
 
+def simulate_failed_output(doctype: str, name: str, print_format: str) -> dict:
+    """Bench-side check: force a post-upload failure and report DB cleanup.
+
+    This helper is intentionally plain Python so it can be executed on a real
+    bench as well as imported by the pure tests above.
+    """
+    import frappe
+    from suite.document_studio.generation import generate_print_output
+    from suite.drive import utils as drive_utils
+
+    original = drive_utils.update_file_size
+    expected_name = f"{name}-{print_format}.pdf"[:140].replace(" ", "_")
+
+    def boom(folder, size):
+        raise RuntimeError("simulated post-upload failure")
+
+    before = frappe.get_all("File", filters={"file_name": expected_name}, pluck="name")
+    raised = None
+    drive_utils.update_file_size = boom
+    try:
+        generate_print_output(doctype, name, print_format)
+    except Exception as exc:
+        raised = str(exc)
+        frappe.db.rollback()
+    finally:
+        drive_utils.update_file_size = original
+    after = frappe.get_all("File", filters={"file_name": expected_name}, pluck="name")
+    return {"raised": raised, "before": before, "after": after}
+
+
 def test_upload_failure_removes_drive_blob(monkeypatch):
     generation, fake, manager, adapter = _load_generation(
         monkeypatch,
