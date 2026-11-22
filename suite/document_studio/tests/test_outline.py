@@ -64,7 +64,9 @@ def bench_outline_debug(template, mapping, source_name, intent):
     )
     ai_params = {**(settings.get("params") or {}), "max_tokens": 1024}
     result = provider.generate(outline._SYSTEM, prompt, tools=None, params=ai_params)
-    steps = outline._parse_steps(result.get("text") or "")
+    steps = outline._parse_steps(result.get("text") or "") or outline._parse_steps(
+        result.get("reasoning") or ""
+    )
     clean, warnings = outline.validate_steps(steps, context["values"])
     return {
         "provider_result": result,
@@ -103,6 +105,11 @@ def bench_outline_e2e(template, mapping, source_name, intent):
         },
         "saved": saved,
     }
+
+
+def test_reasoning_tail_json_can_be_parsed(outline):
+    text = 'Thinking...\n{"steps":[{"title":"步骤一","description":"检查样品状态。"}]}\nDone.'
+    assert outline._parse_steps(text)[0]["title"] == "步骤一"
 
 
 def test_grounded_numeric_value_is_allowed(outline):

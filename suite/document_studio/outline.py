@@ -182,17 +182,32 @@ def build_context(template_name, mapping_name, source_doctype, source_name, expe
     }
 
 
-def _parse_steps(text: str) -> list:
+def _extract_steps(text: str) -> list:
+    """Find the first JSON object with a steps list inside model text."""
     if not isinstance(text, str):
         return []
-    start, end = text.find("{"), text.rfind("}")
-    if start < 0 or end <= start:
-        return []
-    try:
-        parsed = json.loads(text[start : end + 1])
-    except ValueError:
-        return []
-    return parsed.get("steps") if isinstance(parsed, dict) else []
+    decoder = json.JSONDecoder()
+    for match in re.finditer(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL):
+        try:
+            parsed = json.loads(match.group(1))
+        except ValueError:
+            continue
+        if isinstance(parsed, dict) and isinstance(parsed.get("steps"), list):
+            return parsed["steps"]
+    for index, char in enumerate(text):
+        if char != "{":
+            continue
+        try:
+            parsed, _end = decoder.raw_decode(text[index:])
+        except ValueError:
+            continue
+        if isinstance(parsed, dict) and isinstance(parsed.get("steps"), list):
+            return parsed["steps"]
+    return []
+
+
+def _parse_steps(text: str) -> list:
+    return _extract_steps(text)
 
 
 def propose_outline(
@@ -220,7 +235,8 @@ def propose_outline(
             "reason": result.get("reason") or "AI provider did not answer.",
             "steps": [],
         }
-    steps, warnings = validate_steps(_parse_steps(result.get("text") or ""), context["values"])
+    raw_steps = _parse_steps(result.get("text") or "") or _parse_steps(result.get("reasoning") or "")
+    steps, warnings = validate_steps(raw_steps, context["values"])
     if not steps:
         return {
             "status": "unsupported",
