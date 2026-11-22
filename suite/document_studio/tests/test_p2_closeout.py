@@ -44,7 +44,12 @@ def adapter(monkeypatch):
     fake = _fake_frappe()
     fake.get_meta = lambda doctype: SimpleNamespace(
         fields=(
-            [_field("name"), _field("secret", permlevel=2), _field("items", fieldtype="Table", options="Quotation Item")]
+            [
+                _field("name"),
+                _field("customer_name", hidden=1),
+                _field("secret", permlevel=2),
+                _field("items", fieldtype="Table", options="Quotation Item"),
+            ]
             if doctype == "Quotation"
             else [_field("item_code"), _field("cost", permlevel=2)]
         )
@@ -90,6 +95,18 @@ def test_print_format_with_readable_fields_passes(adapter):
         }.get(key, default),
     )
     module._assert_format_fields_readable("Quotation", pf)
+
+
+def test_hidden_but_permitted_field_is_allowed_in_print(adapter):
+    module, _fake = adapter
+    pf = SimpleNamespace(
+        name="Hidden Field Format",
+        get=lambda key, default=None: {
+            "format_data": json.dumps({"fields": [{"fieldname": "customer_name"}]}),
+            "html": "",
+        }.get(key, default),
+    )
+    assert getattr(module, "_assert_format_fields_readable")("Quotation", pf) is None
 
 
 def test_cjk_font_override_is_injected(adapter):

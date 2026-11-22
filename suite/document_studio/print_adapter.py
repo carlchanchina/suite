@@ -75,7 +75,9 @@ def _readable_field_sets(doctype: str) -> tuple[set[str], set[str], set[str], se
         if not getattr(df, "fieldname", None):
             continue
         parent_all.add(df.fieldname)
-        if not df.hidden and (parent_levels is None or (df.permlevel or 0) in parent_levels):
+        # Hidden fields are still legitimate Print Format data (e.g.
+        # Quotation.customer_name); only permlevel is a confidentiality gate.
+        if parent_levels is None or (df.permlevel or 0) in parent_levels:
             parent_readable.add(df.fieldname)
         if df.fieldtype == "Table" and df.options:
             child_tables.add(df.options)
@@ -88,7 +90,7 @@ def _readable_field_sets(doctype: str) -> tuple[set[str], set[str], set[str], se
             if not getattr(df, "fieldname", None):
                 continue
             child_all.add(df.fieldname)
-            if not df.hidden and (levels is None or (df.permlevel or 0) in levels):
+            if levels is None or (df.permlevel or 0) in levels:
                 child_readable.add(df.fieldname)
     return parent_all, parent_readable, child_all, child_readable
 
