@@ -170,3 +170,66 @@ def test_missing_title_or_description_is_rejected(outline):
     )
     assert [step["title"] for step in steps] == ["有效步骤"]
     assert warnings
+
+
+def test_deterministic_skeleton_is_safe(outline):
+    steps = outline._deterministic_steps({})
+    assert len(steps) >= 4
+    assert all(step["origin"] == "deterministic-skeleton" for step in steps)
+    for step in steps:
+        text = f"{step['title']} {step['description']} {step['evidence']}"
+        assert not outline._NUMBER_UNIT_RE.search(text)
+        assert not outline._RESULT_CLAIM_RE.search(text)
+    clean, warnings = outline.validate_steps(steps, {})
+    assert len(clean) == len(steps)
+    assert not warnings
+
+
+def test_propose_degrades_when_provider_raises(outline, monkeypatch):
+    import datetime
+    import types as _types
+
+    fake = sys.modules["frappe"]
+    fake.local = _types.SimpleNamespace(site="test.localhost")
+    fake.session = _types.SimpleNamespace(user="tester@example.com")
+    fake.utils = _types.SimpleNamespace(
+        now_datetime=lambda: datetime.datetime(2026, 11, 22, 12, 0, 0)
+    )
+    store = {}
+    fake.cache = lambda: _types.SimpleNamespace(
+        set_value=lambda key, value, expires_in_sec=0: store.__setitem__(key, value)
+    )
+
+    context = {
+        "intent": "生成大纲",
+        "authorized_fields": [
+            {"placeholder": "customer", "fieldname": "party_name", "value": "测试客户"}
+        ],
+        "template": {"name": "t1", "title": "T", "placeholders": ["customer"], "content_excerpt": ""},
+        "template_version": {"name": "t1", "modified": "2026-01-01 00:00:00", "hash": "h"},
+        "mapping_version": {"name": "m1", "modified": "2026-01-01 00:00:00", "hash": "h"},
+        "source": {"doctype": "Quotation", "name": "Q1", "modified": "2026-01-01 00:00:00", "snapshot_hash": "s"},
+        "values": {"customer": "测试客户"},
+    }
+    monkeypatch.setattr(outline, "build_context", lambda *a, **k: context)
+
+    def _boom(*args, **kwargs):
+        raise RuntimeError("provider timeout")
+
+    monkeypatch.setattr(
+        outline.ai_client,
+        "load_settings",
+        lambda: {"enabled": True, "model": "test-model", "timeout": 5},
+    )
+    monkeypatch.setattr(
+        outline.ai_client,
+        "resolve_provider",
+        lambda settings: _types.SimpleNamespace(provider_name="test-provider", generate=_boom),
+    )
+
+    result = outline.propose_outline("t1", "m1", "Quotation", "Q1", "2026-01-01 00:00:00", "生成大纲")
+    assert result["status"] == "ok"
+    assert result["ai_status"] == "degraded"
+    assert "provider timeout" in (result["ai_reason"] or "")
+    assert len(result["steps"]) >= 4
+    assert all(step["origin"] == "deterministic-skeleton" for step in result["steps"])

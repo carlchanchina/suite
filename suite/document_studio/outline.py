@@ -118,6 +118,57 @@ def validate_steps(steps: object, allowed_values: dict[str, object]) -> tuple[li
     return clean, warnings
 
 
+def _deterministic_steps(context: dict) -> list[dict]:
+    """Conservative, data-free outline skeleton used when the model cannot help.
+
+    It only names the procedural stages of an environmental test. It never
+    states measured values, standard clause numbers or pass/fail verdicts, so a
+    human reviewer can still produce a compliant outline with zero AI output.
+    """
+    skeleton = [
+        (
+            "确认委托信息与样品接收状态",
+            "核对委托单中的样品名称、型号、数量与委托方要求，记录样品接收与外观状态，具体判据由检测人员确认。",
+            "委托单授权字段",
+        ),
+        (
+            "确认试验依据与试验条件",
+            "由授权人员依据委托要求确认所采用的环境试验标准与试验条件，本大纲不预设任何具体参数。",
+            "委托单授权字段",
+        ),
+        (
+            "试验前初始检查",
+            "对样品进行试验前外观与功能检查并留存记录，检查项目与判据待人工审核确认。",
+            "人工审核确认",
+        ),
+        (
+            "执行高低温试验并记录过程",
+            "按确认后的试验条件执行试验，如实记录过程现象与原始记录，本步骤仅记录过程，不对结果作任何判定。",
+            "原始记录",
+        ),
+        (
+            "试验后检查与结果整理",
+            "试验结束后进行外观与功能复检，结果由检测人员依据原始记录如实填写。",
+            "原始记录",
+        ),
+        (
+            "报告编制与审核签批",
+            "由授权人员依据原始记录编制检测报告并履行审核签批流程。",
+            "人工审核确认",
+        ),
+    ]
+    return [
+        {
+            "title": title,
+            "description": description,
+            "evidence": evidence,
+            "origin": "deterministic-skeleton",
+            "status": "draft",
+        }
+        for title, description, evidence in skeleton
+    ][:MAX_STEPS]
+
+
 def _read_doc(doctype: str, name: str, permtype: str = "read"):
     doc = frappe.get_doc(doctype, name)
     if not frappe.has_permission(doctype, permtype, doc=doc):
@@ -222,41 +273,63 @@ def propose_outline(
         template, mapping, source_doctype, source_name, expected_modified, intent
     )
     settings = ai_client.load_settings()
+    steps: list[dict] = []
+    warnings: list[str] = []
+    ai_status = "degraded"
+    ai_reason = None
+    model_name = (settings.get("model") or "") or "deterministic-skeleton"
+    provider_name = "deterministic-skeleton"
+
     if not settings.get("enabled") or not (settings.get("model") or "").strip():
-        return {"status": "unconfigured", "reason": "AI is not configured on this site.", "steps": []}
-    provider = ai_client.resolve_provider({**settings, "timeout": 180})
-    prompt = _canonical(
-        {
-            "intent": context["intent"],
-            "authorized_fields": context["authorized_fields"],
-            "template": context["template"],
-        }
-    )
-    ai_params = {**(settings.get("params") or {}), "max_tokens": 2048}
-    result = provider.generate(_SYSTEM, prompt, tools=None, params=ai_params)
-    if result.get("status") != "ok":
-        return {
-            "status": result.get("status") or "error",
-            "reason": result.get("reason") or "AI provider did not answer.",
-            "steps": [],
-        }
-    raw_steps = _parse_steps(result.get("text") or "") or _parse_steps(result.get("reasoning") or "")
-    steps, warnings = validate_steps(raw_steps, context["values"])
+        ai_reason = "AI is not configured on this site."
+    else:
+        try:
+            timeout = int(settings.get("timeout") or 30)
+            provider = ai_client.resolve_provider({**settings, "timeout": timeout})
+            prompt = _canonical(
+                {
+                    "intent": context["intent"],
+                    "authorized_fields": context["authorized_fields"],
+                    "template": context["template"],
+                }
+            )
+            ai_params = {**(settings.get("params") or {}), "max_tokens": 1024}
+            result = provider.generate(_SYSTEM, prompt, tools=None, params=ai_params)
+            provider_name = provider.provider_name
+            model_name = result.get("model") or model_name
+            if result.get("status") != "ok":
+                ai_reason = result.get("reason") or "AI provider did not answer."
+            else:
+                raw_steps = _parse_steps(result.get("text") or "") or _parse_steps(
+                    result.get("reasoning") or ""
+                )
+                steps, warnings = validate_steps(raw_steps, context["values"])
+                if steps:
+                    ai_status = "ok"
+                else:
+                    ai_reason = "The model returned no usable grounded outline steps."
+        except Exception as exc:  # noqa: BLE001 - degrade instead of failing the flow
+            ai_reason = f"AI call failed: {type(exc).__name__}: {exc}"[:300]
+
     if not steps:
-        return {
-            "status": "unsupported",
-            "reason": "The model returned no usable grounded outline steps.",
-            "steps": [],
-            "warnings": warnings,
-        }
+        steps = _deterministic_steps(context)
+        if not steps:
+            return {
+                "status": "unsupported",
+                "reason": "No verifiable outline steps could be produced.",
+                "steps": [],
+                "warnings": warnings,
+            }
 
     issued = frappe.utils.now_datetime()
     payload = {
+        "ai_reason": ai_reason,
+        "ai_status": ai_status,
         "context": context,
         "expires_at": (issued + timedelta(seconds=PROPOSAL_TTL_SECONDS)).isoformat(),
         "issued_at": issued.isoformat(),
-        "model": result.get("model") or settings.get("model"),
-        "provider": provider.provider_name,
+        "model": model_name,
+        "provider": provider_name,
         "site": frappe.local.site,
         "steps": steps,
         "user": frappe.session.user,
@@ -268,6 +341,8 @@ def propose_outline(
     )
     return {
         "status": "ok",
+        "ai_status": ai_status,
+        "ai_reason": ai_reason,
         "digest": digest,
         "payload": canonical,
         "steps": steps,
@@ -445,6 +520,8 @@ def confirm_outline(payload: str, digest: str, approved: int = 0, steps: str | N
         "mapping_version": context["mapping_version"],
         "source": source,
         "reviewed_by": reviewed_by,
+        "ai_status": obj.get("ai_status", "ok"),
+        "ai_reason": obj.get("ai_reason"),
         "human_edits": human_edits,
         "steps_hash": _digest(_canonical(final_steps)),
         "snapshot_hash": _digest(
@@ -487,5 +564,6 @@ def confirm_outline(payload: str, digest: str, approved: int = 0, steps: str | N
         "content_hash": drive_file.content_hash,
         "steps": len(final_steps),
         "reviewed_by": reviewed_by,
+        "ai_status": provenance.get("ai_status"),
         "provenance": provenance,
     }
