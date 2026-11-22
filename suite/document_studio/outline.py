@@ -224,7 +224,7 @@ def propose_outline(
     settings = ai_client.load_settings()
     if not settings.get("enabled") or not (settings.get("model") or "").strip():
         return {"status": "unconfigured", "reason": "AI is not configured on this site.", "steps": []}
-    provider = ai_client.resolve_provider(settings)
+    provider = ai_client.resolve_provider({**settings, "timeout": 180})
     prompt = _canonical(
         {
             "intent": context["intent"],
@@ -232,7 +232,7 @@ def propose_outline(
             "template": context["template"],
         }
     )
-    ai_params = {**(settings.get("params") or {}), "max_tokens": 1024}
+    ai_params = {**(settings.get("params") or {}), "max_tokens": 2048}
     result = provider.generate(_SYSTEM, prompt, tools=None, params=ai_params)
     if result.get("status") != "ok":
         return {

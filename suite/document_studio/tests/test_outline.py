@@ -54,7 +54,7 @@ def bench_outline_debug(template, mapping, source_name, intent):
         template, mapping, "Quotation", source_name, str(expected_modified), intent
     )
     settings = ai_client.load_settings()
-    provider = ai_client.resolve_provider(settings)
+    provider = ai_client.resolve_provider({**settings, "timeout": 180})
     prompt = outline._canonical(
         {
             "intent": context["intent"],
@@ -62,7 +62,7 @@ def bench_outline_debug(template, mapping, source_name, intent):
             "template": context["template"],
         }
     )
-    ai_params = {**(settings.get("params") or {}), "max_tokens": 1024}
+    ai_params = {**(settings.get("params") or {}), "max_tokens": 2048}
     result = provider.generate(outline._SYSTEM, prompt, tools=None, params=ai_params)
     steps = outline._parse_steps(result.get("text") or "") or outline._parse_steps(
         result.get("reasoning") or ""
