@@ -13,6 +13,7 @@
   "source_modified",
   "snapshot_hash",
   "editor_type",
+  "text_only",
   "output_file",
   "state",
   "classification"
@@ -99,12 +100,20 @@
    "in_list_view": 1,
    "label": "Classification",
    "options": "draft\nformal_record_render"
+  },
+  {
+   "default": "0",
+   "description": "Set only for drafts generated as plain text; the Univer text editor refuses rich drafts",
+   "fieldname": "text_only",
+   "fieldtype": "Check",
+   "label": "Plain Text Only",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-16 00:00:00.000000",
+ "modified": "2026-11-24 00:25:00.000000",
  "modified_by": "Administrator",
  "module": "Document Studio",
  "name": "DS Generation",

@@ -281,6 +281,9 @@ async function createWriterDraft(openInUniver = false) {
       source_doctype: 'Quotation',
       source_name: quotation.name,
       expected_modified: quotation.modified,
+      // The Univer Docs editor only round-trips text; the draft must be
+      // created as plain text instead of flattening a rich draft later.
+      plain_text: openInUniver ? 1 : 0,
     })
     status.value = __('Draft saved to Drive')
     await router.push(
