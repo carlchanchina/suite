@@ -420,7 +420,7 @@ def _base_alignment(blocks: list[Any], base_info: dict[str, Any]) -> list[str]:
     warnings: list[str] = []
     for key in sorted(token_keys - block_keys):
         warnings.append(
-            f"Base document token {key} has no block; it will stay as {{block:{key}}} in the output."
+            f"Base document token {key} has no block; it will stay as {{{{block:{key}}}}} in the output."
         )
     for key in sorted(block_keys - token_keys):
         warnings.append(f"Block {key} has no place in the base document.")

@@ -28,6 +28,7 @@ def list_templates() -> list[dict]:
             "title",
             "description",
             "category",
+            "content",
             "is_active",
             "placeholders",
             "base_document",
