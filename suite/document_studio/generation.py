@@ -323,11 +323,23 @@ def generate_print_output(
 
 
 def store_pdf_to_drive(file_name: str, pdf: bytes, title: str | None = None) -> dict:
-    """Store caller-rendered PDF bytes in the caller's Drive folder.
+    """Store caller-rendered PDF bytes in the caller's Drive folder."""
+    return store_file_to_drive(file_name, pdf, title=title)
 
-    Shared by the Print Format path and the block-template path so both write
-    through the same Drive primitives, permission check and rollback hooks.
-    The caller owns rendering and escaping; this function only persists bytes.
+
+def store_file_to_drive(
+    file_name: str,
+    content: bytes,
+    title: str | None = None,
+    mime_type: str = "application/pdf",
+    suffix: str = ".pdf",
+) -> dict:
+    """Store caller-rendered bytes in the caller's Drive folder.
+
+    Shared by the Print Format path, the block-template PDF path and the DOCX
+    path so all write through the same Drive primitives, permission check and
+    rollback hooks. The caller owns rendering and escaping; this function only
+    persists bytes.
     """
     from hashlib import sha256
 
@@ -339,7 +351,7 @@ def store_pdf_to_drive(file_name: str, pdf: bytes, title: str | None = None) -> 
     from suite.drive.utils import create_drive_file, get_user_folder, update_file_size
     from suite.drive.utils.files import FileManager
 
-    if not pdf:
+    if not content:
         frappe.throw(_("Nothing to store"), frappe.ValidationError)
 
     folder = get_user_folder()
@@ -347,7 +359,7 @@ def store_pdf_to_drive(file_name: str, pdf: bytes, title: str | None = None) -> 
         frappe.throw(_("No permission to upload to your Drive folder"), frappe.PermissionError)
 
     manager = FileManager()
-    fd, tmp_path = tempfile.mkstemp(prefix="ds-blocks-", suffix=".pdf")
+    fd, tmp_path = tempfile.mkstemp(prefix="ds-blocks-", suffix=suffix)
     os.close(fd)
     frappe.db.after_rollback.add(lambda: _unlink_quiet(tmp_path))
     drive_file = None
@@ -361,21 +373,21 @@ def store_pdf_to_drive(file_name: str, pdf: bytes, title: str | None = None) -> 
     frappe.db.after_commit.add(lambda: committed.__setitem__("value", True))
     try:
         with open(tmp_path, "wb") as fh:
-            fh.write(pdf)
+            fh.write(content)
         drive_file = create_drive_file(
             file_name,
             folder.name,
             "Document",
             lambda entity: "/" + str(manager.get_disk_path(entity)),
-            mime_type="application/pdf",
-            file_size=len(pdf),
+            mime_type=mime_type,
+            file_size=len(content),
             owner=frappe.session.user,
         )
         manager.upload_file(Path(tmp_path), drive_file, create_thumbnail=False)
-        content_hash = sha256(pdf).hexdigest()
+        content_hash = sha256(content).hexdigest()
         drive_file.content_hash = content_hash
         drive_file.save(ignore_permissions=True)
-        update_file_size(folder.name, len(pdf))
+        update_file_size(folder.name, len(content))
     except Exception:
         _cleanup_blob()
         _unlink_quiet(tmp_path)
@@ -387,7 +399,7 @@ def store_pdf_to_drive(file_name: str, pdf: bytes, title: str | None = None) -> 
         "drive_file": drive_file.name,
         "file_name": file_name,
         "title": title or file_name,
-        "file_size": len(pdf),
+        "file_size": len(content),
         "content_hash": content_hash,
         "drive_route": f"/drive/f/{drive_file.name}",
     }

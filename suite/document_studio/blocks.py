@@ -31,9 +31,10 @@ import frappe
 from frappe import _
 
 from suite.document_studio import ai_client, sources
+from suite.document_studio.pattern import BLOCK_REF_PATTERN
 
 BLOCK_TYPES = ("fixed", "fact", "quote", "ai", "review")
-BLOCK_REF_RE = r"\{\{\s*block:([A-Za-z0-9_.\-]+)\s*\}\}"
+BLOCK_REF_RE = BLOCK_REF_PATTERN
 MAX_BLOCK_CHARS = 20000
 AI_SYSTEM = (
     "你是检测认证机构的文档助手。只根据用户提供的已授权字段与引用片段起草文字，"
@@ -96,33 +97,52 @@ def _inline(text: str) -> str:
     return "<br><br>".join(html.escape(chunk).replace("\n", "<br>") for chunk in chunks if chunk)
 
 
-def _fact_value(block: Any, snapshot: dict[str, Any]) -> tuple[str, list[str]]:
+def _table_columns(block: Any) -> list[str]:
+    """Child fieldnames to render as DOCX table columns (empty = inline join)."""
+    raw = str(_get(block, "table_fields") or "")
+    return [part.strip() for part in raw.replace("\n", ",").split(",") if part.strip()]
+
+
+def _fact_value(
+    block: Any, snapshot: dict[str, Any]
+) -> tuple[str, list[str], list[dict[str, str]]]:
     """Resolve a fact block against the authorized snapshot.
 
     ``child_table.field`` collects that field from every child row; the values
     are joined for display so a quotation item list still prints in one block.
+    Rows are returned separately so the DOCX renderer can build a real table.
     """
     field = str(_get(block, "source_field") or "").strip()
     if not field:
-        return "", ["missing source_field"]
+        return "", ["missing source_field"], []
     warnings: list[str] = []
 
     if "." in field:
         table, child_field = field.split(".", 1)
-        rows = snapshot.get(table)
-        if not isinstance(rows, list):
-            return "", [f"child table {table} is not readable"]
+        snapshot_rows = snapshot.get(table)
+        if not isinstance(snapshot_rows, list):
+            return "", [f"child table {table} is not readable"], []
         values = []
-        for row in rows:
-            if isinstance(row, dict):
-                rendered = format_value(row.get(child_field), _get(block, "format"))
-                if rendered:
-                    values.append(rendered)
-        return "、".join(values), warnings
+        rows: list[dict[str, str]] = []
+        columns = _table_columns(block)
+        for row in snapshot_rows:
+            if not isinstance(row, dict):
+                continue
+            rendered = format_value(row.get(child_field), _get(block, "format"))
+            if rendered:
+                values.append(rendered)
+            if columns:
+                rows.append(
+                    {
+                        col: format_value(row.get(col), _get(block, "format"))
+                        for col in columns
+                    }
+                )
+        return "、".join(values), warnings, rows
 
     if field not in snapshot:
-        return "", [f"field {field} is not readable"]
-    return format_value(snapshot.get(field), _get(block, "format")), warnings
+        return "", [f"field {field} is not readable"], []
+    return format_value(snapshot.get(field), _get(block, "format")), warnings, []
 
 
 def render_block(
@@ -147,6 +167,8 @@ def render_block(
         "source": "",
         "warnings": [],
         "requires_review": bool(int(_get(block, "requires_review") or 0)),
+        "rows": [],
+        "table": None,
     }
 
     if block_type == "fixed":
@@ -156,9 +178,16 @@ def render_block(
         return result
 
     if block_type == "fact":
-        value, warnings = _fact_value(block, snapshot)
+        value, warnings, rows = _fact_value(block, snapshot)
         result["warnings"] = warnings
         result["source"] = f"{_get(block, 'source_doctype') or ''}.{_get(block, 'source_field') or ''}"
+        columns = _table_columns(block)
+        if rows and columns:
+            result["rows"] = rows
+            result["table"] = {
+                "field": str(_get(block, "source_field") or "").split(".", 1)[0],
+                "columns": columns,
+            }
         if value:
             result["value"] = value
             result["html"] = _inline(value)
@@ -491,18 +520,25 @@ def publish_blocks(
     approved: int = 0,
     quote_refs: dict[str, Any] | None = None,
     title: str | None = None,
+    output_format: str = "pdf",
 ) -> dict[str, Any]:
-    """Render a block template and publish it as a new Drive PDF.
+    """Render a block template and publish it as a new Drive file.
 
     A template with any block that requires human review is refused unless the
     caller passes ``approved=1``; the flag alone never invents content, it only
     unlocks publication of a draft a human already saw via ``render_blocks``.
     The source business record is never written.
+
+    ``output_format`` is ``pdf`` (print pipeline) or ``docx`` (editable OOXML),
+    both writing through the same Drive and DS Generation primitives.
     """
     from hashlib import sha256
 
-    from suite.document_studio.generation import store_pdf_to_drive
-    from suite.document_studio.print_adapter import render_pdf_from_html
+    from suite.document_studio.generation import store_file_to_drive, store_pdf_to_drive
+
+    output_format = str(output_format or "pdf").strip().lower()
+    if output_format not in {"pdf", "docx"}:
+        frappe.throw(_("Unsupported output format {0}").format(output_format), frappe.ValidationError)
 
     result = render_blocks(template, source_doctype, source_name, expected_modified, quote_refs)
     if result["status"] == "no_blocks":
@@ -521,10 +557,44 @@ def publish_blocks(
 
     template_doc = _load_template(template)
     doc_title = title or f"{template_doc.get('title')} - {source_name}"
-    pdf = render_pdf_from_html(_wrap_document(result["html"], doc_title))
-
     safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in doc_title)
-    stored = store_pdf_to_drive(f"{safe}.pdf"[:140], pdf, doc_title)
+    footer_note = f"{source_doctype} {source_name} · 待人工复核"
+
+    if output_format == "docx":
+        from suite.document_studio import docx_render
+
+        data, docx_warnings = docx_render.build_docx(
+            str(template_doc.get("content") or ""),
+            {item["key"]: item for item in result["blocks"]},
+            doc_title,
+            footer_note=footer_note,
+            labels=_table_labels(source_doctype, result["blocks"]),
+            core={
+                "title": doc_title,
+                "subject": f"{source_doctype} {source_name}",
+                "comments": (
+                    f"template={template} template_hash={result['template_version']['hash']} "
+                    f"snapshot={result['snapshot_hash'] or ''} mode={result['mode']}"
+                ),
+                "author": frappe.session.user,
+                "keywords": f"Document Studio,{result['mode']}",
+            },
+        )
+        result["warnings"] = list(result["warnings"]) + docx_warnings
+        stored = store_file_to_drive(
+            f"{safe}.docx"[:140],
+            data,
+            doc_title,
+            mime_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            suffix=".docx",
+        )
+        stored_type = "DOCX"
+    else:
+        from suite.document_studio.print_adapter import render_pdf_from_html
+
+        pdf = render_pdf_from_html(_wrap_document(result["html"], doc_title))
+        stored = store_pdf_to_drive(f"{safe}.pdf"[:140], pdf, doc_title)
+        stored_type = "PDF"
 
     generation = frappe.new_doc("DS Generation")
     generation.update(
@@ -537,6 +607,7 @@ def publish_blocks(
             "snapshot_hash": result["snapshot_hash"] or sha256(result["html"].encode("utf-8")).hexdigest(),
             "editor_type": "none",
             "output_file": stored["drive_file"],
+            "output_type": stored_type,
             "state": "ready",
             "classification": "draft",
         }
@@ -545,6 +616,7 @@ def publish_blocks(
 
     return {
         **result,
+        "output_format": output_format,
         "published": True,
         "generation": generation.name,
         "drive_file": stored["drive_file"],
@@ -554,4 +626,30 @@ def publish_blocks(
         "content_hash": stored["content_hash"],
         "reviewed_by": frappe.session.user if result["requires_review"] else None,
     }
+
+
+def _table_labels(source_doctype: str, rendered: list[dict[str, Any]]) -> dict[str, str]:
+    """Human labels for child-table columns, resolved from the child DocType."""
+    labels: dict[str, str] = {}
+    parent_meta = frappe.get_meta(source_doctype)
+    for item in rendered:
+        table = item.get("table") or {}
+        fieldname = table.get("field")
+        if not fieldname:
+            continue
+        child_doctype = next(
+            (
+                df.options
+                for df in parent_meta.fields
+                if df.fieldtype == "Table" and df.fieldname == fieldname
+            ),
+            None,
+        )
+        if not child_doctype:
+            continue
+        child_meta = frappe.get_meta(child_doctype)
+        for column in table.get("columns") or []:
+            df = child_meta.get_field(column)
+            labels[column] = (df.label if df is not None else None) or column
+    return labels
 
