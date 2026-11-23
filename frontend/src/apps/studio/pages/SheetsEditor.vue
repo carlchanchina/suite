@@ -270,7 +270,7 @@ async function fillFromQuotation() {
   }
 }
 
-async function createWriterDraft() {
+async function createWriterDraft(openInUniver = false) {
   const quotation = quotations.value.find((quote) => quote.name === selectedQuotation.value)
   if (!quotation || !selectedTemplate.value) return
   writerBusy.value = true
@@ -283,7 +283,11 @@ async function createWriterDraft() {
       expected_modified: quotation.modified,
     })
     status.value = __('Draft saved to Drive')
-    await router.push(result.writer_route)
+    await router.push(
+      openInUniver
+        ? { name: 'studio-docs-editor', params: { generation: result.generation } }
+        : result.writer_route,
+    )
   } catch (e: any) {
     error.value = e?.message || String(e)
   } finally {
@@ -404,7 +408,8 @@ usePageMeta(() => ({
             </option>
           </select>
         </label>
-        <Button variant="solid" :label="__('Generate Writer draft in Drive')" :loading="writerBusy" :disabled="!selectedQuotation || !selectedTemplate" @click="createWriterDraft" />
+        <Button variant="solid" :label="__('Generate Writer draft in Drive')" :loading="writerBusy" :disabled="!selectedQuotation || !selectedTemplate" @click="createWriterDraft()" />
+        <Button variant="solid" :label="__('Generate plain-text Univer draft')" :loading="writerBusy" :disabled="!selectedQuotation || !selectedTemplate" @click="createWriterDraft(true)" />
         <p class="text-xs text-ink-gray-6">{{ __('ERPNext source records stay unchanged. Workbook totals are draft subtotals and exclude ERPNext taxes or discounts.') }}</p>
         <h3 class="text-sm font-semibold text-ink-gray-9">{{ __('AI Assistant') }}</h3>
         <label class="flex flex-col gap-1 text-xs text-ink-gray-6">
