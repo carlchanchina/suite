@@ -350,6 +350,7 @@ class OpenAICompatibleProvider:
         return {
             "status": "ok",
             "text": message.get("content") or "",
+            "reasoning": message.get("reasoning") or message.get("reasoning_content") or "",
             "tool_calls": tool_calls,
             "model": payload.get("model") or "",
             "provider": OpenAICompatibleProvider.provider_name,
