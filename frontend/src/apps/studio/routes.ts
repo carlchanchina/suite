@@ -8,6 +8,9 @@ import type { RouteRecordRaw } from 'vue-router'
  *
  * All routes nest under StudioLayout, which provides the left app nav and
  * wraps views in FrappeUIProvider.
+ *
+ * `/studio` is the workbench home. The old template list moved from '' to
+ * `templates`; the home is now the app index.
  */
 export const routes: RouteRecordRaw[] = [
   {
@@ -16,6 +19,11 @@ export const routes: RouteRecordRaw[] = [
     children: [
       {
         path: '',
+        name: 'studio-home',
+        component: () => import('@/apps/studio/pages/Home.vue'),
+      },
+      {
+        path: 'templates',
         name: 'studio-templates',
         component: () => import('@/apps/studio/pages/Templates.vue'),
       },
@@ -23,6 +31,11 @@ export const routes: RouteRecordRaw[] = [
         path: 'mappings',
         name: 'studio-mappings',
         component: () => import('@/apps/studio/pages/Mappings.vue'),
+      },
+      {
+        path: 'ai',
+        name: 'studio-ai',
+        component: () => import('@/apps/studio/pages/AI.vue'),
       },
       {
         path: 'sheets',
