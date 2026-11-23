@@ -38,6 +38,12 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('@/apps/studio/pages/AI.vue'),
       },
       {
+        path: 'docs/:generation',
+        name: 'studio-docs-editor',
+        component: () => import('@/apps/studio/pages/DocsEditor.vue'),
+        props: true,
+      },
+      {
         path: 'sheets',
         name: 'studio-sheets',
         component: () => import('@/apps/studio/pages/Sheets.vue'),

@@ -116,14 +116,28 @@ def create_writer_draft(
     source_doctype: str,
     source_name: str,
     expected_modified: str,
+    plain_text: int | None = 0,
 ) -> dict:
-    """Render a permission-checked preview into a Writer document in Drive."""
+    """Render a permission-checked preview into a Writer document in Drive.
+
+    ``plain_text=1`` creates a draft explicitly marked as plain text: the
+    rendered HTML is flattened once, at creation, and only such drafts can be
+    edited in the Univer text editor. Anything else keeps its structure and
+    must be opened in Writer or Euro-Office.
+    """
+    from suite.document_studio import text_draft
+
     prepared = prepare_generation(template, source_doctype, source_name, expected_modified)
     if not frappe.has_permission("DS Generation", "create"):
         frappe.throw(_("No permission to create DS Generation"), frappe.PermissionError)
 
+    wants_text = int(plain_text or 0) == 1
     template_doc = frappe.get_doc("DS Template", template)
-    title = f"{template_doc.title} - {source_name} (Draft)"
+    title = (
+        f"{template_doc.title} - {source_name} (Plain text Draft)"
+        if wants_text
+        else f"{template_doc.title} - {source_name} (Draft)"
+    )
     provenance = create_generation(
         template=template,
         source_doctype=source_doctype,
@@ -138,14 +152,26 @@ def create_writer_draft(
     # collab documents instead require a Yjs update, which this renderer does
     # not produce. Keep this generated draft in Writer's supported HTML mode.
     writer_doc.collab = 0
-    writer_doc.save_html(prepared["preview_html"])
-    frappe.db.set_value("DS Generation", provenance["name"], "output_file", drive_file.name)
+    html = prepared["preview_html"]
+    if wants_text:
+        html = text_draft.html_to_plain_paragraphs(html)
+    writer_doc.save_html(html)
+    frappe.db.set_value(
+        "DS Generation",
+        provenance["name"],
+        {
+            "output_file": drive_file.name,
+            "text_only": 1 if wants_text else 0,
+        },
+    )
     return {
         "generation": provenance["name"],
         "drive_file": drive_file.name,
         "title": title,
         "writer_route": f"/writer/w/{drive_file.name}",
+        "docs_route": f"/studio/docs/{provenance['name']}",
         "classification": "draft",
+        "text_only": wants_text,
         "unresolved": prepared["unresolved"],
     }
 
