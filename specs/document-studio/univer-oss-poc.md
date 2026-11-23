@@ -37,3 +37,42 @@ GenOffice 继续使用已有 CLI/MCP，可修改通过 Drive 下载的 DOCX 副�
 - GenOffice v0.13.615 已有 DOCX 读、中文修订、重读和差异夹具证据。本轮用同一夹具运行 DOCX 到 HTML，后台导出 SIGABRT，后续回转未完成。
 - LibreOffice headless 对同一 DOCX 实际产出 29,330 字节 PDF。覆盖简单标题和表格夹具的文件生成，未完成复杂模板视觉对照。此路径无需 Exchange，未接入 Suite 的 Univer 文本保存。
 - Euro-Office 无变更。新草稿的在线修订、评论、分享及 AI Runtime 到 Facade 的链路仍待端到端验证。
+
+## 2026-11-24 收口：纯文本保存保护与结构化能力调研
+
+### 变更
+
+- 本分支已从 P3 基线剥离，直接基于 `develop`，只包含 Univer 页面与保存保护两个提交，不再携带 #10 的 13 个提交。
+- `DS Generation.text_only` 标记纯文本草稿；只有 `create_writer_draft(plain_text=1)` 会设置它，扁平化只发生在创建时。
+- `save_draft` 服务端强制校验：`text_only`、Drive 写权限、存储 HTML 仍为纯段落、行锁 `expected_modified`、内容哈希 `expected_hash`。任一不满足即拒绝。
+- `load_draft` 返回 `save_mode`（plain / rich / unmarked）、`can_save`、原因与 Writer/Drive 入口；前端对非纯文本文档禁用保存并说明原因。
+- `is_plain_html` 只接受 `<p>`、`<br>` 与文本，且拒绝任何属性；出现表格、图片、标题、列表、页眉页脚即判定为富文档。
+
+### 结构化能力调研（未实现，刻意保留）
+
+Univer 1.5.2 的公开 Facade 具备结构化存取基础：
+
+- `FDocument.save(): IDocumentData`，`FUniver.createDocument(data: Partial<IDocumentData>)` 可直接以快照重建文档。
+- `IDocumentData` 覆盖 `body`、`headers`/`footers`、`tableSource`（表格）、`lists`、`drawings`、OOXML 兼容命名样式，足以在 Univer 内部往返标题、段落、粗体、表格、列表与图片。
+
+未实现的原因不是接口缺失，而是数据单一真源问题：若把快照写入独立存储，Writer 与 Euro-Office 读不到该内容，同一 Drive 文件会出现两套正文。正确做法是"快照为唯一正文 + 打开其他编辑器时转换"，而快照到 DOCX 的转换依赖 Univer Exchange SDK（商业授权，免费档每月 10 次无水印导出）。因此本轮维持纯文本边界，结构化保存列为独立设计项。
+
+### 验收（隔离站 ds-v1-preview.localhost，真实 HTTP 会话）
+
+编辑用户、只读用户、无权限用户均由普通角色创建，不使用 Administrator 事务：
+
+| 用例 | 结果 |
+|---|---|
+| 编辑用户加载纯文本草稿，`save_mode=plain`、`can_save=true` | PASS |
+| 编辑用户保存，返回新 `content_hash` | PASS |
+| 同一修订二次保存（另一标签页） | PASS（417） |
+| 修改时间最新但哈希错误 | PASS（417） |
+| 富文档（含表格）加载只读并给出原因 | PASS |
+| 富文档保存被拒（403） | PASS |
+| 只读用户加载只读、保存被拒 | PASS |
+| 无权限用户与不存在的记录（403 / 404） | PASS |
+
+保存后回读数据库：纯文本草稿仅含 `<p>`，追加行已落库；富文档仍保留 `<table>`，被拒的扁平化内容未写入。
+
+单测：`test_text_draft.py` 18 条纯函数用例；后端相关集 81 passed / 3 skipped。
+
