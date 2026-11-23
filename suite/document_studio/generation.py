@@ -165,3 +165,151 @@ def _latest_mapping_name(template: str, source_doctype: str) -> str:
             frappe.ValidationError,
         )
     return mappings[0]["name"]
+
+
+# ── Print Format output → Drive (P2) ─────────────────────────────────────────
+#
+# Formal HTML/PDF rendering reuses Frappe's native Print Format pipeline
+# (print_adapter) — Document Studio does not add a second template engine.
+# The rendered bytes are stored through Drive's own file primitives behind an
+# explicit authorization check, then linked back to the DS Generation row.
+# The source business document is never written.
+
+
+@frappe.whitelist(methods=["POST"])
+def generate_print_output(
+    doctype: str,
+    name: str,
+    print_format: str | None = None,
+    output_type: str = "PDF",
+    generation: str | None = None,
+    title: str | None = None,
+) -> dict:
+    """Render an allowlisted source via Frappe Print Format into a Drive file.
+
+    Requires read+print permission on the source (checked by print_adapter)
+    and upload permission on the caller's Drive folder. If `generation` is
+    given, the caller must own/have write access to that DS Generation row;
+    its output_file pointer is set to the new Drive file on success.
+
+    `classification` of the generation is left as-is: this function renders a
+    faithful copy of the current source record; it is NOT an approval gate.
+    """
+    import os
+    import tempfile
+    from hashlib import sha256
+    from pathlib import Path
+
+    from suite.drive.api.permissions import user_has_permission
+    from suite.drive.utils import create_drive_file, get_user_folder, update_file_size
+    from suite.drive.utils.files import FileManager
+    from suite.document_studio.print_adapter import render_pdf
+
+    output_type = (output_type or "PDF").upper()
+    if output_type != "PDF":
+        frappe.throw(
+            _("Output type {0} is not supported (only PDF in this batch)").format(output_type),
+            frappe.ValidationError,
+        )
+
+    # Validate all write permissions before spending time rendering a business
+    # document, and before creating any Drive row/blob.
+    generation_doc = None
+    if generation:
+        generation_doc = frappe.get_doc("DS Generation", generation)
+        if not generation_doc.has_permission("write"):
+            frappe.throw(
+                _("No permission to update DS Generation {0}").format(generation),
+                frappe.PermissionError,
+            )
+        if generation_doc.source_doctype != doctype or generation_doc.source_name != name:
+            frappe.throw(
+                _("Generation {0} does not match the rendered source").format(generation),
+                frappe.ValidationError,
+            )
+
+    folder = get_user_folder()
+    if not user_has_permission(folder.name, "upload"):
+        frappe.throw(_("No permission to upload to your Drive folder"), frappe.PermissionError)
+
+    # Permission + allowlist + staleness-free read all happen in render_pdf.
+    pdf = render_pdf(doctype, name, print_format)
+
+    pf_label = print_format or "Standard"
+    safe_name = "".join(c if c.isalnum() or c in "-_" else "_" for c in f"{name}-{pf_label}")
+    file_name = f"{safe_name}.pdf"[:140]
+
+    manager = FileManager()
+    fd, tmp_path = tempfile.mkstemp(prefix="ds-print-", suffix=".pdf")
+    os.close(fd)
+    frappe.db.after_rollback.add(lambda: _unlink_quiet(tmp_path))
+    drive_file = None
+    committed = {"value": False}
+
+    def _cleanup_blob() -> None:
+        if not committed["value"] and drive_file is not None:
+            _delete_drive_blob_quiet(manager, drive_file)
+
+    frappe.db.after_rollback.add(_cleanup_blob)
+    frappe.db.after_commit.add(lambda: committed.__setitem__("value", True))
+    try:
+        with open(tmp_path, "wb") as fh:
+            fh.write(pdf)
+        drive_file = create_drive_file(
+            file_name,
+            folder.name,
+            "Document",
+            lambda entity: "/" + str(manager.get_disk_path(entity)),
+            mime_type="application/pdf",
+            file_size=len(pdf),
+            owner=frappe.session.user,
+        )
+        manager.upload_file(Path(tmp_path), drive_file, create_thumbnail=False)
+        content_hash = sha256(pdf).hexdigest()
+        drive_file.content_hash = content_hash
+        drive_file.save(ignore_permissions=True)
+        update_file_size(folder.name, len(pdf))
+    except Exception:
+        _cleanup_blob()
+        _unlink_quiet(tmp_path)
+        raise
+    finally:
+        _unlink_quiet(tmp_path)
+
+    generation_name = None
+    if generation_doc is not None:
+        generation_doc.db_set({"output_file": drive_file.name, "state": "ready"})
+        generation_name = generation_doc.name
+
+    return {
+        "generation": generation_name,
+        "drive_file": drive_file.name,
+        "file_name": file_name,
+        "title": title or file_name,
+        "doctype": doctype,
+        "name": name,
+        "print_format": pf_label,
+        "output_type": output_type,
+        "file_size": len(pdf),
+        "content_hash": content_hash,
+        "drive_route": f"/drive/f/{drive_file.name}",
+    }
+
+
+def _delete_drive_blob_quiet(manager, drive_file) -> None:
+    """Remove an uploaded blob when its DB transaction will not commit."""
+    try:
+        manager.delete_file(drive_file)
+    except Exception:
+        # Cleanup is best-effort; never mask the original generation failure.
+        pass
+
+
+def _unlink_quiet(path: str) -> None:
+    """Best-effort removal of a temporary render file."""
+    import os
+
+    try:
+        os.unlink(path)
+    except OSError:
+        pass

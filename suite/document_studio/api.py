@@ -48,18 +48,16 @@ def list_mappings(template: str | None = None) -> list[dict]:
 
 @frappe.whitelist()
 def get_source_fields(doctype: str) -> list[dict]:
-    """Fields of `doctype` the current user may map into, latest allowed only."""
-    if not frappe.has_permission(doctype, "read"):
-        frappe.throw(
-            _("No permission to read {0}").format(doctype),
-            frappe.PermissionError,
-        )
-    meta = frappe.get_meta(doctype)
-    return [
-        {"fieldname": df.fieldname, "label": df.label or df.fieldname, "fieldtype": df.fieldtype}
-        for df in meta.fields
-        if df.fieldname and df.fieldtype not in ("Table", "Table MultiSelect")
-    ]
+    """Fields of `doctype` the current user may map into.
+
+    Delegates to the same allowlist + field-permission adapter used by the
+    generation pipeline (V1.1 backlog C6): unknown doctypes, hidden fields
+    and above-permlevel fields are excluded here too, so field discovery and
+    field rendering cannot disagree about what a caller is allowed to see.
+    """
+    from suite.document_studio.sources import get_source_fields as discover
+
+    return discover(doctype)
 
 
 @frappe.whitelist()
@@ -721,3 +719,58 @@ def get_workbench() -> dict:
         "favourite_files": _safe_recent("favourites"),
         "is_admin": "System Manager" in frappe.get_roles(),
     }
+
+
+# ── P2: Print Format + child-table mapping API ────────────────────────────────
+
+
+@frappe.whitelist()
+def list_print_formats(doctype: str) -> list[dict]:
+    """Print formats the caller may use for an allowlisted source doctype."""
+    from suite.document_studio.print_adapter import list_print_formats as list_formats
+
+    return list_formats(doctype)
+
+
+@frappe.whitelist()
+def preview_print_html(doctype: str, name: str, print_format: str | None = None) -> dict:
+    """Render a Print Format to HTML for in-app preview. No Drive write."""
+    from suite.document_studio.print_adapter import render_html
+
+    return render_html(doctype, name, print_format)
+
+
+@frappe.whitelist(methods=["POST"])
+def generate_print_output(
+    doctype: str,
+    name: str,
+    print_format: str | None = None,
+    output_type: str = "PDF",
+    generation: str | None = None,
+    title: str | None = None,
+) -> dict:
+    """Render a Print Format into a Drive PDF and link it to a generation."""
+    from suite.document_studio.generation import generate_print_output as generate
+
+    return generate(doctype, name, print_format, output_type, generation, title)
+
+
+@frappe.whitelist()
+def describe_child_fields(parent_doctype: str, child_table: str) -> list[dict]:
+    """Readable scalar fields of an allowlisted child table."""
+    from suite.document_studio.sources import get_child_table_fields
+
+    return get_child_table_fields(parent_doctype, child_table)
+
+
+@frappe.whitelist()
+def get_child_rows(
+    parent_doctype: str,
+    parent_name: str,
+    child_table: str,
+    expected_modified: str,
+) -> list[dict]:
+    """Permission-checked child rows of a parent record for mapping preview."""
+    from suite.document_studio.sources import build_child_snapshot
+
+    return build_child_snapshot(parent_doctype, parent_name, child_table, expected_modified)

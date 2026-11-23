@@ -11,6 +11,7 @@ import {
 import { translate as __ } from '@/boot/translation'
 import { appDocumentTitle } from '@/utils/documentTitle'
 import { extractPlaceholderNames } from '../placeholders'
+import PrintOutput from '../components/PrintOutput.vue'
 
 /**
  * Template Center — the Document Studio list + editor for `DS Template`
@@ -30,6 +31,7 @@ const templates = createResource({ url: 'suite.document_studio.api.list_template
 templates.fetch()
 
 const showEditor = ref(false)
+const showPrintOutput = ref(false)
 const editingName = ref<string | null>(null)
 const form = reactive({
   title: '',
@@ -118,7 +120,10 @@ usePageMeta(() => ({ title: appDocumentTitle(__('Templates'), 'Document Studio')
   <div class="flex h-full flex-col">
     <header class="flex items-center justify-between border-b border-outline-gray-2 px-5 py-2.5">
       <h2 class="text-lg font-semibold text-ink-gray-9">{{ __('Templates') }}</h2>
-      <Button variant="solid" :label="__('New Template')" @click="openCreate" />
+      <div class="flex items-center gap-2">
+        <Button :label="__('Print Output')" @click="showPrintOutput = true" />
+        <Button variant="solid" :label="__('New Template')" @click="openCreate" />
+      </div>
     </header>
 
     <div class="flex-1 overflow-y-auto p-5">
@@ -198,5 +203,7 @@ usePageMeta(() => ({ title: appDocumentTitle(__('Templates'), 'Document Studio')
         <Button variant="solid" :loading="saving" :label="__('Save')" @click="save" />
       </template>
     </Dialog>
+
+    <PrintOutput v-model:open="showPrintOutput" />
   </div>
 </template>
