@@ -119,6 +119,60 @@ def test_detect_mode(types_, expected):
     assert blocks.detect_mode([block(block_type=t) for t in types_]) == expected
 
 
+def test_detect_mode_with_base_document_is_d():
+    """A base document overrides the block mix: the output is that file."""
+    assert blocks.detect_mode([block(block_type="fixed")], "abc123") == "D"
+    assert blocks.detect_mode([block(block_type="ai")], "abc123") == "D"
+    assert blocks.detect_mode([block(block_type="ai")], "") == "C"
+    assert blocks.detect_mode([block(block_type="ai")], None) == "C"
+
+
+def test_content_block_keys_skips_review_blocks():
+    """Review blocks are instructions for a human, not body text."""
+    assert blocks._content_block_keys(
+        [
+            block(key="party", block_type="fact"),
+            block(key="signoff", block_type="review"),
+            block(key="", block_type="fixed"),
+        ]
+    ) == {"party"}
+
+
+def test_base_alignment_reports_both_directions():
+    warnings = blocks._base_alignment(
+        [block(key="party", block_type="fact"), block(key="extra", block_type="fact")],
+        {"keys": ["party", "orphan_token"], "counts": {}},
+    )
+    assert any("orphan_token" in w for w in warnings)
+    assert any("extra" in w for w in warnings)
+    assert not any("party" in w for w in warnings)
+
+
+def test_base_placeholders_joins_values_to_tokens():
+    rows = blocks._base_placeholders(
+        {"keys": ["party", "missing"], "counts": {"party": 2, "missing": 1}},
+        [
+            {
+                "key": "party",
+                "type": "fact",
+                "label": "委托单位",
+                "value": "苏州禾丰",
+                "status": "ok",
+            }
+        ],
+    )
+    assert rows[0] == {
+        "key": "party",
+        "count": 2,
+        "block_type": "fact",
+        "label": "委托单位",
+        "value": "苏州禾丰",
+        "status": "ok",
+    }
+    assert rows[1]["status"] == "no_block"
+    assert rows[1]["block_type"] is None
+
+
 # ── value formatting ─────────────────────────────────────────────────────────
 
 

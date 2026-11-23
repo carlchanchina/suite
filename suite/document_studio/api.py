@@ -23,7 +23,16 @@ def list_templates() -> list[dict]:
     """Active templates the current user can read."""
     templates = frappe.get_list(
         "DS Template",
-        fields=["name", "title", "description", "category", "is_active", "placeholders", "modified"],
+        fields=[
+            "name",
+            "title",
+            "description",
+            "category",
+            "is_active",
+            "placeholders",
+            "base_document",
+            "modified",
+        ],
         filters={"is_active": 1},
         order_by="creation desc",
     )
@@ -68,8 +77,13 @@ def save_template(
     category: str | None = None,
     content: str | None = None,
     is_active: int | None = 1,
+    base_document: str | None = None,
 ) -> dict:
-    """Create or update a DS Template; fields match the frontend form payload."""
+    """Create or update a DS Template; fields match the frontend form payload.
+
+    ``base_document`` is a Drive File name. Passing an empty string clears it,
+    which turns mode D off and falls back to the block mix (A/B/C).
+    """
     values = {
         "title": title,
         "description": description,
@@ -77,6 +91,8 @@ def save_template(
         "content": content,
         "is_active": is_active,
     }
+    if base_document is not None:
+        values["base_document"] = base_document or None
     fields = {key: value for key, value in values.items() if value is not None}
 
     if name:
@@ -826,6 +842,37 @@ def list_template_blocks(template: str) -> list[dict]:
         }
         for row in doc.get("blocks") or []
     ]
+
+
+@frappe.whitelist()
+def inspect_base_document(file: str) -> dict:
+    """List the ``{{block:key}}`` tokens inside a Drive DOCX.
+
+    Takes a File name rather than a template so the template editor can tell the
+    user which blocks to create right after they upload the base document, before
+    anything is saved.
+    """
+    from suite.document_studio import base_doc
+
+    file_doc = frappe.get_doc("File", file)
+    if not frappe.has_permission("File", "read", doc=file_doc):
+        frappe.throw(_("No permission to read this file"), frappe.PermissionError)
+
+    from suite.drive.utils.files import FileManager
+
+    buffer = FileManager().get_file(file_doc)
+    data = buffer.read() if hasattr(buffer, "read") else buffer
+    try:
+        described = base_doc.describe(data)
+    except base_doc.BaseDocError as exc:
+        frappe.throw(_("Cannot read this DOCX: {0}").format(exc), frappe.ValidationError)
+
+    return {
+        "file": file_doc.name,
+        "file_name": file_doc.file_name,
+        "file_size": file_doc.file_size,
+        **described,
+    }
 
 
 @frappe.whitelist()

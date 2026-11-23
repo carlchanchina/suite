@@ -10,7 +10,12 @@ template can serve several generation modes without a second data model:
     A  fixed + fact                 (Frappe values only)
     B  A + quote                    (adds references to approved documents)
     C  B + ai                       (adds model-written text, always reviewed)
-    D  external base document       (not rendered here — a later phase)
+    D  base document                (fills tokens into a Drive DOCX the user owns)
+
+Mode D is selected by the template carrying a ``base_document``. The document is
+never rebuilt from the template body: the client's own file keeps its letterhead,
+numbering and styling, and only ``{{block:key}}`` tokens are replaced
+(``base_doc.fill``).
 
 Nothing in this module writes to the database or to Drive: it returns canonical
 HTML plus per-block provenance. Publication is handled by the API layer so the
@@ -34,6 +39,9 @@ from suite.document_studio import ai_client, sources
 from suite.document_studio.pattern import BLOCK_REF_PATTERN
 
 BLOCK_TYPES = ("fixed", "fact", "quote", "ai", "review")
+# Mode D keeps the user's own file, so only OOXML we can open and rewrite is
+# accepted. PDF bases would need a different (overlay) implementation.
+BASE_DOCUMENT_SUFFIXES = {".docx"}
 BLOCK_REF_RE = BLOCK_REF_PATTERN
 MAX_BLOCK_CHARS = 20000
 AI_SYSTEM = (
@@ -54,8 +62,15 @@ def _get(block: Any, key: str, default: Any = None) -> Any:
     return getattr(block, key, default)
 
 
-def detect_mode(blocks: list[Any]) -> str:
-    """Derive the generation mode from the block mix (D needs a base document)."""
+def detect_mode(blocks: list[Any], base_document: Any = None) -> str:
+    """Derive the generation mode from the template shape.
+
+    A base document wins over the block mix: once the user supplies their own
+    DOCX, the output is that file with tokens filled, so AI or quote blocks no
+    longer change what kind of document is produced.
+    """
+    if str(base_document or "").strip():
+        return "D"
     types = {str(_get(b, "block_type") or "").strip() for b in blocks}
     if "ai" in types:
         return "C"
@@ -323,6 +338,140 @@ def _load_template(template_name: str) -> Any:
     return doc
 
 
+def _load_base_document(template_doc: Any) -> dict[str, Any] | None:
+    """Read the template's Drive base document (DOCX) and list its tokens.
+
+    Returns None when the template has no base document, which is what keeps
+    modes A/B/C untouched. The bytes are read here rather than at publish time so
+    the preview and the publication can never disagree about which tokens exist.
+
+    The blob is returned to the caller but never serialised to the browser; see
+    ``_public_base``.
+    """
+    from pathlib import Path
+
+    from suite.document_studio import base_doc
+
+    name = str(_get(template_doc, "base_document") or "").strip()
+    if not name:
+        return None
+
+    file_doc = frappe.get_doc("File", name)
+    if not frappe.has_permission("File", "read", doc=file_doc):
+        frappe.throw(
+            _("No permission to read base document {0}").format(name), frappe.PermissionError
+        )
+
+    suffix = Path(file_doc.file_name or "").suffix.lower()
+    if suffix not in BASE_DOCUMENT_SUFFIXES:
+        frappe.throw(
+            _("Base document must be a DOCX file, got {0}").format(suffix or "unknown"),
+            frappe.ValidationError,
+        )
+
+    from suite.drive.utils.files import FileManager
+
+    buffer = FileManager().get_file(file_doc)
+    data = buffer.read() if hasattr(buffer, "read") else buffer
+    try:
+        described = base_doc.describe(data)
+    except base_doc.BaseDocError as exc:
+        frappe.throw(
+            _("Base document cannot be read: {0}").format(exc), frappe.ValidationError
+        )
+
+    return {
+        "name": file_doc.name,
+        "file_name": file_doc.file_name,
+        "file_size": file_doc.file_size,
+        "keys": described["keys"],
+        "counts": described["counts"],
+        "data": data,
+    }
+
+
+def _public_base(base_info: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The browser-safe half of the base document context."""
+    if not base_info:
+        return None
+    return {key: value for key, value in base_info.items() if key != "data"}
+
+
+def _content_block_keys(blocks: list[Any]) -> set[str]:
+    """Keys that are supposed to land in the document body.
+
+    ``review`` blocks are requirements for a human, not body text, so a base
+    document is not expected to reserve a place for them.
+    """
+    keys: set[str] = set()
+    for block in blocks:
+        if str(_get(block, "block_type") or "").strip() == "review":
+            continue
+        key = str(_get(block, "key") or "").strip()
+        if key:
+            keys.add(key)
+    return keys
+
+
+def _base_alignment(blocks: list[Any], base_info: dict[str, Any]) -> list[str]:
+    """Warnings for tokens and blocks that do not line up."""
+    token_keys = set(base_info.get("keys") or [])
+    block_keys = _content_block_keys(blocks)
+    warnings: list[str] = []
+    for key in sorted(token_keys - block_keys):
+        warnings.append(
+            f"Base document token {key} has no block; it will stay as {{block:{key}}} in the output."
+        )
+    for key in sorted(block_keys - token_keys):
+        warnings.append(f"Block {key} has no place in the base document.")
+    return warnings
+
+
+def _base_placeholders(
+    base_info: dict[str, Any], rendered: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Token-by-token view of the base document, joined with its block value."""
+    by_key = {item["key"]: item for item in rendered}
+    rows: list[dict[str, Any]] = []
+    for key in base_info.get("keys") or []:
+        item = by_key.get(key)
+        rows.append(
+            {
+                "key": key,
+                "count": int((base_info.get("counts") or {}).get(key) or 0),
+                "block_type": item["type"] if item else None,
+                "label": item["label"] if item else key,
+                "value": item["value"] if item else "",
+                "status": item["status"] if item else "no_block",
+            }
+        )
+    return rows
+
+
+def _base_preview_html(rows: list[dict[str, Any]], file_name: str) -> str:
+    """Fallback preview for mode D: the DOCX cannot be shown in the browser.
+
+    The user sees which token becomes which value before committing to a
+    publication, instead of a blank frame that suggests nothing was generated.
+    """
+    cells = []
+    for row in rows:
+        value = row["value"] or "［待补充］"
+        cells.append(
+            "<tr>"
+            f"<td><code>{{{{block:{html.escape(row['key'])}}}}}</code></td>"
+            f"<td>{html.escape(row['label'])}</td>"
+            f"<td>{html.escape(str(value))}</td>"
+            f"<td>{html.escape(row['status'])}</td>"
+            "</tr>"
+        )
+    return (
+        f"<h2>底板：{html.escape(file_name or '')}</h2>"
+        "<table><thead><tr><th>占位符</th><th>块</th><th>填充值</th><th>状态</th></tr></thead>"
+        f"<tbody>{''.join(cells)}</tbody></table>"
+    )
+
+
 def _quote_resolver(quote_refs: dict[str, Any] | None):
     """Read approved document fragments through the allowlisted source adapter."""
     refs = quote_refs or {}
@@ -442,19 +591,22 @@ def render_blocks(
     """
     template_doc = _load_template(template)
     blocks = list(template_doc.get("blocks") or [])
+    base_info = _load_base_document(template_doc)
     if not blocks:
         return {
             "status": "no_blocks",
-            "mode": None,
+            "mode": "D" if base_info else None,
             "html": "",
             "blocks": [],
             "warnings": ["This template has no content blocks yet."],
             "requires_review": False,
             "template_version": template_version(template_doc),
             "snapshot_hash": None,
+            "base_document": _public_base(base_info),
+            "base_placeholders": [],
         }
 
-    mode = detect_mode(blocks)
+    mode = detect_mode(blocks, base_info and base_info["name"])
     types = {str(_get(b, "block_type") or "") for b in blocks}
     snapshot: dict[str, Any] = {}
     if types & {"fact", "ai"}:
@@ -476,6 +628,14 @@ def render_blocks(
     if missing:
         warnings.append("Unresolved block references: " + ", ".join(sorted(set(missing))))
 
+    placeholders: list[dict[str, Any]] = []
+    if base_info:
+        warnings.extend(_base_alignment(blocks, base_info))
+        placeholders = _base_placeholders(base_info, rendered)
+        # The DOCX itself cannot be rendered in the browser, so mode D previews
+        # the token-to-value mapping instead of pretending there is a body.
+        body = _base_preview_html(placeholders, str(base_info.get("file_name") or ""))
+
     statuses = {item["status"] for item in rendered}
     if statuses & {"pending", "missing_ref", "blocked", "unsupported"}:
         status = "partial"
@@ -493,6 +653,8 @@ def render_blocks(
         "snapshot_hash": sources.snapshot_digest(snapshot) if snapshot else None,
         "source_doctype": source_doctype,
         "source_name": source_name,
+        "base_document": _public_base(base_info),
+        "base_placeholders": placeholders,
     }
 
 
@@ -556,30 +718,73 @@ def publish_blocks(
         frappe.throw(_("No permission to create DS Generation"), frappe.PermissionError)
 
     template_doc = _load_template(template)
+    base_info = _load_base_document(template_doc) if result["mode"] == "D" else None
+    if result["mode"] == "D" and base_info is None:
+        frappe.throw(
+            _("This template is a base-document template but its base document is gone"),
+            frappe.ValidationError,
+        )
+    if base_info and output_format != "docx":
+        # The base file is OOXML; rebuilding it as PDF here would bypass the
+        # user's own layout, which is the whole point of mode D.
+        frappe.throw(
+            _("A base-document template can only be published as DOCX"),
+            frappe.ValidationError,
+        )
+
     doc_title = title or f"{template_doc.get('title')} - {source_name}"
     safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in doc_title)
     footer_note = f"{source_doctype} {source_name} · 待人工复核"
 
     if output_format == "docx":
-        from suite.document_studio import docx_render
+        if base_info:
+            from suite.document_studio import base_doc as base_doc_module
 
-        data, docx_warnings = docx_render.build_docx(
-            str(template_doc.get("content") or ""),
-            {item["key"]: item for item in result["blocks"]},
-            doc_title,
-            footer_note=footer_note,
-            labels=_table_labels(source_doctype, result["blocks"]),
-            core={
-                "title": doc_title,
-                "subject": f"{source_doctype} {source_name}",
-                "comments": (
-                    f"template={template} template_hash={result['template_version']['hash']} "
-                    f"snapshot={result['snapshot_hash'] or ''} mode={result['mode']}"
-                ),
-                "author": frappe.session.user,
-                "keywords": f"Document Studio,{result['mode']}",
-            },
-        )
+            # Empty values are deliberately withheld from the filler so the token
+            # stays visible in the output instead of leaving a silent gap.
+            values = {
+                item["key"]: item["value"]
+                for item in result["blocks"]
+                if item["type"] != "review" and str(item["value"] or "").strip()
+            }
+            data, fill_report = base_doc_module.fill(
+                base_info["data"], values, expected_keys=base_info["keys"]
+            )
+            result["base_fill"] = fill_report
+            if fill_report["leftover"] and not int(approved or 0):
+                return {
+                    **result,
+                    "status": "needs_review",
+                    "published": False,
+                    "reason": "The base document still has unfilled tokens: "
+                    + ", ".join(fill_report["leftover"]),
+                }
+            if fill_report["leftover"]:
+                result["warnings"] = list(result["warnings"]) + [
+                    "Published with tokens left unfilled: "
+                    + ", ".join(fill_report["leftover"])
+                ]
+            docx_warnings: list[str] = []
+        else:
+            from suite.document_studio import docx_render
+
+            data, docx_warnings = docx_render.build_docx(
+                str(template_doc.get("content") or ""),
+                {item["key"]: item for item in result["blocks"]},
+                doc_title,
+                footer_note=footer_note,
+                labels=_table_labels(source_doctype, result["blocks"]),
+                core={
+                    "title": doc_title,
+                    "subject": f"{source_doctype} {source_name}",
+                    "comments": (
+                        f"template={template} template_hash={result['template_version']['hash']} "
+                        f"snapshot={result['snapshot_hash'] or ''} mode={result['mode']}"
+                    ),
+                    "author": frappe.session.user,
+                    "keywords": f"Document Studio,{result['mode']}",
+                },
+            )
         result["warnings"] = list(result["warnings"]) + docx_warnings
         stored = store_file_to_drive(
             f"{safe}.docx"[:140],
