@@ -12,6 +12,7 @@
   "content",
   "source_doctype",
   "source_field",
+  "table_fields",
   "format",
   "permlevel",
   "ai_editable",
@@ -60,6 +61,12 @@
    "fieldname": "source_field",
    "fieldtype": "Data",
    "label": "Source Field"
+  },
+  {
+   "description": "Comma-separated child fieldnames; renders a real table in DOCX output",
+   "fieldname": "table_fields",
+   "fieldtype": "Small Text",
+   "label": "Table Fields"
   },
   {
    "default": "text",

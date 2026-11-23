@@ -817,6 +817,7 @@ def list_template_blocks(template: str) -> list[dict]:
             "label": row.label,
             "source_doctype": row.source_doctype,
             "source_field": row.source_field,
+            "table_fields": row.get("table_fields") or "",
             "format": row.format,
             "permlevel": row.permlevel,
             "ai_editable": row.ai_editable,
@@ -856,8 +857,9 @@ def generate_blocks(
     approved: int | None = 0,
     quote_refs: str | None = None,
     title: str | None = None,
+    output_format: str = "pdf",
 ) -> dict:
-    """Render a block template into a Drive PDF plus a DS Generation row."""
+    """Render a block template into a Drive PDF/DOCX plus a DS Generation row."""
     from suite.document_studio.blocks import publish_blocks
 
     return publish_blocks(
@@ -868,6 +870,7 @@ def generate_blocks(
         approved or 0,
         _parse_quote_refs(quote_refs),
         title,
+        output_format,
     )
 # ── P3: grounded AI test-outline workflow ────────────────────────────────────
 
