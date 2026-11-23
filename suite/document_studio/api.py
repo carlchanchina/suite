@@ -774,3 +774,98 @@ def get_child_rows(
     from suite.document_studio.sources import build_child_snapshot
 
     return build_child_snapshot(parent_doctype, parent_name, child_table, expected_modified)
+
+
+# ── Content blocks (modes A/B/C) ─────────────────────────────────────────────
+#
+# A template body references blocks as {{block:key}}. The block mix decides the
+# generation mode, so there is no second template engine and no per-mode API.
+
+
+def _parse_quote_refs(quote_refs: Any) -> dict | None:
+    """Accept a JSON object from the client; never accept a file path."""
+    if not quote_refs:
+        return None
+    if isinstance(quote_refs, str):
+        quote_refs = json.loads(quote_refs)
+    if not isinstance(quote_refs, dict):
+        frappe.throw(_("quote_refs must be an object keyed by block key"), frappe.ValidationError)
+    if len(quote_refs) > 50:
+        frappe.throw(_("Too many quote references"), frappe.ValidationError)
+    clean: dict[str, dict] = {}
+    for key, ref in quote_refs.items():
+        if not isinstance(ref, dict):
+            frappe.throw(_("Each quote reference must be an object"), frappe.ValidationError)
+        clean[str(key)] = {
+            "doctype": str(ref.get("doctype") or "")[:64],
+            "name": str(ref.get("name") or "")[:140],
+            "field": str(ref.get("field") or "")[:140],
+        }
+    return clean
+
+
+@frappe.whitelist()
+def list_template_blocks(template: str) -> list[dict]:
+    """Readable blocks of one template, in display order."""
+    from suite.document_studio.blocks import _load_template
+
+    doc = _load_template(template)
+    return [
+        {
+            "key": row.key,
+            "block_type": row.block_type,
+            "label": row.label,
+            "source_doctype": row.source_doctype,
+            "source_field": row.source_field,
+            "format": row.format,
+            "permlevel": row.permlevel,
+            "ai_editable": row.ai_editable,
+            "requires_review": row.requires_review,
+            "max_chars": row.max_chars,
+        }
+        for row in doc.get("blocks") or []
+    ]
+
+
+@frappe.whitelist()
+def preview_blocks(
+    template: str,
+    source_doctype: str,
+    source_name: str,
+    expected_modified: str,
+    quote_refs: str | None = None,
+) -> dict:
+    """Render a block template read-only. Nothing is stored."""
+    from suite.document_studio.blocks import render_blocks
+
+    return render_blocks(
+        template,
+        source_doctype,
+        source_name,
+        expected_modified,
+        _parse_quote_refs(quote_refs),
+    )
+
+
+@frappe.whitelist(methods=["POST"])
+def generate_blocks(
+    template: str,
+    source_doctype: str,
+    source_name: str,
+    expected_modified: str,
+    approved: int | None = 0,
+    quote_refs: str | None = None,
+    title: str | None = None,
+) -> dict:
+    """Render a block template into a Drive PDF plus a DS Generation row."""
+    from suite.document_studio.blocks import publish_blocks
+
+    return publish_blocks(
+        template,
+        source_doctype,
+        source_name,
+        expected_modified,
+        approved or 0,
+        _parse_quote_refs(quote_refs),
+        title,
+    )

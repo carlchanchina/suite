@@ -35,12 +35,12 @@
    "reqd": 1
   },
   {
+   "description": "Legacy placeholder mapping; block templates carry their own field mapping",
    "fieldname": "mapping",
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Mapping",
-   "options": "DS Data Mapping",
-   "reqd": 1
+   "options": "DS Data Mapping"
   },
   {
    "fieldname": "source_doctype",

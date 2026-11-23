@@ -206,20 +206,19 @@ def _inject_cjk_font(html: str) -> str:
     return _CJK_FONT_OVERRIDE.replace("</style></head>", "</style>") + html
 
 
-def render_pdf(doctype: str, name: str, print_format: str | None = None) -> bytes:
-    """Render a Print Format to PDF bytes via wkhtmltopdf.
+def render_pdf_from_html(html: str) -> bytes:
+    """Convert already-escaped HTML to PDF with the same hardening as render_pdf.
 
-    Uses render_html() (Frappe's native Jinja print rendering, with its own
-    permission checks) and feeds the resulting HTML to frappe.utils.pdf.get_pdf,
-    which is a pure pdfkit/wkhtmltopdf path. This avoids get_print's optional
-    Chrome engine that would download Chromium on first use on this bench.
-    The business record is never written.
+    Callers must build the HTML themselves (Document Studio block templates do)
+    and must have escaped every substitution before calling this. External CSS,
+    external URLs and remote script/link tags are stripped so an offline bench
+    cannot block on DNS, and the CJK font override is applied so Chinese text
+    stays readable and searchable.
     """
     from frappe.utils.pdf import get_pdf
 
-    html = render_html(doctype, name, print_format)["html"]
-    if not html.strip():
-        frappe.throw(_("Print renderer returned no HTML to convert"), frappe.ValidationError)
+    if not (html or "").strip():
+        frappe.throw(_("Renderer returned no HTML to convert"), frappe.ValidationError)
     # Strip external CSS references so an offline bench does not fail on DNS.
     html = _EXTERNAL_CSS_RE.sub("", html)
     html = _EXTERNAL_URL_RE.sub("url()", html)
@@ -229,7 +228,21 @@ def render_pdf(doctype: str, name: str, print_format: str | None = None) -> byte
     if isinstance(pdf, str):
         pdf = pdf.encode("utf-8")
     if not pdf:
-        frappe.throw(_("Print renderer returned no PDF"), frappe.ValidationError)
+        frappe.throw(_("Renderer returned no PDF"), frappe.ValidationError)
     if len(pdf) > MAX_PDF_BYTES:
         frappe.throw(_("Rendered PDF is too large"), frappe.ValidationError)
     return pdf
+
+
+def render_pdf(doctype: str, name: str, print_format: str | None = None) -> bytes:
+    """Render a Print Format to PDF bytes via wkhtmltopdf.
+
+    Uses render_html() (Frappe's native Jinja print rendering, with its own
+    permission checks) and feeds the resulting HTML to frappe.utils.pdf.get_pdf,
+    which is a pure pdfkit/wkhtmltopdf path. This avoids get_print's optional
+    Chrome engine that would download Chromium on first use on this bench.
+    The business record is never written.
+    """
+    html = render_html(doctype, name, print_format)["html"]
+    return render_pdf_from_html(html)
+

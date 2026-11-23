@@ -9,6 +9,7 @@
   "description",
   "category",
   "content",
+  "blocks",
   "placeholders",
   "is_active"
  ],
@@ -38,13 +39,18 @@
    "reqd": 1
   },
   {
+   "fieldname": "blocks",
+   "fieldtype": "Table",
+   "label": "Content Blocks",
+   "options": "DS Template Block"
+  },
+  {
    "fieldname": "placeholders",
    "fieldtype": "JSON",
    "label": "Placeholders",
    "no_copy": 1,
    "read_only": 1
-  },
-  {
+  },  {
    "default": "1",
    "fieldname": "is_active",
    "fieldtype": "Check",
@@ -55,7 +61,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-15 00:00:00.000000",
+ "modified": "2026-11-23 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Document Studio",
  "name": "DS Template",
