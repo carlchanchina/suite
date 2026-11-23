@@ -86,12 +86,14 @@ def format_value(value: Any, fmt: str | None) -> str:
     return str(value)
 
 
-def _paragraphs(text: str) -> str:
-    """Escape text and turn blank-line separated chunks into paragraphs."""
+def _inline(text: str) -> str:
+    """Escape text and keep it inline.
+
+    A block may sit inside the template's own <p> element, so it must not emit
+    block-level tags of its own; blank lines become <br><br> instead.
+    """
     chunks = [chunk.strip() for chunk in str(text or "").split("\n\n")]
-    return "".join(
-        f"<p>{html.escape(chunk).replace(chr(10), '<br>')}</p>" for chunk in chunks if chunk
-    )
+    return "<br><br>".join(html.escape(chunk).replace("\n", "<br>") for chunk in chunks if chunk)
 
 
 def _fact_value(block: Any, snapshot: dict[str, Any]) -> tuple[str, list[str]]:
@@ -149,7 +151,7 @@ def render_block(
 
     if block_type == "fixed":
         result["value"] = content
-        result["html"] = _paragraphs(content)
+        result["html"] = _inline(content)
         result["source"] = "fixed"
         return result
 
@@ -159,12 +161,12 @@ def render_block(
         result["source"] = f"{_get(block, 'source_doctype') or ''}.{_get(block, 'source_field') or ''}"
         if value:
             result["value"] = value
-            result["html"] = f"<p>{html.escape(value)}</p>"
+            result["html"] = _inline(value)
         else:
             # Never invent a value: fall back to the block's own prose or an em dash.
             fallback = content.strip() or "—"
             result["value"] = fallback
-            result["html"] = f"<p>{html.escape(fallback)}</p>"
+            result["html"] = _inline(fallback)
             result["status"] = "empty"
         return result
 
@@ -172,17 +174,17 @@ def render_block(
         if quote_resolver is None:
             result["status"] = "missing_ref"
             result["warnings"].append("no reference supplied for this block")
-            result["html"] = f"<p>{html.escape(content.strip() or '—')}</p>"
+            result["html"] = _inline(content.strip() or '—')
             return result
         value, warnings = quote_resolver(key)
         result["warnings"] = warnings
         result["source"] = "quote"
         if value:
             result["value"] = value
-            result["html"] = _paragraphs(value)
+            result["html"] = _inline(value)
             return result
         result["status"] = "missing_ref"
-        result["html"] = f"<p>{html.escape(content.strip() or '—')}</p>"
+        result["html"] = _inline(content.strip() or '—')
         return result
 
     if block_type == "ai":
@@ -202,11 +204,11 @@ def render_block(
         if status == "ok" and text:
             limit = int(_get(block, "max_chars") or 600)
             result["value"] = text[:limit]
-            result["html"] = _paragraphs(result["value"])
+            result["html"] = _inline(result["value"])
         else:
             # Draft stays empty on purpose — a human fills it in review.
             result["value"] = ""
-            result["html"] = f"<p>{html.escape(content.strip() or '［待人工补充］')}</p>"
+            result["html"] = _inline(content.strip() or '［待人工补充］')
         return result
 
     if block_type == "review":
@@ -353,6 +355,49 @@ def _ai_generator(settings: dict[str, Any]):
     return generate
 
 
+def _child_snapshots(
+    source_doctype: str,
+    source_name: str,
+    expected_modified: str,
+    blocks: list[Any],
+) -> dict[str, Any]:
+    """Load allowlisted child tables that a ``table.field`` block refers to.
+
+    ``build_snapshot`` skips Table fields by design (they are not scalar values),
+    so child rows are fetched through the dedicated permission-checked adapter.
+    """
+    out: dict[str, Any] = {}
+    allowed = getattr(sources, "ALLOWED_CHILD_TABLES", {}) or {}
+    child_doctypes = allowed.get(source_doctype, ())
+    if not child_doctypes:
+        return out
+
+    # ALLOWED_CHILD_TABLES lists child DocTypes ("Quotation Item"), while a
+    # block refers to the parent's table field ("items.item_name"), so the
+    # fieldname has to come from the parent's own meta.
+    meta = frappe.get_meta(source_doctype)
+    for df in meta.fields:
+        if df.fieldtype not in ("Table", "Table MultiSelect"):
+            continue
+        if df.options not in child_doctypes:
+            continue
+        fieldname = df.fieldname
+        wanted = any(
+            str(_get(b, "source_field") or "").startswith(f"{fieldname}.") for b in blocks
+        )
+        if not wanted:
+            continue
+        try:
+            out[fieldname] = sources.build_child_snapshot(
+                source_doctype, source_name, df.options, expected_modified
+            )
+        except Exception:
+            # A child table the caller cannot read stays absent, and the block
+            # reports "not readable" instead of guessing.
+            out[fieldname] = []
+    return out
+
+
 def render_blocks(
     template: str,
     source_doctype: str,
@@ -385,6 +430,9 @@ def render_blocks(
     snapshot: dict[str, Any] = {}
     if types & {"fact", "ai"}:
         snapshot = sources.build_snapshot(source_doctype, source_name, expected_modified)
+        snapshot.update(
+            _child_snapshots(source_doctype, source_name, expected_modified, blocks)
+        )
 
     resolver = _quote_resolver(quote_refs) if "quote" in types else None
     generator = _ai_generator(ai_client.load_settings()) if "ai" in types else None
@@ -475,7 +523,7 @@ def publish_blocks(
     doc_title = title or f"{template_doc.get('title')} - {source_name}"
     pdf = render_pdf_from_html(_wrap_document(result["html"], doc_title))
 
-    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in f"{source_name}-{doc_title}")
+    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in doc_title)
     stored = store_pdf_to_drive(f"{safe}.pdf"[:140], pdf, doc_title)
 
     generation = frappe.new_doc("DS Generation")

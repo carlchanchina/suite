@@ -150,7 +150,8 @@ def test_fixed_block_escapes_markup():
 
 def test_fixed_block_splits_paragraphs():
     item = blocks.render_block(block(content="第一段\n\n第二段"))
-    assert item["html"].count("<p>") == 2
+    assert "<br><br>" in item["html"]
+    assert "<p>" not in item["html"]
 
 
 # ── fact blocks ──────────────────────────────────────────────────────────────
