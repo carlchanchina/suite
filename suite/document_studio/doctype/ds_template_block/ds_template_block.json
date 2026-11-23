@@ -1,0 +1,113 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-11-23 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "block_type",
+  "key",
+  "label",
+  "content",
+  "source_doctype",
+  "source_field",
+  "format",
+  "permlevel",
+  "ai_editable",
+  "requires_review",
+  "max_chars"
+ ],
+ "fields": [
+  {
+   "default": "fixed",
+   "fieldname": "block_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Block Type",
+   "options": "fixed\nfact\nquote\nai\nreview",
+   "reqd": 1
+  },
+  {
+   "description": "Referenced from template body as {{block:key}}",
+   "fieldname": "key",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Key",
+   "reqd": 1
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Label"
+  },
+  {
+   "description": "Fixed text, or the instruction/fallback for fact/ai blocks",
+   "fieldname": "content",
+   "fieldtype": "Text",
+   "label": "Content"
+  },
+  {
+   "description": "Allowlisted source DocType for fact and quote blocks",
+   "fieldname": "source_doctype",
+   "fieldtype": "Link",
+   "label": "Source DocType",
+   "options": "DocType"
+  },
+  {
+   "description": "Field name on the source; use child_table.field for child rows",
+   "fieldname": "source_field",
+   "fieldtype": "Data",
+   "label": "Source Field"
+  },
+  {
+   "default": "text",
+   "fieldname": "format",
+   "fieldtype": "Select",
+   "label": "Format",
+   "options": "text\ndate\ndatetime\nnumber"
+  },
+  {
+   "default": "0",
+   "description": "Minimum field permission level required to read this block",
+   "fieldname": "permlevel",
+   "fieldtype": "Int",
+   "label": "Permlevel"
+  },
+  {
+   "default": "0",
+   "description": "Only AI blocks honour this; all other blocks are never model-written",
+   "fieldname": "ai_editable",
+   "fieldtype": "Check",
+   "label": "AI Editable"
+  },
+  {
+   "default": "0",
+   "fieldname": "requires_review",
+   "fieldtype": "Check",
+   "label": "Requires Human Review"
+  },
+  {
+   "default": "600",
+   "description": "Upper bound for AI-generated text in this block",
+   "fieldname": "max_chars",
+   "fieldtype": "Int",
+   "label": "Max Chars"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-11-23 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Document Studio",
+ "name": "DS Template Block",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "idx",
+ "sort_order": "ASC",
+ "states": []
+}
