@@ -103,7 +103,9 @@ class TestPrintAdapterAllowlist:
             print_adapter._guard("Lead", "LEAD-1", None)
 
     def test_allowed_doctypes_exact(self):
-        assert print_adapter.PRINT_ALLOWED_DOCTYPES == ("Quotation", "Customer")
+        # Test Request joined the print allowlist with the commission form
+        # (委托单); the tuple is exact so an unvetted doctype cannot slip in.
+        assert print_adapter.PRINT_ALLOWED_DOCTYPES == ("Quotation", "Customer", "Test Request")
 
     def test_missing_record_rejected(self, pf, monkeypatch):
         monkeypatch.setattr(
