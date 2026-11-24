@@ -13,6 +13,11 @@
  */
 import { computed, ref } from 'vue'
 import { Badge, Button, FormControl } from 'frappe-ui'
+// frappe-ui marks this family experimental; mail already ships it, so it is
+// the editor this build actually carries. The menu is narrowed to the tags
+// the server sanitiser keeps (see suite/document_studio/richtext.py) -- an
+// offered button whose markup gets stripped on print would be a lie.
+import { TextEditor } from 'frappe-ui/experimental'
 import { translate as __ } from '@/boot/translation'
 import {
   BLOCK_TYPE_HINTS,
@@ -45,6 +50,38 @@ const keyUsageHint = __('Used as {{block:key}} in the document.')
 
 const missing = computed(() => tokensWithoutBlock(props.tokens, props.blocks))
 const active = computed(() => (expanded.value >= 0 ? props.blocks[expanded.value] : null))
+
+/** Menu items the server keeps. Anything else would print as plain text. */
+const richMenu = [
+  'Paragraph',
+  'Separator',
+  ['Bold', 'Italic', 'Underline', 'Strikethrough'],
+  'Separator',
+  ['Bullet List', 'Numbered List'],
+]
+
+/**
+ * Blocks saved before this editor existed hold plain text. Feeding that
+ * straight into the editor collapses every newline, so blank lines become
+ * paragraphs and single ones become line breaks -- the shape the print path
+ * gives them anyway.
+ */
+function toEditorHtml(content: unknown): string {
+  const raw = String(content ?? '')
+  if (!raw) return ''
+  if (/<\/?[a-z][^>]*>/i.test(raw)) return raw
+  return raw
+    .split(/\n{2,}/)
+    .map((paragraph) => {
+      const escaped = paragraph
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br>')
+      return `<p>${escaped}</p>`
+    })
+    .join('')
+}
 
 const typeOptions = computed(() =>
   (props.options?.block_types || ['fixed', 'fact', 'quote', 'ai', 'review']).map((type) => ({
@@ -436,7 +473,25 @@ const needsSource = computed(
           </template>
 
           <div class="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+            <div v-if="row.block_type === 'fixed'" class="flex flex-col gap-1.5">
+              <label class="block text-xs text-ink-gray-5">{{ __('Text') }}</label>
+              <TextEditor
+                :content="toEditorHtml(row.content)"
+                :fixed-menu="richMenu"
+                :placeholder="__('Write this clause here')"
+                editor-class="prose-sm min-h-[6rem] max-w-none rounded-b-6 border border-t-0 border-outline-gray-2 p-2"
+                @change="(value: string) => patch(index, { content: value })"
+              />
+              <p class="text-xs text-ink-gray-5">
+                {{
+                  __(
+                    'Bold, italic and lists are kept; anything else is stripped when the document prints.',
+                  )
+                }}
+              </p>
+            </div>
             <FormControl
+              v-else
               :model-value="row.content"
               type="textarea"
               :rows="3"

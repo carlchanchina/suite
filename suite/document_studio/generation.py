@@ -9,6 +9,8 @@ provenance record for the draft. No function here writes to the source
 business documents — ERPNext quotations stay read-only throughout.
 """
 
+from typing import Any
+
 import frappe
 from frappe import _
 
@@ -312,6 +314,9 @@ def generate_print_output(
         name,
         title=title or file_name,
         drive_file=drive_file.name,
+        content=pdf,
+        file_name=file_name,
+        mime_type="application/pdf",
         generation=generation_name,
     )
 
@@ -337,30 +342,49 @@ def announce_output(
     *,
     title: str,
     drive_file: str,
+    content: bytes | None = None,
+    file_name: str | None = None,
+    mime_type: str = "application/pdf",
     generation: str | None = None,
-) -> bool:
+) -> dict[str, Any]:
     """Leave a pointer to a generated file on the source record.
 
-    A file that only lives in the author's own Drive folder is invisible to the
-    colleague who prints the contract, so every generation also writes a
-    timeline entry linking to it. The Drive File is deliberately NOT re-pointed
-    with ``attached_to_*``: its ``file_url`` is a Drive entity path, and
-    Frappe's attachment downloader would turn that into a dead link.
+    Two things happen, and they are deliberately not the same row:
+
+    * a timeline comment links to the Drive copy -- the archive that lives in
+      the document library;
+    * when ``content`` is supplied, the same bytes are written once more under
+      ``private/files`` and attached to the record, so the colleague printing
+      the contract finds the file in the attachment panel instead of hunting
+      through Drive.
+
+    They cannot share one File row. A Drive file's ``file_url`` is a bare
+    entity path (``/d39104df25``): Frappe's attachment widget renders that as
+    a dead link, and re-pointing the url would break Drive's own downloader.
+    So the attachment is a second copy on local storage -- a few tens of kB
+    per document, paid once, in exchange for an attachment area that actually
+    works.
 
     Best effort by design — the file is already stored, so a failure here is
-    reported as False instead of failing a successful generation.
+    reported, never raised, and never fails a successful generation.
     """
     from html import escape as html_escape
 
     from frappe.utils import get_url
 
+    result: dict[str, Any] = {
+        "comment": False,
+        "attachment": None,
+        "attachment_url": None,
+    }
     if not source_doctype or not source_name or not drive_file:
-        return False
+        return result
+    if not frappe.db.exists(source_doctype, source_name):
+        return result
+    if not frappe.has_permission(source_doctype, "read", doc=source_name):
+        return result
+
     try:
-        if not frappe.db.exists(source_doctype, source_name):
-            return False
-        if not frappe.has_permission(source_doctype, "read", doc=source_name):
-            return False
         url = get_url(f"/drive/f/{drive_file}")
         lines = [
             _("Generated document: {0}").format(
@@ -378,12 +402,54 @@ def announce_output(
                 "content": "<br>".join(lines),
             }
         ).insert(ignore_permissions=True)
-        return True
+        result["comment"] = True
     except Exception:
         frappe.logger("document_studio").warning(
             "Could not announce output on %s %s", source_doctype, source_name, exc_info=True
         )
-        return False
+
+    if content:
+        try:
+            from frappe.utils.file_manager import save_file
+
+            stored = save_file(
+                _stamped_attachment_name(file_name or f"{title}", mime_type),
+                content,
+                source_doctype,
+                source_name,
+                folder="Home/Attachments",
+                is_private=1,
+            )
+            if stored is not None:
+                result["attachment"] = stored.name
+                result["attachment_url"] = stored.file_url
+        except Exception:
+            frappe.logger("document_studio").warning(
+                "Could not attach output to %s %s", source_doctype, source_name, exc_info=True
+            )
+
+    return result
+
+
+def _stamped_attachment_name(file_name: str, mime_type: str) -> str:
+    """Name the attachment with its generation time.
+
+    A record that is regenerated keeps every earlier copy, and a panel full of
+    identically named files is useless. The timestamp is what tells them
+    apart.
+    """
+    import os
+
+    # `now()`, not `now_datetime()`: the stamp is read by people, and Frappe
+    # stores UTC. A contract generated at 15:00 in Shanghai must not be named
+    # 07:00.
+    from frappe.utils import now
+
+    stem, suffix = os.path.splitext(str(file_name or "").strip())
+    if not suffix:
+        suffix = ".pdf" if mime_type == "application/pdf" else ""
+    stamp = str(now())[:19].replace(" ", "-").replace(":", "")
+    return f"{(stem or 'document')[:110]}_{stamp}{suffix}"
 
 
 def store_pdf_to_drive(file_name: str, pdf: bytes, title: str | None = None) -> dict:
@@ -476,7 +542,6 @@ def _delete_drive_blob_quiet(manager, drive_file) -> None:
     except Exception:
         # Cleanup is best-effort; never mask the original generation failure.
         pass
-
 
 def _unlink_quiet(path: str) -> None:
     """Best-effort removal of a temporary render file."""

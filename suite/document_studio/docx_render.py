@@ -32,6 +32,10 @@ BODY_SIZE = 10.5
 HEADING_SIZES = {"h1": 16, "h2": 14, "h3": 12, "h4": 11}
 VOID_TAGS = {"br", "hr", "img", "meta", "link", "input", "col"}
 
+# Tags that end the line they appear on. Everything else (b, i, u, s, br,
+# plain text) stays inside the paragraph already being filled.
+BLOCK_LEVEL_TAGS = {"p", "div", "ul", "ol", "li", "table", "hr"} | set(HEADING_SIZES)
+
 BLOCK_RE = re.compile(BLOCK_REF_PATTERN)
 
 
@@ -117,6 +121,9 @@ class _Writer:
         self.printed_blocks: set[str] = set()
         self.written_tables: set[str] = set()
         self.table_queue: list[str] = []
+        # Blocks whose content starts a new paragraph (a <p> or a list) rather
+        # than continuing the line they are referenced from.
+        self.block_html_queue: list[list[Node]] = []
         self.template_root: Node | None = None
         self._referenced_cache: set[str] | None = None
 
@@ -132,12 +139,20 @@ class _Writer:
     def _add_runs(self, paragraph, nodes, bold=False, italic=False, size=None):
         for node in nodes:
             if isinstance(node, str):
+                # Once a reference on this line pulls in a paragraph or a list,
+                # the text that follows it belongs after that block, not back
+                # in the line being filled.
+                after_block: list[Any] | None = None
                 for kind, value in _split_block_refs(node):
                     if kind == "text":
-                        if value:
+                        if not value:
+                            continue
+                        if after_block is None:
                             self._style_run(
                                 paragraph.add_run(value), bold=bold, italic=italic, size=size
                             )
+                        else:
+                            after_block.append(value)
                         continue
                     block = self.blocks.get(value)
                     if not block or block.get("type") == "review":
@@ -150,11 +165,12 @@ class _Writer:
                         self.table_queue.append(value)
                         continue
                     self.printed_blocks.add(value)
-                    text = str(block.get("value") or "")
-                    if text:
-                        self._style_run(
-                            paragraph.add_run(text), bold=bold, italic=italic, size=size
-                        )
+                    if self._write_block_content(paragraph, block, bold=bold, italic=italic, size=size):
+                        after_block = after_block if after_block is not None else []
+                if after_block:
+                    trailing = Node("p")
+                    trailing.children = after_block
+                    self.block_html_queue.append([trailing])
                 continue
             if not isinstance(node, Node):
                 continue
@@ -174,6 +190,49 @@ class _Writer:
             else:
                 self._add_runs(paragraph, node.children, bold, italic, size)
 
+    def _write_block_content(self, paragraph, block, bold=False, italic=False, size=None):
+        """Write one block's content where its `{{block:key}}` reference sits.
+
+        The block carries both ``value`` (plain text from the data mapping) and
+        ``html`` (the same text plus the formatting its author typed, already
+        sanitised server-side). This used to print ``value`` only, which
+        silently dropped every bold run and every list -- the DOCX looked
+        nothing like the PDF of the same template.
+        """
+        html = str(block.get("html") or "")
+        nodes = parse_html(html).children if html else []
+        if not nodes:
+            text = str(block.get("value") or "")
+            if text:
+                self._style_run(paragraph.add_run(text), bold=bold, italic=italic, size=size)
+            return
+
+        inline: list[Any] = []
+        after_block: list[Any] = []
+        seen_block = False
+        for node in nodes:
+            if isinstance(node, Node) and node.tag.lower() in BLOCK_LEVEL_TAGS:
+                if inline:
+                    self._add_runs(paragraph, inline, bold, italic, size)
+                    inline = []
+                # A <p> or a list cannot live inside the paragraph we are
+                # filling, so it is emitted right after this one closes.
+                self.block_html_queue.append([node])
+                seen_block = True
+            elif seen_block:
+                # Text that follows a list arrives after it, not before: the
+                # paragraph being filled is already closed by then.
+                after_block.append(node)
+            else:
+                inline.append(node)
+        if inline:
+            self._add_runs(paragraph, inline, bold, italic, size)
+        if after_block:
+            trailing = Node("p")
+            trailing.children = after_block
+            self.block_html_queue.append([trailing])
+        return seen_block
+
     # -- block level ------------------------------------------------------
     def write(self, node: Node):
         for child in node.children:
@@ -181,6 +240,10 @@ class _Writer:
                 if child.strip():
                     paragraph = self.doc.add_paragraph()
                     self._add_runs(paragraph, [child])
+                    # A block referenced between two paragraphs queues its own
+                    # paragraphs; without this the list would be appended after
+                    # the *next* paragraph instead of here.
+                    self._flush_block_tables(paragraph)
                 continue
             self.write_node(child)
 
@@ -227,7 +290,15 @@ class _Writer:
         self._flush_block_tables(paragraph)
 
     def _flush_block_tables(self, paragraph=None):
-        """Emit tables for child-row blocks referenced in the last paragraph."""
+        """Emit tables and block-level content queued by the last paragraph."""
+        # Paragraphs from a rich-text block come first: they were referenced
+        # before any table the same line may have queued.
+        while self.block_html_queue:
+            pending, self.block_html_queue = self.block_html_queue, []
+            for nodes in pending:
+                for node in nodes:
+                    self.write_node(node)
+
         pending, self.table_queue = self.table_queue, []
         for key in pending:
             block = self.blocks.get(key)

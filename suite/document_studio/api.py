@@ -1112,3 +1112,62 @@ def outline_confirm(
     from suite.document_studio.outline import confirm_outline
 
     return confirm_outline(payload, digest, approved, steps)
+
+
+@frappe.whitelist()
+def latest_output(source_doctype: str, source_name: str) -> dict:
+    """The newest generated document for one record, for its own form.
+
+    This is what "write the result back to the record" means here, without a
+    schema change. `Test Request` cannot even run `updatedb` on a site that
+    installs Reli as-is -- it ships a field that is hidden *and* mandatory
+    with no default, which fails Doctype validation -- so a custom-field
+    write-back would be a per-site manual migration and a silent no-op
+    everywhere else. Reading the attachment and the generation row instead
+    keeps the business record untouched and works on any site.
+
+    Returns an empty dict when nothing was ever generated, so the form can
+    render nothing rather than an empty panel.
+    """
+    from suite.document_studio import sources
+
+    if source_doctype not in sources.ALLOWED_SOURCE_DOCTYPES:
+        return {}
+    if not frappe.db.exists(source_doctype, source_name):
+        return {}
+    if not frappe.has_permission(source_doctype, "read", doc=source_name):
+        return {}
+
+    generation = frappe.get_all(
+        "DS Generation",
+        filters={"source_doctype": source_doctype, "source_name": source_name, "state": "ready"},
+        fields=["name", "title", "output_file", "output_type", "creation"],
+        order_by="creation desc",
+        limit=1,
+    )
+    attachment = frappe.get_all(
+        "File",
+        filters={
+            "attached_to_doctype": source_doctype,
+            "attached_to_name": source_name,
+            "is_folder": 0,
+        },
+        fields=["name", "file_name", "file_url", "creation"],
+        order_by="creation desc",
+        limit=1,
+    )
+    if not generation and not attachment:
+        return {}
+
+    row = generation[0] if generation else {}
+    file_row = attachment[0] if attachment else {}
+    drive_route = f"/drive/f/{row['output_file']}" if row.get("output_file") else ""
+    return {
+        "title": row.get("title") or file_row.get("file_name") or "",
+        "generation": row.get("name") or "",
+        "output_type": row.get("output_type") or "",
+        "file_name": file_row.get("file_name") or "",
+        "file_url": file_row.get("file_url") or "",
+        "drive_route": drive_route,
+        "when": str(row.get("creation") or file_row.get("creation") or ""),
+    }

@@ -196,11 +196,37 @@ def test_format_value(value, fmt, expected):
 # ── fixed blocks ─────────────────────────────────────────────────────────────
 
 
-def test_fixed_block_escapes_markup():
+def test_fixed_block_drops_scripts_entirely():
+    # Script content is code, not prose: dropping the element *and* its text
+    # beats printing `alert(1)` in the middle of a contract.
     item = blocks.render_block(block(content="<script>alert(1)</script>检测"))
     assert item["status"] == "ok"
     assert "<script>" not in item["html"]
-    assert "&lt;script&gt;" in item["html"]
+    assert "alert(1)" not in item["html"]
+    assert item["html"] == "检测"
+
+
+def test_fixed_block_keeps_formatting_tags():
+    item = blocks.render_block(block(content="<b>重要</b>：<i>低温</i>试验"))
+    assert item["html"] == "<b>重要</b>：<i>低温</i>试验"
+
+
+def test_fixed_block_drops_attributes_and_unknown_tags():
+    item = blocks.render_block(
+        block(content='<span style="color:red" onclick="x()">红字</span><div>块</div>')
+    )
+    # The tags go, the words stay.
+    assert item["html"] == "红字块"
+
+
+def test_fact_block_values_are_still_escaped():
+    # A customer name is data. `<B>` must never become a tag.
+    item = blocks.render_block(
+        block(block_type="fact", source_field="customer"),
+        {"customer": "A<B>公司"},
+    )
+    assert "&lt;B&gt;" in item["html"]
+    assert "<B>" not in item["html"]
 
 
 def test_fixed_block_splits_paragraphs():
