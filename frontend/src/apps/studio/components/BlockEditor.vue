@@ -73,8 +73,8 @@ const sourceOptions = computed(() => [
 const TYPE_THEME: Record<string, string> = {
   fixed: 'gray',
   fact: 'blue',
-  quote: 'purple',
-  ai: 'orange',
+  quote: 'violet',
+  ai: 'amber',
   review: 'red',
 }
 

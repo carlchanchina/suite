@@ -307,7 +307,7 @@ usePageMeta(() => ({ title: appDocumentTitle(__('Templates'), 'Document Studio')
                 <div class="flex items-center gap-1.5">
                   <Badge
                     :label="template.mode || 'A'"
-                    :theme="template.mode === 'D' ? 'orange' : template.mode === 'C' ? 'purple' : 'blue'"
+                    :theme="template.mode === 'D' ? 'amber' : template.mode === 'C' ? 'violet' : 'blue'"
                     variant="subtle"
                   />
                   <span v-if="template.block_count" class="text-xs text-ink-gray-5">
@@ -381,7 +381,7 @@ usePageMeta(() => ({ title: appDocumentTitle(__('Templates'), 'Document Studio')
               v-for="token in baseTokens"
               :key="token"
               :label="token"
-              theme="orange"
+              theme="amber"
               variant="subtle"
             />
           </div>
