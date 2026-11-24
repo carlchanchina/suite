@@ -574,3 +574,24 @@ def test_block_token_warnings_quiet_when_base_tokens_match():
 def test_block_token_warnings_ignore_review_blocks_in_mode_d():
     warnings = blocks.block_token_warnings([block(key="rv", block_type="review")], "", ["rv"])
     assert warnings == []
+
+
+# ── child-row tables ─────────────────────────────────────────────────────────
+
+
+def test_table_html_escapes_cells_and_uses_labels():
+    markup = blocks._table_html(
+        [{"test_project": "<script>x</script>", "requested_quantity": "2"}],
+        ["test_project", "requested_quantity"],
+        {"test_project": "检测项目"},
+    )
+    assert "<th>检测项目</th>" in markup
+    assert "<th>requested_quantity</th>" in markup
+    assert "&lt;script&gt;x&lt;/script&gt;" in markup
+    assert "<script>" not in markup
+
+
+def test_table_html_falls_back_to_the_fieldname_without_a_label():
+    markup = blocks._table_html([{"qty": "1"}], ["qty"])
+    assert "<th>qty</th>" in markup
+    assert "<td>1</td>" in markup

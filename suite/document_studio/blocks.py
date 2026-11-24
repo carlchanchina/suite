@@ -380,6 +380,28 @@ def _table_columns(block: Any) -> list[str]:
     return [part.strip() for part in raw.replace("\n", ",").split(",") if part.strip()]
 
 
+def _table_html(rows: list[dict[str, str]], columns: list[str], labels: dict[str, str] | None = None) -> str:
+    """Render child rows as a real HTML table for the PDF path.
+
+    ``value`` keeps the inline ``a、b、c`` join for compact widgets, and the DOCX
+    writer builds its own table from ``table``/``rows``. The PDF path has no
+    such builder, so without this a commission's item list printed as one
+    comma-separated line.
+    """
+    headings = labels or {}
+    head = "".join(f"<th>{html.escape(str(headings.get(col) or col))}</th>" for col in columns)
+    body = "".join(
+        "<tr>"
+        + "".join(f"<td>{html.escape(str(row.get(col) or ''))}</td>" for col in columns)
+        + "</tr>"
+        for row in rows
+    )
+    return (
+        '<table class="ds-table"><thead><tr>'
+        f"{head}</tr></thead><tbody>{body}</tbody></table>"
+    )
+
+
 def _fact_value(
     block: Any, snapshot: dict[str, Any]
 ) -> tuple[str, list[str], list[dict[str, str]]]:
@@ -891,6 +913,13 @@ def render_blocks(
     generator = _ai_generator(ai_client.load_settings()) if "ai" in types else None
 
     rendered = [render_block(block, snapshot, resolver, generator) for block in blocks]
+    # Child-row blocks print as an inline join by default; a real table is what
+    # a PDF reader expects, and the column headings come from the child DocType.
+    if any(item.get("table") for item in rendered):
+        labels = _table_labels(source_doctype, rendered)
+        for item in rendered:
+            if item.get("table"):
+                item["html"] = _table_html(item["rows"], item["table"]["columns"], labels)
     raw_body = str(template_doc.get("content") or "")
     body, missing = compose_html(raw_body, rendered)
 
