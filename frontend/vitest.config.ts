@@ -1,7 +1,28 @@
+import { realpathSync } from "node:fs"
 import path from "node:path"
 
 import vue from "@vitejs/plugin-vue"
 import { defineConfig } from "vitest/config"
+
+/**
+ * node_modules is allowed through its REAL path, not `${__dirname}/node_modules`.
+ *
+ * Vite's dev server only serves files inside `server.fs.allow`, and Vitest loads
+ * setup files through that server. When node_modules is a symlink pointing
+ * outside the project (a shared dependency tree across worktrees), the requested
+ * `/@fs/<real path>` falls outside the allow list and every suite dies at setup
+ * with "Cannot find module … /@fs/…/node_modules/fake-indexeddb/auto/index.mjs".
+ * In a normal in-project install the realpath is the same directory, so this is
+ * a no-op there.
+ */
+const nodeModulesDir = (() => {
+	const own = path.resolve(__dirname, "node_modules")
+	try {
+		return realpathSync(own)
+	} catch {
+		return own
+	}
+})()
 
 export default defineConfig({
 	plugins: [vue()],
@@ -33,6 +54,9 @@ export default defineConfig({
 			"~icons/lucide/file-text": path.resolve(__dirname, "src/test/icon-stub.ts"),
 			"~icons/lucide/file-spreadsheet": path.resolve(__dirname, "src/test/icon-stub.ts"),
 		},
+	},
+	server: {
+		fs: { allow: [__dirname, nodeModulesDir] },
 	},
 	test: {
 		environment: "jsdom",
