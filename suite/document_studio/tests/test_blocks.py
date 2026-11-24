@@ -527,7 +527,14 @@ def test_block_token_warnings_skip_review_blocks_missing_from_body():
 
 def test_block_token_warnings_flag_plain_tokens():
     warnings = blocks.block_token_warnings([], "<p>{{ customer_name }}</p>")
-    assert any("is not a block reference" in warning for warning in warnings)
+    assert any("has no value source" in warning for warning in warnings)
+
+
+def test_block_token_warnings_accept_plain_tokens_fed_by_a_mapping():
+    warnings = blocks.block_token_warnings(
+        [], "<p>{{ customer_name }}</p>", mapped_tokens={"customer_name"}
+    )
+    assert warnings == []
 
 
 def test_block_token_warnings_quiet_when_aligned():

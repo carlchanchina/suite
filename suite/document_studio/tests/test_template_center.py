@@ -345,3 +345,27 @@ class TestTemplateBlocks(IntegrationTestCase):
         self.assertTrue(any(field["fieldname"] == "customer_name" for field in customer["fields"]))
         child = quotation["children"][0]
         self.assertEqual(child["parent_field"], "items")
+
+    def test_base_document_template_aligns_with_given_tokens(self):
+        """Mode D has no body: the tokens from the DOCX are what blocks match."""
+        attachment = frappe.get_doc(
+            {
+                "doctype": "File",
+                "file_name": "ds-blocks-base.docx",
+                "is_private": 1,
+                "content": b"placeholder",
+            }
+        ).insert()
+        self.addCleanup(frappe.delete_doc, "File", attachment.name, force=True)
+
+        name = save_template(title=_unique("Base Blocks"), base_document=attachment.name)
+        self.addCleanup(frappe.delete_doc, "DS Template", name["name"], force=True)
+
+        result = save_template(
+            name["name"],
+            blocks=json.dumps([{"key": "customer"}]),
+            document_tokens=json.dumps(["customer", "ghost"]),
+        )
+        self.assertEqual(result["mode"], "D")
+        self.assertTrue(any("ghost" in warning for warning in result["warnings"]))
+        self.assertFalse(any("template body" in warning for warning in result["warnings"]))

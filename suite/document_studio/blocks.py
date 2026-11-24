@@ -36,8 +36,9 @@ from typing import Any, Callable
 import frappe
 from frappe import _
 
-from suite.document_studio import ai_client, sources
+from suite.document_studio import ai_client, mapping_fill, sources
 from suite.document_studio.pattern import BLOCK_REF_PATTERN
+from suite.document_studio.rendering import render_content
 
 BLOCK_TYPES = ("fixed", "fact", "quote", "ai", "review")
 # Mode D keeps the user's own file, so only OOXML we can open and rewrite is
@@ -266,6 +267,7 @@ def block_token_warnings(
     blocks: list[Any],
     content: str | None = None,
     base_keys: list[str] | None = None,
+    mapped_tokens: set[str] | None = None,
 ) -> list[str]:
     """Compare a block list with the document and explain the gaps.
 
@@ -318,8 +320,13 @@ def block_token_warnings(
         warnings.append(f"Block {key} is not referenced by the template body; it will be appended at the end.")
 
     for token in _plain_placeholders(content):
+        # A plain placeholder is legitimate when the template's data mapping
+        # supplies it; only a token with no value source at all is a problem.
+        if mapped_tokens and token in mapped_tokens:
+            continue
         warnings.append(
-            f"{{{{{token}}}}} is not a block reference, so it is printed as written; use {{{{block:{token}}}}} instead."
+            f"{{{{{token}}}}} has no value source: add a data mapping row for it, "
+            f"or replace it with {{{{block:{token}}}}}."
         )
     return warnings
 
@@ -841,13 +848,22 @@ def render_blocks(
     """Render a block template against one authorized source record.
 
     Read-only: no DS Generation row, no Drive file. ``status`` is ``ok``,
-    ``no_blocks`` (legacy placeholder template) or ``partial`` (some block could
-    not be filled). Unfilled blocks never receive invented content.
+    ``no_blocks`` (nothing to render), ``partial`` (some block or placeholder
+    could not be filled) — unfilled content never receives invented values.
+
+    Templates written before content blocks carry plain ``{{token}}``
+    placeholders fed by a DS Data Mapping. Blocks win; the mapping fills the
+    rest, so a template can migrate one field at a time instead of all at once.
     """
     template_doc = _load_template(template)
     blocks = list(template_doc.get("blocks") or [])
     base_info = _load_base_document(template_doc)
-    if not blocks:
+    # Mode D rebuilds the user's own DOCX, so the HTML body and its mapping are
+    # irrelevant there; only the block tokens are filled.
+    legacy_mapping = (
+        None if base_info else mapping_fill.find_mapping(template_doc.name, source_doctype)
+    )
+    if not blocks and legacy_mapping is None:
         return {
             "status": "no_blocks",
             "mode": "D" if base_info else None,
@@ -864,17 +880,29 @@ def render_blocks(
     mode = detect_mode(blocks, base_info and base_info["name"])
     types = {str(_get(b, "block_type") or "") for b in blocks}
     snapshot: dict[str, Any] = {}
-    if types & {"fact", "ai"}:
+    if types & {"fact", "ai"} or legacy_mapping is not None:
         snapshot = sources.build_snapshot(source_doctype, source_name, expected_modified)
-        snapshot.update(
-            _child_snapshots(source_doctype, source_name, expected_modified, blocks)
-        )
+        if types & {"fact", "ai"}:
+            snapshot.update(
+                _child_snapshots(source_doctype, source_name, expected_modified, blocks)
+            )
 
     resolver = _quote_resolver(quote_refs) if "quote" in types else None
     generator = _ai_generator(ai_client.load_settings()) if "ai" in types else None
 
     rendered = [render_block(block, snapshot, resolver, generator) for block in blocks]
-    body, missing = compose_html(str(template_doc.get("content") or ""), rendered)
+    raw_body = str(template_doc.get("content") or "")
+    body, missing = compose_html(raw_body, rendered)
+
+    unmapped: list[str] = []
+    # The DOCX writer resolves block tokens itself, so it needs the body with
+    # the mapping already applied but the ``{{block:key}}`` references intact.
+    body_source = raw_body
+    if legacy_mapping is not None:
+        values = mapping_fill.build_values(legacy_mapping, snapshot.get)
+        body, unresolved = render_content(body, values)
+        body_source, _ = render_content(raw_body, values)
+        unmapped = mapping_fill.unmapped_tokens(unresolved)
 
     warnings: list[str] = []
     for item in rendered:
@@ -882,6 +910,8 @@ def render_blocks(
             warnings.append(f"{item['key']}: {warning}")
     if missing:
         warnings.append("Unresolved block references: " + ", ".join(sorted(set(missing))))
+    if unmapped:
+        warnings.append("No value for placeholders: " + ", ".join(unmapped))
 
     placeholders: list[dict[str, Any]] = []
     if base_info:
@@ -892,7 +922,7 @@ def render_blocks(
         body = _base_preview_html(placeholders, str(base_info.get("file_name") or ""))
 
     statuses = {item["status"] for item in rendered}
-    if statuses & {"pending", "missing_ref", "blocked", "unsupported"}:
+    if statuses & {"pending", "missing_ref", "blocked", "unsupported"} or unmapped:
         status = "partial"
     else:
         status = "ok"
@@ -901,6 +931,7 @@ def render_blocks(
         "status": status,
         "mode": mode,
         "html": body,
+        "body_source": body_source,
         "blocks": rendered,
         "warnings": warnings,
         "requires_review": any(item["requires_review"] for item in rendered),
@@ -951,7 +982,11 @@ def publish_blocks(
     """
     from hashlib import sha256
 
-    from suite.document_studio.generation import store_file_to_drive, store_pdf_to_drive
+    from suite.document_studio.generation import (
+        announce_output,
+        store_file_to_drive,
+        store_pdf_to_drive,
+    )
 
     output_format = str(output_format or "pdf").strip().lower()
     if output_format not in {"pdf", "docx"}:
@@ -1024,7 +1059,7 @@ def publish_blocks(
             from suite.document_studio import docx_render
 
             data, docx_warnings = docx_render.build_docx(
-                str(template_doc.get("content") or ""),
+                result.get("body_source") or str(template_doc.get("content") or ""),
                 {item["key"]: item for item in result["blocks"]},
                 doc_title,
                 footer_note=footer_note,
@@ -1074,6 +1109,14 @@ def publish_blocks(
     )
     generation.insert()
 
+    attached = announce_output(
+        source_doctype,
+        source_name,
+        title=doc_title,
+        drive_file=stored["drive_file"],
+        generation=generation.name,
+    )
+
     return {
         **result,
         "output_format": output_format,
@@ -1084,6 +1127,7 @@ def publish_blocks(
         "file_name": stored["file_name"],
         "file_size": stored["file_size"],
         "content_hash": stored["content_hash"],
+        "attached_to_source": attached,
         "reviewed_by": frappe.session.user if result["requires_review"] else None,
     }
 

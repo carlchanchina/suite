@@ -175,8 +175,14 @@ def save_template(
                     block_token_warnings(doc.get("blocks") or [], base_keys=base_keys)
                 )
         else:
+            from suite.document_studio import mapping_fill
+
             warnings.extend(
-                block_token_warnings(doc.get("blocks") or [], doc.get("content"))
+                block_token_warnings(
+                    doc.get("blocks") or [],
+                    doc.get("content"),
+                    mapped_tokens=mapping_fill.placeholders_for_template(doc.name),
+                )
             )
     return {
         "name": doc.name,
@@ -184,6 +190,14 @@ def save_template(
         "block_count": len(doc.get("blocks") or []),
         "warnings": warnings,
     }
+
+
+@frappe.whitelist()
+def list_source_doctypes() -> list[dict]:
+    """Source DocTypes a template or data mapping may read from."""
+    from suite.document_studio.sources import source_doctype_options
+
+    return source_doctype_options()
 
 
 @frappe.whitelist()
@@ -276,7 +290,8 @@ def preview_mapping(mapping: str, record: str) -> dict[str, Any]:
     Unresolved tokens (no mapping row, or empty value without a default) are
     left intact in `html` and listed in `unresolved`.
     """
-    from suite.document_studio.rendering import format_value, render_content
+    from suite.document_studio import mapping_fill
+    from suite.document_studio.rendering import render_content
 
     mapping_doc = frappe.get_doc("DS Data Mapping", mapping)
     if not frappe.has_permission("DS Data Mapping", "read", doc=mapping_doc):
@@ -293,18 +308,17 @@ def preview_mapping(mapping: str, record: str) -> dict[str, Any]:
             frappe.PermissionError,
         )
 
-    values: dict[str, str] = {}
     source_meta = {df.fieldname: df for df in frappe.get_meta(mapping_doc.data_source).fields}
-    for row in mapping_doc.fields or []:
-        df = source_meta.get(row.source_field)
+
+    def read(field: str):
+        df = source_meta.get(field)
         if df and (df.hidden or not record_doc.has_permlevel_access_to(df.fieldname, df, "read")):
             # Field is not visible/readable at the user's permlevel; treat it
             # like an empty source value instead of disclosing it.
-            raw = None
-        else:
-            raw = record_doc.get(row.source_field)
-        text = format_value(raw, row.format)
-        values[row.placeholder] = text or (row.default_value or "")
+            return None
+        return record_doc.get(field)
+
+    values = mapping_fill.build_values(mapping_doc, read)
 
     html, unresolved = render_content(template_doc.content, values)
 
