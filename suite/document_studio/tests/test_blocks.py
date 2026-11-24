@@ -245,6 +245,41 @@ def test_fact_block_joins_child_rows():
     assert item["value"] == "高温试验、振动试验"
 
 
+def test_fact_block_prefers_link_title_over_id():
+    # The snapshot keeps both, and a commission sheet must print the object's
+    # name rather than its id.
+    snapshot = {"test_object": "TOBJ-0007", "test_object__display": "发动机缸体"}
+    item = blocks.render_block(block(block_type="fact", source_field="test_object"), snapshot)
+    assert item["value"] == "发动机缸体"
+
+
+def test_fact_block_falls_back_to_id_without_a_title():
+    item = blocks.render_block(
+        block(block_type="fact", source_field="test_object"),
+        {"test_object": "TOBJ-0007"},
+    )
+    assert item["value"] == "TOBJ-0007"
+
+
+def test_child_row_table_prints_link_titles():
+    snapshot = {
+        "items": [
+            {"test_object": "TOBJ-1", "test_object__display": "发动机缸体"},
+            {"test_object": "TOBJ-2", "test_object__display": "变速箱壳体"},
+        ]
+    }
+    item = blocks.render_block(
+        block(
+            block_type="fact",
+            source_field="items.test_object",
+            table_fields="test_object",
+        ),
+        snapshot,
+    )
+    assert item["value"] == "发动机缸体、变速箱壳体"
+    assert [row["test_object"] for row in item["rows"]] == ["发动机缸体", "变速箱壳体"]
+
+
 def test_fact_block_child_table_not_readable():
     item = blocks.render_block(block(block_type="fact", source_field="items.item_name"), {})
     assert item["status"] == "empty"

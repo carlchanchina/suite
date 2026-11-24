@@ -57,7 +57,12 @@ def build_values(mapping_doc: Any, get_value: Callable[[str], Any]) -> dict[str,
         field = str(row.get("source_field") or "").strip()
         if not placeholder or not field:
             continue
-        text = format_value(get_value(field), row.get("format"))
+        # A snapshot keeps a Link's id and its human title separately; the
+        # title is what belongs in a contract line ("发动机缸体", not "TOBJ-0007").
+        # Readers that have no titles simply return None here and the id wins.
+        raw = get_value(field)
+        display = get_value(f"{field}__display")
+        text = format_value(display if display not in (None, "") else raw, row.get("format"))
         values[placeholder] = text or str(row.get("default_value") or "")
     return values
 

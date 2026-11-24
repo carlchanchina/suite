@@ -374,6 +374,22 @@ def _inline(text: str) -> str:
     return "<br><br>".join(html.escape(chunk).replace("\n", "<br>") for chunk in chunks if chunk)
 
 
+def _row_value(row: dict[str, Any], fieldname: str) -> Any:
+    """Value a document should print for one child-row field.
+
+    The snapshot keeps a Link's id under the field's own name and the human
+    title under ``<fieldname>__display`` (see sources.build_child_snapshot).
+    A commission sheet must print "发动机缸体", not "TOBJ-0007", so the title
+    wins when it exists. Rendering the title here -- rather than in each
+    consumer -- keeps the PDF table, the DOCX table and the inline join in
+    agreement.
+    """
+    display = row.get(f"{fieldname}__display")
+    if display not in (None, ""):
+        return display
+    return row.get(fieldname)
+
+
 def _table_columns(block: Any) -> list[str]:
     """Child fieldnames to render as DOCX table columns (empty = inline join)."""
     raw = str(_get(block, "table_fields") or "")
@@ -427,13 +443,13 @@ def _fact_value(
         for row in snapshot_rows:
             if not isinstance(row, dict):
                 continue
-            rendered = format_value(row.get(child_field), _get(block, "format"))
+            rendered = format_value(_row_value(row, child_field), _get(block, "format"))
             if rendered:
                 values.append(rendered)
             if columns:
                 rows.append(
                     {
-                        col: format_value(row.get(col), _get(block, "format"))
+                        col: format_value(_row_value(row, col), _get(block, "format"))
                         for col in columns
                     }
                 )
@@ -441,7 +457,11 @@ def _fact_value(
 
     if field not in snapshot:
         return "", [f"field {field} is not readable"], []
-    return format_value(snapshot.get(field), _get(block, "format")), warnings, []
+    # Same title-over-id rule as child rows, for a Link on the record itself.
+    value = snapshot.get(f"{field}__display")
+    if value in (None, ""):
+        value = snapshot.get(field)
+    return format_value(value, _get(block, "format")), warnings, []
 
 
 def render_block(

@@ -68,12 +68,13 @@ sources, fake_frappe = _load_sources()
 
 
 class FakeField:
-    def __init__(self, fieldname, fieldtype="Data", label=None, hidden=0, permlevel=0):
+    def __init__(self, fieldname, fieldtype="Data", label=None, hidden=0, permlevel=0, options=None):
         self.fieldname = fieldname
         self.fieldtype = fieldtype
         self.label = label
         self.hidden = hidden
         self.permlevel = permlevel
+        self.options = options
 
 
 class FakePerm:
@@ -87,9 +88,11 @@ class FakePerm:
 
 
 class FakeMeta:
-    def __init__(self, fields, permissions=()):
+    def __init__(self, fields, permissions=(), title_field=None, show_title_field_in_link=0):
         self.fields = fields
         self.permissions = list(permissions)
+        self.title_field = title_field
+        self.show_title_field_in_link = show_title_field_in_link
 
 
 class FakeDoc:
@@ -285,6 +288,111 @@ class TestBuildSnapshot:
         assert first == second
         assert len(first) == 64
         assert first != sources.snapshot_digest({"a": 2, "b": "x"})
+
+
+class TestLinkTitles:
+    """A Link prints the title its target opts into, and keeps the id otherwise."""
+
+    def _meta(self, title="object_name", show=1):
+        return FakeMeta([], title_field=title, show_title_field_in_link=show)
+
+    def test_title_is_used_only_when_the_target_opts_in(self, stub, monkeypatch):
+        monkeypatch.setattr(stub, "get_meta", lambda doctype: self._meta(show=1))
+        assert sources._link_title_field("Test Object") == "object_name"
+
+        monkeypatch.setattr(stub, "get_meta", lambda doctype: self._meta(show=0))
+        # Quotation does not opt in, so a source reference keeps printing
+        # SAL-QTN-… instead of the customer name.
+        assert sources._link_title_field("Quotation") is None
+
+    def test_target_without_title_field_falls_back_to_the_id(self, stub, monkeypatch):
+        monkeypatch.setattr(stub, "get_meta", lambda doctype: self._meta(title=None, show=1))
+        assert sources._link_title_field("Test Object") is None
+
+    def test_missing_target_doctype_does_not_break_the_snapshot(self, stub, monkeypatch):
+        def boom(doctype):
+            raise Exception("no such doctype")
+
+        monkeypatch.setattr(stub, "get_meta", boom)
+        assert sources._link_title_field("Lead") is None
+
+    def test_snapshot_keeps_the_id_and_adds_the_title(self, stub, monkeypatch):
+        doc = FakeDoc(values={"test_object": "TOBJ-0007"}, modified="2026-11-16 10:00:00.000000")
+        monkeypatch.setattr(stub, "get_doc", lambda doctype, name: doc)
+        monkeypatch.setattr(
+            stub,
+            "get_meta",
+            lambda doctype: FakeMeta(
+                [FakeField("test_object", fieldtype="Link", options="Test Object")],
+                title_field="object_name",
+                show_title_field_in_link=1,
+            ),
+        )
+        monkeypatch.setattr(
+            stub,
+            "get_all",
+            lambda *args, **kwargs: [{"name": "TOBJ-0007", "object_name": "发动机缸体"}],
+            raising=False,
+        )
+
+        snapshot = sources.build_snapshot("Test Request", "REQ-1", "2026-11-16 10:00:00.000000")
+
+        assert snapshot["test_object"] == "TOBJ-0007"
+        assert snapshot["test_object__display"] == "发动机缸体"
+
+    def test_unreadable_link_target_leaves_the_id_alone(self, stub, monkeypatch):
+        doc = FakeDoc(values={"test_object": "TOBJ-0099"}, modified="2026-11-16 10:00:00.000000")
+        monkeypatch.setattr(stub, "get_doc", lambda doctype, name: doc)
+        monkeypatch.setattr(
+            stub,
+            "get_meta",
+            lambda doctype: FakeMeta(
+                [FakeField("test_object", fieldtype="Link", options="Test Object")],
+                title_field="object_name",
+                show_title_field_in_link=1,
+            ),
+        )
+        # get_all returns nothing when the caller cannot read the target row.
+        monkeypatch.setattr(stub, "get_all", lambda *args, **kwargs: [], raising=False)
+
+        snapshot = sources.build_snapshot("Test Request", "REQ-1", "2026-11-16 10:00:00.000000")
+
+        assert snapshot["test_object"] == "TOBJ-0099"
+        assert "test_object__display" not in snapshot
+
+    def test_rows_resolve_in_one_query_per_doctype(self, stub, monkeypatch):
+        calls = []
+
+        def fake_get_all(doctype, **kwargs):
+            ids = list(kwargs["filters"]["name"][1])
+            calls.append((doctype, ids))
+            return [{"name": name, "object_name": f"对象{name}"} for name in ids]
+
+        monkeypatch.setattr(stub, "get_all", fake_get_all, raising=False)
+        monkeypatch.setattr(stub, "get_meta", lambda doctype: self._meta())
+        df = FakeField("test_object", fieldtype="Link", options="Test Object")
+
+        resolved = sources._resolve_link_titles(
+            [
+                ("test_object", df, "TOBJ-1"),
+                ("test_object", df, "TOBJ-2"),
+                ("test_object", df, "TOBJ-1"),
+            ]
+        )
+
+        assert len(calls) == 1, "a repeated id must not issue a second query"
+        assert sorted(calls[0][1]) == ["TOBJ-1", "TOBJ-2"]
+        assert resolved[("test_object", "TOBJ-1")] == "对象TOBJ-1"
+        assert resolved[("test_object", "TOBJ-2")] == "对象TOBJ-2"
+
+    def test_digest_ignores_resolved_titles(self):
+        # Renaming a test object must not change the digest of a commission
+        # form that never itself changed.
+        base = {"name": "REQ-1", "test_object": "TOBJ-1"}
+        assert sources.snapshot_digest({**base, "test_object__display": "旧名"}) == sources.snapshot_digest(
+            {**base, "test_object__display": "新名"}
+        )
+        assert sources.snapshot_digest({**base, "test_object__display": "旧名"}) == sources.snapshot_digest(base)
 
 
 class TestStudioSourceChoices:

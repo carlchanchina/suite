@@ -307,6 +307,7 @@ def preview_mapping(mapping: str, record: str) -> dict[str, Any]:
     left intact in `html` and listed in `unresolved`.
     """
     from suite.document_studio import mapping_fill
+    from suite.document_studio import sources as source_adapters
     from suite.document_studio.rendering import render_content
 
     mapping_doc = frappe.get_doc("DS Data Mapping", mapping)
@@ -332,6 +333,13 @@ def preview_mapping(mapping: str, record: str) -> dict[str, Any]:
             # Field is not visible/readable at the user's permlevel; treat it
             # like an empty source value instead of disclosing it.
             return None
+        # Preview reads the document directly, so it has no snapshot to carry
+        # a Link's title. Resolve it here so the preview shows the same text
+        # the generated document will ("发动机缸体", not "TOBJ-0007").
+        if df is not None and df.fieldtype == "Link":
+            title = source_adapters.link_title(df.options, record_doc.get(field))
+            if title:
+                return title
         return record_doc.get(field)
 
     values = mapping_fill.build_values(mapping_doc, read)

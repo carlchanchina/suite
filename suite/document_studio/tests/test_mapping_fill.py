@@ -52,6 +52,24 @@ def test_build_values_reads_every_row(mapping_fill):
     assert values == {"customer": "苏州旭博", "quotation_name": "SAL-QTN-1"}
 
 
+def test_build_values_prefers_a_link_title_over_its_id(mapping_fill):
+    # A snapshot carries both; the document prints the object name.
+    doc = _mapping(
+        {"placeholder": "object", "source_field": "test_object", "format": "text", "default_value": ""}
+    )
+    snapshot = {"test_object": "TOBJ-0007", "test_object__display": "发动机缸体"}
+    values = mapping_fill.build_values(doc, snapshot.get)
+    assert values["object"] == "发动机缸体"
+
+
+def test_build_values_keeps_the_id_when_no_title_was_resolved(mapping_fill):
+    doc = _mapping(
+        {"placeholder": "object", "source_field": "test_object", "format": "text", "default_value": ""}
+    )
+    values = mapping_fill.build_values(doc, {"test_object": "TOBJ-0007"}.get)
+    assert values["object"] == "TOBJ-0007"
+
+
 def test_build_values_formats_dates(mapping_fill):
     doc = _mapping(
         {"placeholder": "sign_date", "source_field": "transaction_date", "format": "date", "default_value": ""}
