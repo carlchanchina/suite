@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import {
   Badge,
   Button,
@@ -11,7 +11,15 @@ import {
 } from 'frappe-ui'
 import { translate as __ } from '@/boot/translation'
 import { appDocumentTitle } from '@/utils/documentTitle'
-import { extractPlaceholderNames } from '../placeholders'
+import { extractBlockRefs, extractPlaceholderNames } from '../placeholders'
+import {
+  type BlockOptions,
+  type BlockRow,
+  blocksPayload,
+  keyProblems,
+  toBlockRow,
+} from '../blocks'
+import BlockEditor from '../components/BlockEditor.vue'
 import PrintOutput from '../components/PrintOutput.vue'
 
 /**
@@ -20,6 +28,9 @@ import PrintOutput from '../components/PrintOutput.vue'
  *
  * A template with a base document is mode D: the DOCX the user uploaded is kept
  * as-is and only its tokens are filled, so the HTML body becomes optional.
+ *
+ * Blocks are edited here too. They used to be API-only, which left the tokens
+ * of an uploaded DOCX with no way to get a block behind them.
  */
 interface TemplateRow {
   name: string
@@ -30,10 +41,15 @@ interface TemplateRow {
   placeholders?: string[] | null
   base_document?: string | null
   is_active?: 0 | 1 | boolean
+  mode?: string
+  block_count?: number
 }
 
 const templates = createResource({ url: 'suite.document_studio.api.list_templates' })
 templates.fetch()
+
+const blockOptions = createResource({ url: 'suite.document_studio.api.get_block_options' })
+blockOptions.fetch()
 
 const showEditor = ref(false)
 const showPrintOutput = ref(false)
@@ -46,6 +62,9 @@ const form = reactive({
   is_active: true,
   base_document: '',
 })
+const blocks = ref<BlockRow[]>([])
+const blocksLoading = ref(false)
+const savedWarnings = ref<string[]>([])
 const extracted = ref<string[]>([])
 const extracting = ref(false)
 const saving = ref(false)
@@ -62,6 +81,27 @@ const inspectBase = createResource({
   url: 'suite.document_studio.api.inspect_base_document',
 })
 
+const listBlocks = createResource({
+  url: 'suite.document_studio.api.list_template_blocks',
+})
+
+/**
+ * Keys the document asks for: base-document tokens in mode D, `{{block:key}}`
+ * references in the body otherwise. Plain `{{ token }}` placeholders are a
+ * different mechanism (data mapping) and are not offered as blocks.
+ */
+const documentTokens = computed(() =>
+  form.base_document ? baseTokens.value : extractBlockRefs(form.content),
+)
+
+const mode = computed(() => {
+  if (form.base_document) return 'D'
+  const types = new Set(blocks.value.map((row) => row.block_type))
+  if (types.has('ai')) return 'C'
+  if (types.has('quote')) return 'B'
+  return 'A'
+})
+
 function openCreate() {
   editingName.value = null
   Object.assign(form, {
@@ -72,6 +112,8 @@ function openCreate() {
     is_active: true,
     base_document: '',
   })
+  blocks.value = []
+  savedWarnings.value = []
   extracted.value = []
   baseFileName.value = ''
   baseTokens.value = []
@@ -93,11 +135,27 @@ function openEdit(template: TemplateRow) {
   extracted.value = template.placeholders?.length
     ? template.placeholders
     : extractPlaceholderNames(template.content)
+  blocks.value = []
+  savedWarnings.value = []
   baseFileName.value = ''
   baseTokens.value = []
   if (form.base_document) loadBaseTokens(form.base_document)
+  loadBlocks(template.name)
   error.value = ''
   showEditor.value = true
+}
+
+async function loadBlocks(template: string) {
+  blocksLoading.value = true
+  try {
+    const rows: any = await listBlocks.submit({ template })
+    blocks.value = (rows || []).map(toBlockRow)
+  } catch (e: any) {
+    blocks.value = []
+    error.value = e?.message || String(e)
+  } finally {
+    blocksLoading.value = false
+  }
 }
 
 async function loadBaseTokens(file: string) {
@@ -139,7 +197,10 @@ async function extractTokens() {
   extracting.value = true
   error.value = ''
   try {
-    extracted.value = await extractPlaceholders.submit({ content: form.content })
+    const tokens: string[] = await extractPlaceholders.submit({ content: form.content })
+    extracted.value = tokens
+    // A token of the form `block:key` already has (or needs) a block, so it is
+    // not a data-mapping placeholder. The block editor handles those.
   } catch (e: any) {
     error.value = e?.message || String(e)
   } finally {
@@ -147,7 +208,16 @@ async function extractTokens() {
   }
 }
 
+/** Placeholders that belong to data mapping rather than to a block. */
+const plainTokens = computed(() =>
+  extracted.value.filter((token) => !String(token).trim().toLowerCase().startsWith('block:')),
+)
+
 const saveTemplate = createResource({ url: 'suite.document_studio.api.save_template' })
+
+// Notes from the last save describe the blocks as they were then; as soon as
+// they are edited the note is stale, so drop it rather than mislead.
+watch(blocks, () => (savedWarnings.value = []), { deep: true })
 
 async function save() {
   if (!form.title.trim()) {
@@ -159,10 +229,15 @@ async function save() {
     error.value = __('Write the content or choose a base document.')
     return
   }
+  const problems = keyProblems(blocks.value)
+  if (problems.length) {
+    error.value = problems.join(' ')
+    return
+  }
   saving.value = true
   error.value = ''
   try {
-    await saveTemplate.submit({
+    const result: any = await saveTemplate.submit({
       name: editingName.value,
       title: form.title,
       description: form.description,
@@ -170,9 +245,18 @@ async function save() {
       content: form.content,
       is_active: form.is_active ? 1 : 0,
       base_document: form.base_document || '',
+      blocks: JSON.stringify(blocksPayload(blocks.value)),
     })
-    showEditor.value = false
     templates.fetch()
+    const warnings: string[] = result?.warnings || []
+    if (warnings.length) {
+      // The template is saved: keep the dialog open so the user actually reads
+      // what will not line up, instead of closing over a toast they may miss.
+      savedWarnings.value = warnings
+      editingName.value = result?.name || editingName.value
+      return
+    }
+    showEditor.value = false
   } catch (e: any) {
     error.value = e?.message || String(e)
   } finally {
@@ -217,13 +301,19 @@ usePageMeta(() => ({ title: appDocumentTitle(__('Templates'), 'Document Studio')
               <td class="px-4 py-2.5 font-medium text-ink-gray-9">{{ template.title }}</td>
               <td class="px-4 py-2.5 text-ink-gray-7">{{ template.category || '—' }}</td>
               <td class="px-4 py-2.5">
-                <Badge
-                  v-if="template.base_document"
-                  :label="__('D · DOCX base')"
-                  theme="orange"
-                  variant="subtle"
-                />
-                <span v-else class="text-ink-gray-5">—</span>
+                <div class="flex items-center gap-1.5">
+                  <Badge
+                    :label="template.mode || 'A'"
+                    :theme="template.mode === 'D' ? 'orange' : template.mode === 'C' ? 'purple' : 'blue'"
+                    variant="subtle"
+                  />
+                  <span v-if="template.block_count" class="text-xs text-ink-gray-5">
+                    {{ template.block_count }} {{ __('blocks') }}
+                  </span>
+                  <span v-else-if="!template.base_document" class="text-xs text-ink-gray-4">
+                    {{ __('no blocks') }}
+                  </span>
+                </div>
               </td>
               <td class="px-4 py-2.5">
                 <Badge v-if="template.is_active" :label="__('Active')" theme="green" variant="subtle" />
@@ -312,15 +402,30 @@ usePageMeta(() => ({ title: appDocumentTitle(__('Templates'), 'Document Studio')
             :required="!form.base_document"
           />
         </div>
+        <BlockEditor
+          v-model:blocks="blocks"
+          :tokens="documentTokens"
+          :options="blockOptions.data"
+          :mode="mode"
+          :base-document="Boolean(form.base_document)"
+        />
+        <div v-if="savedWarnings.length" class="rounded-lg bg-surface-gray-1 px-3 py-2">
+          <p class="text-sm text-ink-gray-8">{{ __('Saved. Check these before publishing:') }}</p>
+          <ul class="mt-1 list-disc pl-4 text-xs text-ink-gray-6">
+            <li v-for="warning in savedWarnings" :key="warning">{{ warning }}</li>
+          </ul>
+        </div>
         <div class="flex items-center justify-between">
           <FormControl v-model="form.is_active" type="checkbox" :label="__('Active')" />
           <Button :loading="extracting" :label="__('Extract placeholders')" @click="extractTokens" />
         </div>
-        <div v-if="extracted.length" class="flex flex-wrap gap-1.5">
-          <Badge v-for="token in extracted" :key="token" :label="token" theme="blue" variant="subtle" />
+        <div v-if="plainTokens.length" class="flex flex-wrap gap-1.5">
+          <Badge v-for="token in plainTokens" :key="token" :label="token" theme="blue" variant="subtle" />
         </div>
         <p v-else-if="editingName || extracted.length === 0" class="text-xs text-ink-gray-5">
-          {{ __('No placeholders extracted yet. Use the button above after writing the content.') }}
+          {{
+            __('No data placeholders extracted yet. Block keys are handled by the block editor above.')
+          }}
         </p>
         <p v-if="error" role="alert" class="text-sm text-ink-red-6">{{ error }}</p>
       </div>

@@ -7,6 +7,9 @@
  */
 const PLACEHOLDER_PATTERN = /\{\{\s*([^{}]+?)\s*\}\}/g
 
+/** Mirrors `suite.document_studio.pattern.BLOCK_REF_PATTERN` on the client. */
+const BLOCK_REF_PATTERN = /\{\{\s*block:([A-Za-z0-9_.\-]+)\s*\}\}/g
+
 /** Sorted, unique `{{ token }}` names found in the given template content. */
 export function extractPlaceholderNames(content: string | null | undefined): string[] {
   if (!content) return []
@@ -15,4 +18,21 @@ export function extractPlaceholderNames(content: string | null | undefined): str
     tokens.add(match[1].trim())
   }
   return [...tokens].sort()
+}
+
+/** Sorted, unique block keys referenced as `{{block:key}}` in the body. */
+export function extractBlockRefs(content: string | null | undefined): string[] {
+  if (!content) return []
+  const keys = new Set<string>()
+  for (const match of String(content).matchAll(BLOCK_REF_PATTERN)) {
+    keys.add(match[1].trim())
+  }
+  return [...keys].sort()
+}
+
+/** `{{ token }}` names in the body that are not block references. */
+export function extractPlainPlaceholders(content: string | null | undefined): string[] {
+  return extractPlaceholderNames(content).filter(
+    (token) => !token.trim().toLowerCase().startsWith('block:'),
+  )
 }
