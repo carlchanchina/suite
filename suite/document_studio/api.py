@@ -10,6 +10,32 @@ import frappe
 from frappe import _
 
 
+@frappe.whitelist(allow_guest=True)
+def get_translations() -> dict:
+    """Return the merged translation dictionary for the current user's language.
+
+    The suite's translation plugin is endpoint-agnostic: it only reads
+    ``window.translatedMessages``. Every app runtime is responsible for filling
+    that map once. Studio used to be the only app without a runtime, so its
+    ``__()`` calls stayed identity functions and the whole UI rendered in
+    English even on a ``zh`` site.
+
+    Strings live in ``suite/translations/<lang>.csv`` — Frappe reads those
+    directly, no gettext compilation needed.
+    """
+
+    from frappe.translate import get_all_translations
+
+    if frappe.session.user != "Guest":
+        language = frappe.db.get_value("User", frappe.session.user, "language")
+        if not language:
+            language = frappe.db.get_single_value("System Settings", "language")
+    else:
+        language = frappe.db.get_single_value("System Settings", "language")
+
+    return get_all_translations(language)
+
+
 @frappe.whitelist()
 def extract_placeholders(content: str | None = "") -> list[str]:
     """Return the sorted, unique `{{ token }}` placeholders in `content`."""
@@ -901,29 +927,3 @@ def outline_confirm(
     from suite.document_studio.outline import confirm_outline
 
     return confirm_outline(payload, digest, approved, steps)
-
-
-@frappe.whitelist(allow_guest=True)
-def get_translations() -> dict:
-    """Return the merged translation dictionary for the current user's language.
-
-    The suite's translation plugin is endpoint-agnostic: it only reads
-    ``window.translatedMessages``. Every app runtime is responsible for filling
-    that map once. Studio used to be the only app without a runtime, so its
-    ``__()`` calls stayed identity functions and the whole UI rendered in
-    English even on a ``zh`` site.
-
-    Strings live in ``suite/translations/<lang>.csv`` — Frappe reads those
-    directly, no gettext compilation needed.
-    """
-
-    from frappe.translate import get_all_translations
-
-    if frappe.session.user != "Guest":
-        language = frappe.db.get_value("User", frappe.session.user, "language")
-        if not language:
-            language = frappe.db.get_single_value("System Settings", "language")
-    else:
-        language = frappe.db.get_single_value("System Settings", "language")
-
-    return get_all_translations(language)
