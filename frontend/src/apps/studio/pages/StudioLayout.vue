@@ -74,7 +74,7 @@ function isActive(name: string) {
                   {{ __('Document Studio') }}
                 </div>
                 <div class="mt-0.5 truncate text-xs text-ink-gray-5">
-                  {{ __('Workbench · Drive · Templates · AI') }}
+                  {{ __('Workbench · Templates · AI') }}
                 </div>
               </div>
               <FeatherIcon

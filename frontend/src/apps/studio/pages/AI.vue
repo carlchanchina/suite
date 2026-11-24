@@ -113,7 +113,7 @@ const availableCount = capabilities.filter((item) => item.available).length
         </p>
         <RouterLink
           :to="{ name: 'studio-sheets' }"
-          class="mt-3 inline-block text-xs text-ink-blue-3 hover:underline"
+          class="mt-3 inline-block text-xs text-ink-blue-6 hover:underline"
         >
           {{ __('Open Workbooks') }} →
         </RouterLink>
