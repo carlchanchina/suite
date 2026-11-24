@@ -1,25 +1,63 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router'
 import { Badge, usePageMeta } from 'frappe-ui'
 import { translate as __ } from '@/boot/translation'
 import { appDocumentTitle } from '@/utils/documentTitle'
 
 /**
- * AI Documents landing page.
+ * AI Documents — status and entry points.
  *
- * Honest placeholder: the AI proposal/confirm plumbing exists in the backend
- * (api.ai_propose / ai_confirm, bound to user + digest), but the first-batch
- * document workflow (parse / interpret / outline / report draft) is not wired
- * into a Studio page yet. This page states the planned capabilities without
- * presenting a mock as a working feature.
+ * This used to be a static "Planned · P3" card wall: four capabilities, none of
+ * them clickable, none of them saying whether anything worked. That was honest
+ * about the plan and useless as a page — the one capability that *did* ship
+ * (test-outline drafting) lived under a different menu item, so the page read
+ * as "nothing here" while a working feature sat one click away.
+ *
+ * It now reports what actually exists and links to it. Two rules kept:
+ *   - no mock presented as a feature (unbuilt items are labelled read-only);
+ *   - no fake counters — the badge counts what the list below can prove.
  */
 usePageMeta(() => ({ title: appDocumentTitle(__('AI Documents'), 'Document Studio') }))
 
-const capabilities = [
-  { key: 'parse', label: __('Document parsing'), hint: __('Extract text and tables from uploaded standards.') },
-  { key: 'interpret', label: __('Standard interpretation'), hint: __('Summarise clause requirements into readable notes.') },
-  { key: 'outline', label: __('Test-outline drafting'), hint: __('Draft a test outline from an approved template and source record.') },
-  { key: 'report', label: __('Report conclusion drafting'), hint: __('Draft a conclusion from real results — never invent data.') },
+interface Capability {
+  key: string
+  label: string
+  hint: string
+  available: boolean
+  to?: { name: string }
+  note?: string
+}
+
+const capabilities: Capability[] = [
+  {
+    key: 'outline',
+    label: __('Test-outline drafting'),
+    hint: __('Draft a test outline from an approved template and source record.'),
+    available: true,
+    to: { name: 'studio-trial-outline' },
+    note: __('Review required before it is written to Drive.'),
+  },
+  {
+    key: 'parse',
+    label: __('Document parsing'),
+    hint: __('Extract text and tables from uploaded standards.'),
+    available: false,
+  },
+  {
+    key: 'interpret',
+    label: __('Standard interpretation'),
+    hint: __('Summarise clause requirements into readable notes.'),
+    available: false,
+  },
+  {
+    key: 'report',
+    label: __('Report conclusion drafting'),
+    hint: __('Draft a conclusion from real results — never invent data.'),
+    available: false,
+  },
 ]
+
+const availableCount = capabilities.filter((item) => item.available).length
 </script>
 
 <template>
@@ -32,18 +70,53 @@ const capabilities = [
             {{ __('Assistive drafting, grounded in Frappe business data and always reviewed by a human.') }}
           </p>
         </div>
-        <Badge :label="__('Planned · P3')" theme="blue" variant="subtle" />
+        <Badge
+          :label="__('{0} of {1} available', [availableCount, capabilities.length])"
+          theme="amber"
+          variant="subtle"
+        />
       </header>
 
       <section class="grid gap-3 sm:grid-cols-2">
-        <div
+        <component
+          :is="item.available ? RouterLink : 'div'"
           v-for="item in capabilities"
           :key="item.key"
-          class="rounded-lg border border-outline-gray-2 bg-surface-white p-4"
+          :to="item.to"
+          class="block rounded-lg border p-4"
+          :class="
+            item.available
+              ? 'border-outline-gray-2 bg-surface-white transition hover:border-outline-gray-3 hover:bg-surface-gray-1'
+              : 'border-dashed border-outline-gray-2 bg-surface-gray-1'
+          "
         >
-          <div class="font-medium text-ink-gray-9">{{ item.label }}</div>
+          <div class="flex items-start justify-between gap-2">
+            <div class="font-medium text-ink-gray-9">{{ item.label }}</div>
+            <Badge
+              v-if="item.available"
+              :label="__('Available')"
+              theme="green"
+              variant="subtle"
+              size="sm"
+            />
+            <Badge v-else :label="__('Not implemented')" theme="gray" variant="subtle" size="sm" />
+          </div>
           <p class="mt-1 text-xs text-ink-gray-6">{{ item.hint }}</p>
-        </div>
+          <p v-if="item.note" class="mt-2 text-xs text-ink-gray-5">{{ item.note }}</p>
+        </component>
+      </section>
+
+      <section class="mt-6 rounded-lg border border-outline-gray-2 bg-surface-white p-5">
+        <h2 class="text-sm font-semibold text-ink-gray-9">{{ __('Already available elsewhere') }}</h2>
+        <p class="mt-2 text-xs text-ink-gray-6">
+          {{ __('The propose/confirm backend also drives in-editor suggestions. Its only surface today is the workbook editor, not this page.') }}
+        </p>
+        <RouterLink
+          :to="{ name: 'studio-sheets' }"
+          class="mt-3 inline-block text-xs text-ink-blue-6 hover:underline"
+        >
+          {{ __('Open Workbooks') }} →
+        </RouterLink>
       </section>
 
       <section class="mt-6 rounded-lg border border-outline-gray-2 bg-surface-white p-5">
