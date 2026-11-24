@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { FrappeUIProvider } from 'frappe-ui'
+import { Dropdown, Icon as FeatherIcon, FrappeUIProvider } from 'frappe-ui'
 import { translate as __ } from '@/boot/translation'
 import { setupTheme } from '@/utils/setupTheme'
 import { useCurrentUser } from '@/boot/session'
+import { useAppSwitcher } from '@/composables/useAppSwitcher'
 
 /**
  * Studio route-group layout.
@@ -16,11 +17,19 @@ import { useCurrentUser } from '@/boot/session'
  *
  * "All Files" links into Drive directly — Studio does not build a second file
  * list. Drive owns files, sharing and enterprise permissions.
+ *
+ * The brand block doubles as the suite Apps menu. Every other app in the suite
+ * offers this (Drive, Writer, Sheets, Slides, Mail, Meet, Calendar); Studio was
+ * the only one without it, so leaving Studio meant editing the URL or going
+ * through /suite. Same composable, same menu — one exit that matches the rest.
  */
 setupTheme()
 
 const route = useRoute()
 const { isSystemManager } = useCurrentUser()
+
+const appsMenuOption = useAppSwitcher('studio')
+const brandMenuOptions = computed(() => [{ group: '', options: [appsMenuOption.value] }])
 
 const workItems = computed(() => [
   { name: 'studio-home', label: __('Workbench') },
@@ -55,10 +64,26 @@ function isActive(name: string) {
       <aside
         class="flex w-56 shrink-0 flex-col border-r border-outline-gray-2 bg-surface-gray-1"
       >
-        <div class="px-4 pb-4 pt-5">
-          <div class="text-lg font-semibold text-ink-gray-9">{{ __('Document Studio') }}</div>
-          <div class="mt-0.5 text-xs text-ink-gray-5">{{ __('Workbench · Drive · Templates · AI') }}</div>
-        </div>
+        <Dropdown :options="brandMenuOptions" :offset="8">
+          <template #default="{ open }">
+            <div
+              class="flex cursor-pointer items-start justify-between gap-2 px-4 pb-4 pt-5 transition hover:bg-surface-gray-2"
+            >
+              <div class="min-w-0">
+                <div class="truncate text-lg font-semibold text-ink-gray-9">
+                  {{ __('Document Studio') }}
+                </div>
+                <div class="mt-0.5 truncate text-xs text-ink-gray-5">
+                  {{ __('Workbench · Drive · Templates · AI') }}
+                </div>
+              </div>
+              <FeatherIcon
+                :name="open ? 'chevron-up' : 'chevron-down'"
+                class="mt-1.5 size-4 shrink-0 text-ink-gray-5"
+              />
+            </div>
+          </template>
+        </Dropdown>
 
         <nav class="flex-1 overflow-y-auto px-2">
           <div class="mb-4">
