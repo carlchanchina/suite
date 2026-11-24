@@ -346,6 +346,35 @@ class TestTemplateBlocks(IntegrationTestCase):
         child = quotation["children"][0]
         self.assertEqual(child["parent_field"], "items")
 
+    def test_child_tables_are_offered_under_their_parent_only(self):
+        """A block can only read child rows through the record that owns them.
+
+        Child tables used to be described through the standalone source
+        allowlist, which rejected every child DocType except Quotation Item and
+        left the editor unable to bind `items.*` on any other source.
+        """
+        options = get_block_options()
+        doctypes = [source["doctype"] for source in options["sources"]]
+        self.assertNotIn("Quotation Item", doctypes)
+        self.assertNotIn("Test Request Item", doctypes)
+
+        quotation = next(source for source in options["sources"] if source["doctype"] == "Quotation")
+        child = next(c for c in quotation["children"] if c["doctype"] == "Quotation Item")
+        self.assertTrue(child["available"])
+        self.assertEqual(child["parent_field"], "items")
+
+        if frappe.db.exists("DocType", "Test Request"):
+            commission = next(
+                source for source in options["sources"] if source["doctype"] == "Test Request"
+            )
+            self.assertTrue(commission["available"])
+            item = next(
+                c for c in commission["children"] if c["doctype"] == "Test Request Item"
+            )
+            self.assertTrue(item["available"])
+            self.assertEqual(item["parent_field"], "items")
+            self.assertTrue(any(f["fieldname"] == "test_project" for f in item["fields"]))
+
     def test_base_document_template_aligns_with_given_tokens(self):
         """Mode D has no body: the tokens from the DOCX are what blocks match."""
         attachment = frappe.get_doc(

@@ -210,11 +210,22 @@ def get_block_options() -> dict:
     ``available: false`` instead of failing the whole call.
     """
     from suite.document_studio.blocks import BLOCK_FORMATS, BLOCK_TYPES
-    from suite.document_studio.sources import ALLOWED_CHILD_TABLES, ALLOWED_SOURCE_DOCTYPES
+    from suite.document_studio.sources import (
+        ALLOWED_CHILD_TABLES,
+        ALLOWED_SOURCE_DOCTYPES,
+        get_child_table_fields,
+    )
 
-    def describe(doctype: str) -> dict:
+    def describe(doctype: str, parent: str | None = None) -> dict:
         try:
-            return {"available": True, "error": "", "fields": get_source_fields(doctype)}
+            # A child table is read through its parent, so its fields come from
+            # the relationship check rather than the standalone source allowlist.
+            fields = (
+                get_child_table_fields(parent, doctype)
+                if parent
+                else get_source_fields(doctype)
+            )
+            return {"available": True, "error": "", "fields": fields}
         except Exception as exc:  # any discovery failure is shown to the editor
             return {"available": False, "error": str(exc), "fields": []}
 
@@ -228,14 +239,19 @@ def get_block_options() -> dict:
             return ""
         return ""
 
+    child_doctypes = {child for kids in ALLOWED_CHILD_TABLES.values() for child in kids}
     sources = []
     for doctype in ALLOWED_SOURCE_DOCTYPES:
+        if doctype in child_doctypes:
+            # Offered under its parent instead: a block can only read child rows
+            # through the record that owns them.
+            continue
         info = describe(doctype)
         children = [
             {
                 "doctype": child,
                 "parent_field": table_fieldname(doctype, child),
-                **describe(child),
+                **describe(child, doctype),
             }
             for child in ALLOWED_CHILD_TABLES.get(doctype, ())
         ]
