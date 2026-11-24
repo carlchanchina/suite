@@ -154,9 +154,13 @@ class TestTemplateCenter(IntegrationTestCase):
         self.assertIn("no description", result["html"])
         self.assertRegex(result["html"], r"2026-\d{2}-\d{2}")
         self.assertNotIn("{{role_name}}", result["html"])
-        # unmapped has no mapping row; missing_value maps to an empty field
-        # without a default, so both stay visible and are reported.
-        self.assertEqual(sorted(result["unresolved"]), ["missing_value", "unmapped"])
+        # `missing_value` has a mapping row but an empty source field and no
+        # default, so it renders as nothing: a declared field must not print its
+        # own token on a document that goes to a customer. `unmapped` has no
+        # mapping row at all, so it stays visible and is reported — that is a
+        # template defect, not an empty value.
+        self.assertNotIn("missing_value", result["html"])
+        self.assertEqual(sorted(result["unresolved"]), ["unmapped"])
         self.assertTrue(result["title"].startswith("DS Test Template"))
 
     def test_preview_denied_for_user_without_source_permission(self):
