@@ -36,7 +36,7 @@ from typing import Any, Callable
 import frappe
 from frappe import _
 
-from suite.document_studio import ai_client, mapping_fill, sources
+from suite.document_studio import ai_client, mapping_fill, richtext, sources
 from suite.document_studio.pattern import BLOCK_REF_PATTERN
 from suite.document_studio.rendering import render_content
 
@@ -374,6 +374,17 @@ def _inline(text: str) -> str:
     return "<br><br>".join(html.escape(chunk).replace("\n", "<br>") for chunk in chunks if chunk)
 
 
+def _inline_rich(text: str) -> str:
+    """Inline HTML for content the template author wrote.
+
+    Formatting is allowed here and only here. Values read from a record and
+    text returned by the AI still go through `_inline`, which escapes: a
+    customer called ``A<B>公司`` is data, not markup, and an injected
+    ``<script>`` from a model must never reach the print pipeline.
+    """
+    return richtext.sanitize(text)
+
+
 def _row_value(row: dict[str, Any], fieldname: str) -> Any:
     """Value a document should print for one child-row field.
 
@@ -492,7 +503,7 @@ def render_block(
 
     if block_type == "fixed":
         result["value"] = content
-        result["html"] = _inline(content)
+        result["html"] = _inline_rich(content)
         result["source"] = "fixed"
         return result
 
@@ -514,7 +525,7 @@ def render_block(
             # Never invent a value: fall back to the block's own prose or an em dash.
             fallback = content.strip() or "—"
             result["value"] = fallback
-            result["html"] = _inline(fallback)
+            result["html"] = _inline_rich(fallback)
             result["status"] = "empty"
         return result
 
@@ -522,7 +533,7 @@ def render_block(
         if quote_resolver is None:
             result["status"] = "missing_ref"
             result["warnings"].append("no reference supplied for this block")
-            result["html"] = _inline(content.strip() or '—')
+            result["html"] = _inline_rich(content.strip() or '—')
             return result
         value, warnings = quote_resolver(key)
         result["warnings"] = warnings
@@ -532,7 +543,7 @@ def render_block(
             result["html"] = _inline(value)
             return result
         result["status"] = "missing_ref"
-        result["html"] = _inline(content.strip() or '—')
+        result["html"] = _inline_rich(content.strip() or '—')
         return result
 
     if block_type == "ai":
@@ -556,7 +567,7 @@ def render_block(
         else:
             # Draft stays empty on purpose — a human fills it in review.
             result["value"] = ""
-            result["html"] = _inline(content.strip() or '［待人工补充］')
+            result["html"] = _inline_rich(content.strip() or '［待人工补充］')
         return result
 
     if block_type == "review":
@@ -1133,12 +1144,16 @@ def publish_blocks(
             suffix=".docx",
         )
         stored_type = "DOCX"
+        output_bytes = data
+        output_mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     else:
         from suite.document_studio.print_adapter import render_pdf_from_html
 
         pdf = render_pdf_from_html(_wrap_document(result["html"], doc_title))
         stored = store_pdf_to_drive(f"{safe}.pdf"[:140], pdf, doc_title)
         stored_type = "PDF"
+        output_bytes = pdf
+        output_mime = "application/pdf"
 
     generation = frappe.new_doc("DS Generation")
     generation.update(
@@ -1163,6 +1178,9 @@ def publish_blocks(
         source_name,
         title=doc_title,
         drive_file=stored["drive_file"],
+        content=output_bytes,
+        file_name=stored["file_name"],
+        mime_type=output_mime,
         generation=generation.name,
     )
 

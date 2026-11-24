@@ -141,3 +141,54 @@ def test_core_properties_are_set():
     data, _ = _build("<p>正文</p>", core={"title": "报价单", "comments": "gen=1"})
     document = docx.Document(BytesIO(data))
     assert document.core_properties.comments == "gen=1"
+
+
+def _rich_blocks():
+    return {
+        "rich": {
+            "key": "rich",
+            "type": "fixed",
+            "html": "<b>粗</b>与<em>斜</em><ul><li>一</li><li>二</li></ul>",
+            "value": "粗与斜",
+            "rows": [],
+            "table": None,
+        },
+    }
+
+
+def test_rich_block_keeps_its_formatting_and_lists():
+    data, _ = docx_render.build_docx("<p>前</p>{{block:rich}}<p>后</p>", _rich_blocks(), "t")
+    document = docx.Document(BytesIO(data))
+    xml = document.element.xml
+    assert "<w:b/>" in xml
+    assert "<w:i/>" in xml
+    # The list is its own paragraphs, and the trailing text still comes last:
+    # printing `value` alone used to drop both.
+    # paragraphs[0] is the document title; the body follows it.
+    texts = [p.text for p in document.paragraphs if p.text.strip()]
+    assert texts[1:] == ["前", "粗与斜", "一", "二", "后"]
+
+
+def test_inline_only_block_stays_on_its_line():
+    blocks = {
+        "inline_only": {
+            "key": "inline_only",
+            "type": "fixed",
+            "html": "<b>粗体</b>",
+            "value": "粗体",
+            "rows": [],
+            "table": None,
+        }
+    }
+    data, _ = docx_render.build_docx("<p>依据：{{block:inline_only}}。</p>", blocks, "t")
+    document = docx.Document(BytesIO(data))
+    body = [p.text for p in document.paragraphs if p.text.strip()]
+    assert body[1] == "依据：粗体。"
+
+
+def test_block_without_html_still_prints_its_value():
+    # Blocks created before rich text existed carry no `html` key at all.
+    blocks = {"plain": {"key": "plain", "type": "fact", "value": "2500", "rows": [], "table": None}}
+    data, _ = docx_render.build_docx("<p>金额：{{block:plain}} 元</p>", blocks, "t")
+    document = docx.Document(BytesIO(data))
+    assert docx_render.collect_text(document).strip().endswith("金额：2500 元")

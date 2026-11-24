@@ -395,7 +395,13 @@ function statusTheme(status: string) {
       </div>
       <div class="text-xs text-ink-gray-6">
         {{ __('Generation') }}: {{ result.generation }} ·
-        {{ result.attached_to_source ? __('link added to the record') : __('link not added') }}
+        {{
+          result.attached_to_source?.attachment
+            ? __('file attached to the record')
+            : result.attached_to_source?.comment
+              ? __('link added to the record')
+              : __('record not updated')
+        }}
       </div>
       <RouterLink
         :to="{ name: 'drive-File', params: { entityName: result.drive_file } }"
