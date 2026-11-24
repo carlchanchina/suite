@@ -256,12 +256,13 @@ function openSheet(row: Row) {
           <div>
             <h2 class="text-sm font-semibold text-ink-gray-9">{{ __('AI documents') }}</h2>
             <p class="mt-1 text-xs text-ink-gray-6">
-              {{ __('Document parsing, standard interpretation, test-outline and report drafting are being prepared. AI output is always marked for review and never overwrites a signed report.') }}
+              {{ __('Test-outline drafting works today; parsing, interpretation and report drafting are still being prepared. AI output is always marked for review and never overwrites a signed report.') }}
             </p>
           </div>
-          <Badge :label="__('Planned')" theme="blue" variant="subtle" />
+          <Badge :label="__('1 of 4 available')" theme="amber" variant="subtle" />
         </div>
         <div class="mt-4 flex flex-wrap gap-2">
+          <Button :label="__('AI Documents')" @click="router.push({ name: 'studio-ai' })" />
           <Button :label="__('Template Center')" @click="router.push({ name: 'studio-templates' })" />
           <Button :label="__('Workbooks')" @click="router.push({ name: 'studio-sheets' })" />
         </div>
