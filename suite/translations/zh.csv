@@ -1,0 +1,229 @@
+1 of 4 available,4 项能力，已上线 1 项
+A base-document template keeps your own file; only its tokens are filled. PDF is not offered because it would replace your layout.,底板模板保留你自己的 Word 文件，只替换里面的占位符。不提供 PDF 底板，因为那会覆盖你原本的排版。
+A signed report is never overwritten; every change creates a new version.,已签章的报告永不覆盖，每次改动都另存新版本。
+AI Assistant,AI 助手
+AI Documents,AI 文档
+AI change applied,AI 修改已应用
+AI documents,AI 文档
+AI edits are proposals. Nothing changes until you confirm.,AI 的修改只是提案，你确认之前不会改任何东西。
+AI-generated content is marked for review before it is used.,AI 生成的内容在使用前都会标为待审核。
+Active,启用
+Add Field,添加字段
+Add block,添加块
+All Files,全部文件
+Allow the model to write this block,允许模型改写这个块
+Allowlisted source documents a generation may read from.,本次生成允许读取的来源文档白名单。
+Already available elsewhere,已在别处上线
+Always on for AI blocks.,AI 块始终开启。
+Applied to the saved workbook.,已应用到保存的工作簿。
+"Assistive drafting, grounded in Frappe business data and always reviewed by a human.",辅助起草，依据 Frappe 业务数据，且始终由人工审核。
+Available,可用
+Back to quotation drafts,返回报价草稿
+Base document,底板文档
+Block,块
+Blocks above your permission level stay hidden.,超出你权限级别的块保持隐藏。
+"Bold, italic and lists are kept; anything else is stripped when the document prints.",加粗、斜体和列表会保留，出件时其余格式一律清掉。
+"Browse Drive — one file store, one permission model",浏览 Drive —— 一处文件存储，一套权限模型
+Business data,业务数据
+Cancel,取消
+Category,分类
+Child table values use table.field.,子表字段用 表名.字段名 的写法。
+Close,关闭
+Confirm and apply,确认并应用
+Content,正文
+Content blocks,正文块
+Could not load the draft text.,草稿正文加载失败。
+Create a block for this key,为这个占位符创建块
+Create all,全部创建
+Created,创建时间
+Customer,客户
+"Customer, sample and result values come from Frappe — AI never fabricates results.",客户、样品和结果值都来自 Frappe，AI 不会编造检测结果。
+Data Mappings,数据映射
+Data Source,数据源
+Data Source DocType,数据源单据类型
+Date,日期
+Datetime,日期时间
+Default Value,默认值
+Describe a change to this worksheet…,描述要怎么改这张工作表……
+Description,说明
+Document Studio,文档工作台
+Document parsing,文档解析
+Documents,文档
+Draft a conclusion from real results — never invent data.,依据真实结果起草结论，绝不编造数据。
+Draft a test outline from an approved template and source record.,依据已审定模板和来源单据起草试验大纲。
+Draft saved to Drive,草稿已保存到 Drive
+Drive file,Drive 文件
+ERPNext source records stay unchanged. Workbook totals are draft subtotals and exclude ERPNext taxes or discounts.,ERPNext 来源单据保持不变。工作簿合计只是草稿小计，不含 ERPNext 的税费或折扣。
+Each mapping row needs both a placeholder and a source field.,每条映射都要同时填占位符和来源字段。
+Edit,编辑
+Edit Mapping,编辑映射
+Edit Template,编辑模板
+Edit block,编辑块
+Enter a record ID and render to see the filled document.,填入单据编号后点生成，即可看到填充后的文档。
+Enter a record ID to preview.,填入单据编号以预览。
+Extract placeholders,提取占位符
+Extract text and tables from uploaded standards.,从上传的标准文件里提取文字和表格。
+Field Mappings,字段映射
+Fill from quotation,从报价单填充
+Filter fields…,筛选字段……
+Format,格式
+Generate,生成
+Generate DOCX,生成 DOCX
+Generate Document,生成文档
+Generate PDF in Drive,在 Drive 生成 PDF
+Generate Writer draft in Drive,在 Drive 生成 Writer 草稿
+Generate from Print Format,按打印格式生成
+Generate plain-text Univer draft,生成纯文本 Univer 草稿
+Generation,生成记录
+Generation ID,生成记录编号
+HTML body. Wrap data tokens as {{ token }}.,HTML 正文。数据占位符写成 {{ token }}。
+I reviewed the preview and confirm publishing it,我已审核预览，确认发布
+Ignored in mode D: the base document is the body.,D 模式下忽略：底板文档即正文。
+Inactive,停用
+Instruction for the model,给模型的指令
+Key,键
+Label,标签
+Leave empty to print the value inline instead of a table.,留空则直接输出值，不渲染成表格。
+Loaded,已加载
+Loading…,加载中……
+Manage,管理
+Management,管理
+Mapping,映射
+Mappings,映射
+"Mappings, field dictionary, template versions, generation log",映射、字段字典、模板版本、生成日志
+Max characters,最大字数
+Mode,模式
+Move down,下移
+Move up,上移
+My favourites,我的收藏
+Needs a source field,缺少来源字段
+Needs an instruction,缺少指令
+Needs review,待审核
+New Mapping,新建映射
+New Spreadsheet,新建工作簿
+New Template,新建模板
+"No blocks yet. Add one, or create the keys the document asks for.",还没有块。可以手动添加，也可以按文档要求一键创建。
+No data placeholders extracted yet. Block keys are handled by the block editor above.,还没提取到数据占位符。块占位符在上面的块编辑器里处理。
+No favourite files yet.,还没有收藏的文件。
+No generated documents yet.,还没有生成过文档。
+No mappings yet. Create the first one.,还没有映射，先建一条。
+No recently opened files.,最近没打开过文件。
+No source,无来源
+No spreadsheets yet. Create a quotation workbook to get started.,还没有工作簿，先建一个报价工作簿。
+No templates yet. Create the first one.,还没有模板，先建一个。
+No text yet,暂无正文
+No workbook is open.,当前没有打开的工作簿。
+No workbooks yet. Create one in the Workbooks page.,还没有工作簿，去「工作簿」页面新建一个。
+Non-negotiable rules,不可协商的规则
+Not implemented,尚未实现
+Nothing was published; check the warnings below.,没有发布任何内容，请检查下面的提示。
+Number,数字
+"One workbench for Drive files, templates, workbooks and AI documents.",一处工作台，管 Drive 文件、模板、工作簿和 AI 文档。
+Only used when the source value is empty.,仅在来源值为空时生效。
+Open Workbooks,打开工作簿
+Open in Drive,在 Drive 打开
+Open in Writer,在 Writer 打开
+Optional. A Drive DOCX that keeps its own layout; only the tokens inside it are filled (mode D). Write them as,可选。选用 Drive 里的 DOCX 作为底板，保留它自己的排版，只替换其中的占位符（D 模式）。占位符写法：
+Output,输出
+"Parsing, standard interpretation, drafts",解析、标准解读、起草
+Permlevel,权限级别
+Pick a source doctype to choose a field.,先选来源单据类型，才能挑字段。
+Pick a template and a business record. Nothing on the record is modified; the generated file goes to your Drive and a link is left on the record.,选一个模板和一张业务单据。单据本身不会被改，生成的文件进你的 Drive，单据上只留一条链接。
+Pick a template to pre-fill its placeholders.,选个模板，自动带出它的占位符。
+Placeholder,占位符
+Plain-text draft: only text is stored. Use Writer or Euro-Office for tables and formatting.,纯文本草稿：只存文字。需要表格和排版请用 Writer 或 Euro-Office。
+Preview,预览
+Print Format,打印格式
+Print Output,打印输出
+Propose change,提交修改建议
+Quotation,报价单
+Quotation data filled; review and save as a draft.,报价数据已填充，请审核后存为草稿。
+Read-only in the text editor,在文本编辑器中只读
+Recent Files,最近文件
+Recent generations,最近生成
+Recently opened,最近打开
+Record,单据
+Record ID,单据编号
+Remove,移除
+Remove block,删除块
+Render,生成预览
+Render as a table with these columns,按这些列渲染成表格
+Renders the current business record with Frappe's native Print Format. No source data is modified. AI never fills these values.,用 Frappe 原生打印格式渲染当前业务单据。不改来源数据，AI 也不会填这些值。
+Replace,替换
+Report conclusion drafting,报告结论起草
+Requires human review,需人工审核
+Review required before it is written to Drive.,写入 Drive 前必须人工审核。
+Revision checked before generating: {0},生成前已校验版本：{0}
+Save,保存
+Save text,保存正文
+Save the workbook before asking AI to edit it.,让 AI 改之前，先保存工作簿。
+Saved,已保存
+Saved. Check these before publishing:,已保存。发布前请核对：
+Search,搜索
+Select a customer,选择客户
+Select a quotation,选择报价单
+Select a record first.,请先选择单据。
+Select a template,选择模板
+Select a template first.,请先选择模板。
+"Shown to reviewers, not printed.",仅给审核人看，不打印。
+Source,来源
+Source Field,来源字段
+Source doctype,来源单据类型
+Source document type,来源文档类型
+Source field,来源字段
+Spreadsheet title,工作簿标题
+Spreadsheets,工作簿
+Standard,标准
+Standard interpretation,标准解读
+Status,状态
+Studio is the workbench · Drive is the file store · Frappe is the business source.,Studio 是工作台 · Drive 管文件 · Frappe 出业务数据。
+Summarise clause requirements into readable notes.,把条款要求整理成易读的说明。
+Target cell,目标单元格
+Template,模板
+Template Center,模板中心
+Templates,模板
+Test-outline drafting,试验大纲起草
+"Test-outline drafting works today; parsing, interpretation and report drafting are still being prepared. AI output is always marked for review and never overwrites a signed report.",试验大纲起草已可用；解析、标准解读和报告结论起草还在准备中。AI 输出一律标为待审核，且不覆盖已签章报告。
+Text,文本
+The base document decides the layout; each block fills its token.,排版由底板文档决定，每个块填自己的占位符。
+"The document references these keys, but no block answers them yet:",文档引用了下面这些占位符，但还没有对应的块：
+"The propose/confirm backend also drives in-editor suggestions. Its only surface today is the workbook editor, not this page.",提案/确认后端也用于编辑器内的修改建议，目前唯一的入口是工作簿编辑器，不在这个页面。
+The quotation worksheet was not found.,没找到报价工作表。
+"This DOCX has no tokens yet, so nothing would be filled.",这份 DOCX 里还没有占位符，填不了东西。
+This draft is not a plain-text draft.,这份草稿不是纯文本草稿。
+"This template has blocks that need review. Preview, check it, then confirm.",该模板有块需要复核。先预览、核对，再确认。
+This template has no placeholders. Add rows manually.,该模板没有占位符，请手动添加行。
+Title,标题
+Title is required.,标题必填。
+"Title, template and data source are required.",标题、模板和数据源都是必填项。
+Token,占位符
+Type,类型
+Univer spreadsheets and Writer drafts,Univer 工作簿与 Writer 草稿
+Unresolved:,未解决：
+Untitled Quotation Workbook,未命名报价工作簿
+Upload DOCX,上传 DOCX
+Used as {{block:key}} in the document.,在文档中写作 {{block:key}}。
+Value,值
+View all,查看全部
+Warnings,提示
+What the reviewer must check,审核人必须核对的内容
+"Word, Excel, Univer and business templates",Word、Excel、Univer 与业务模板
+Workbench,工作台
+Workbench · Templates · AI,工作台 · 模板 · AI
+Workbooks,工作簿
+Workspace,工作区
+Write each block into the body as,把每个块写进正文时的形式：
+Write the content or choose a base document.,自己写正文，或者选一份底板文档。
+Write this clause here,在这里写这一条
+blocks,个块
+bytes,字节
+e.g. CUST-0001,例如 CUST-0001
+file attached to the record,文件已挂到单据上
+link added to the record,单据上已留链接
+no blocks,无块
+no key,无键
+record not updated,单据未改动
+unavailable,不可用
+{0} blocks · {1} placeholders,{0} 个块 · {1} 个占位符
+{0} of {1} available,{1} 项能力，已上线 {0} 项
+← Back,← 返回

@@ -68,6 +68,7 @@ type AppRuntime = {
 }
 
 const appRuntimeLoaders: Record<string, () => Promise<AppRuntime>> = {
+  studio: () => import('@/apps/studio/runtime'),
   drive: () => import('@/apps/drive/runtime'),
   slides: () => import('@/apps/slides/runtime'),
   writer: () => import('@/apps/writer/runtime'),
