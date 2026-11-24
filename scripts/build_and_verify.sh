@@ -7,27 +7,34 @@
 # declared done, because verify_assets.py exits non-zero and any caller using
 # `build_and_verify.sh && <switch symlink>` stops right there.
 #
+# WHY NOT `pilot build --apps ... --force`: that command also runs each app's
+# vite/yarn build (`--run-build-command`), which fails in this container
+# (erpnext/banking rolldown errors) and can leave a half-written index. We call
+# frappe's esbuild directly instead; it regenerates the hashed bundles and
+# rewrites assets.json without ever invoking vite. Suite's frontend SPA is a
+# vite artefact and is intentionally NOT rebuilt here (the container has no
+# suite node_modules) — only suite's ESM bundles (ff_integration) are rebuilt.
+#
 # Usage:
 #   scripts/build_and_verify.sh [--bench /path/to/bench] [--site carl] \
-#       [--url http://carl:8000] [--strict] [--json] [other verify_assets.py args]
+#       [--url http://127.0.0.1:8000] [--prune] [--strict] [--json] \
+#       [other verify_assets.py args]
+#
+# --prune drops orphan index keys (bundles removed by an app upgrade, whose
+# hashed files are gone). Frappe's write_assets_json only merges keys, so these
+# 404 entries otherwise stay forever. A timestamped backup is written first.
 #
 # Environment overrides:
 #   FRAPPE_BENCH   bench path (default: current directory)
-#   PILOT_BIN      pilot executable (default: /home/frappe/pilot/bin/pilot)
-#   PILOT_BENCH    pilot bench name (default: dev-bench)
-#   BUILD_APPS     apps for `pilot build` (default: "frappe erpnext reli_lims")
-#                  NEVER put suite here: pilot would trigger vite, which fails
-#                  in the container (no suite node_modules) and would clobber
-#                  the deployed frontend build. Suite bundles are built by
-#                  esbuild in step 2 instead.
+#   BUILD_APPS     comma-separated apps for esbuild (default: frappe,erpnext,reli_lims)
+#   SUITE_APPS     comma-separated suite-side apps (default: suite)
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BENCH="${FRAPPE_BENCH:-$(pwd)}"
-PILOT_BIN="${PILOT_BIN:-/home/frappe/pilot/bin/pilot}"
-PILOT_BENCH="${PILOT_BENCH:-dev-bench}"
-BUILD_APPS="${BUILD_APPS:-frappe erpnext reli_lims}"
+BUILD_APPS="${BUILD_APPS:-frappe,erpnext,reli_lims}"
+SUITE_APPS="${SUITE_APPS:-suite}"
 EXTRA=()
 
 while [[ $# -gt 0 ]]; do
@@ -39,15 +46,15 @@ done
 
 cd "$BENCH"
 
-echo "==> [1/3] framework + installed app bundles  (pilot build --apps ${BUILD_APPS} --force)"
-# shellcheck disable=SC2086
-"$PILOT_BIN" --bench "$PILOT_BENCH" build --apps $BUILD_APPS --force
+echo "==> [1/3] framework + installed app bundles  (esbuild --apps ${BUILD_APPS}, no vite)"
+(cd apps/frappe && node esbuild --production --apps "$BUILD_APPS")
 
-echo "==> [2/3] suite bundles  (esbuild only; never vite in the container)"
-(cd apps/frappe && node esbuild --production --apps suite)
+echo "==> [2/3] suite bundles  (esbuild --apps ${SUITE_APPS}, no vite)"
+(cd apps/frappe && node esbuild --production --apps "$SUITE_APPS")
 
 echo "==> [3/3] verifying the asset index against the files on disk"
-# Any extra args (--url, --strict, --json, --site ...) go straight to the verifier.
+# Any extra args (--prune, --url, --strict, --json, --site ...) go straight to
+# the verifier. Its non-zero exit stops this script and blocks the deploy.
 python3 "$SCRIPT_DIR/verify_assets.py" --bench "$BENCH" ${EXTRA[@]+"${EXTRA[@]}"}
 
 echo "==> assets OK — safe to switch the candidate symlink / clear cache"

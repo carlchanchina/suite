@@ -33,6 +33,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 import time
 from http.client import HTTPConnection, HTTPSConnection
@@ -332,16 +333,67 @@ def check_http(
                 report.passed()
 
 
-def repair_commands(bench: Path, pilot_bench: str, site: str) -> list[str]:
-    pilot = os.environ.get("PILOT_BIN", "/home/frappe/pilot/bin/pilot")
-    app = bench / "apps" / "suite" / "suite"
+def prune_orphan_entries(bench: Path, index_files: list[Path]) -> list[dict]:
+    """Drop index keys whose bundle source no longer exists and whose hashed
+    file is gone entirely.
+
+    Frappe's esbuild ``write_assets_json`` only ever merges keys
+    (``Object.assign({}, old, new)``) and never removes them. A bundle removed
+    by an app upgrade therefore leaves a permanent 404 entry in assets.json.
+    Such a key can never be loaded (the file is gone), so removing it is safe;
+    a timestamped backup is always written first.
+
+    A *real* stale hash (index names hash A, disk still has hash B for the same
+    bundle) is deliberately NOT pruned — that one needs a rebuild.
+    """
+    removed: list[dict] = []
+    stamp = time.strftime("%Y%m%d%H%M%S", time.gmtime())
+    for index_file in index_files:
+        if not index_file.is_file():
+            continue
+        try:
+            data = json.loads(index_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        orphans: list[str] = []
+        for key, value in list(data.items()):
+            if not isinstance(value, str):
+                continue
+            path = asset_path(bench, value)
+            if path is None or path.is_file():
+                continue
+            stem, _, ext = key.rpartition(".")
+            pattern = glob.escape(stem) + ".*." + ext
+            if path.parent.is_dir() and any(path.parent.glob(pattern)):
+                continue  # stale hash, not an orphan -> rebuild instead
+            orphans.append(key)
+        if not orphans:
+            continue
+        backup = index_file.with_name(f"{index_file.name}.bak-{stamp}")
+        shutil.copy2(index_file, backup)
+        for key in orphans:
+            data.pop(key, None)
+        index_file.write_text(json.dumps(data, indent=4) + "\n", encoding="utf-8")
+        removed.append({"index": index_file.name, "keys": orphans, "backup": str(backup)})
+    return removed
+
+
+def repair_commands(bench: Path, site: str) -> list[str]:
+    frappe_app = bench / "apps" / "frappe"
+    suite_app = bench / "apps" / "suite" / "suite"
+    verifier = Path(__file__).resolve().parent / "verify_assets.py"
     return [
         f"cd {bench}",
-        f"{pilot} --bench {pilot_bench} build --apps frappe erpnext reli_lims --force",
-        f"(cd {bench}/apps/frappe && node esbuild --production --apps suite)  # esbuild only, never vite in the container",
-        f"cp {app}/public/frontend/index.html {app}/www/suite.html           # re-sync the SPA shell",
+        f"(cd {frappe_app} && node esbuild --production --apps frappe,erpnext,reli_lims)  "
+        "# esbuild only: pilot build triggers vite, which fails in the container",
+        f"(cd {frappe_app} && node esbuild --production --apps suite)  "
+        "# ff_integration.bundle.js is ESM and must be bundled",
+        f"python3 {verifier} --bench {bench} --prune   "
+        "# drop orphan keys whose bundles no longer exist (backup written)",
+        f"cp {suite_app}/public/frontend/index.html {suite_app}/www/suite.html   "
+        "# only when the SPA shell is stale",
         f"# clear Frappe's asset cache for site {site} (bench --site {site} clear-cache, or frappe.clear_cache())",
-        f"python3 {Path(__file__).resolve().parent}/verify_assets.py --bench {bench} --strict",
+        f"python3 {verifier} --bench {bench} --strict",
     ]
 
 
@@ -349,10 +401,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Verify Frappe asset index / SPA shell integrity")
     ap.add_argument("--bench", help="bench path (default: FRAPPE_BENCH or auto-detect from cwd)")
     ap.add_argument("--site", help="site name, used only in the printed repair commands")
-    ap.add_argument("--pilot-bench", default=os.environ.get("PILOT_BENCH", "dev-bench"),
-                    help="bench name passed to pilot (default: dev-bench)")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     ap.add_argument("--strict", action="store_true", help="treat WARN as failure")
+    ap.add_argument("--prune", action="store_true",
+                    help="remove orphan index keys (bundle source gone, no hashed file at all); "
+                         "writes a timestamped backup first, then runs the checks")
     ap.add_argument("--url", help="also GET/HEAD every asset through this base URL, e.g. http://carl:8000")
     ap.add_argument("--http-workers", type=int, default=16)
     ap.add_argument("--http-timeout", type=float, default=5.0)
@@ -369,6 +422,12 @@ def main() -> int:
     report = Report()
     assets_dir = bench / "sites" / "assets"
     index_files = [assets_dir / name for name in ("assets.json", "assets-rtl.json")]
+    pruned = prune_orphan_entries(bench, index_files) if args.prune else []
+    if pruned and not args.json:
+        for item in pruned:
+            print(f"  prune: {item['index']} removed {len(item['keys'])} orphan key(s): "
+                  f"{', '.join(item['keys'])}")
+            print(f"         backup: {item['backup']}")
 
     all_entries: dict[str, str] = {}
     for index_file in index_files:
@@ -394,8 +453,8 @@ def main() -> int:
             "checks_ok": report.ok, "fail": fails, "warn": warns,
             "index_entries": len(all_entries), "shell_refs": len(shell_refs),
             "http_checked": bool(args.url), "elapsed_s": round(elapsed, 2),
-            "findings": report.findings,
-            "repair": repair_commands(bench, args.pilot_bench, site) if broken else [],
+            "findings": report.findings, "pruned": pruned,
+            "repair": repair_commands(bench, site) if broken else [],
         }, ensure_ascii=False, indent=2))
         return 1 if broken else 0
 
@@ -413,7 +472,7 @@ def main() -> int:
     if broken:
         print("\n  RESULT: FAIL — do NOT switch the candidate symlink / do not call the deploy done.")
         print("  Repair (in order, then re-run this script with --strict):")
-        for i, cmd in enumerate(repair_commands(bench, args.pilot_bench, site), 1):
+        for i, cmd in enumerate(repair_commands(bench, site), 1):
             print(f"   {i}. {cmd}")
     else:
         print(f"\n  RESULT: PASS{'' if not warns else f' ({warns} warning(s), non-strict)'}")
