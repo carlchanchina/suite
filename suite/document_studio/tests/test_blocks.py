@@ -535,3 +535,35 @@ def test_block_token_warnings_quiet_when_aligned():
         [block(key="customer")], "<p>{{block:customer}}</p>"
     )
     assert warnings == []
+
+
+# ── mode D alignment ─────────────────────────────────────────────────────────
+#
+# A mode D template has no body worth reading: its tokens live inside the user's
+# DOCX, and the editor passes those token names along. Without this branch every
+# block of a perfectly aligned base document was reported as "not referenced by
+# the template body", which is exactly the noise that hides real problems.
+
+
+def test_block_token_warnings_read_base_tokens_instead_of_the_body():
+    warnings = blocks.block_token_warnings([block(key="customer")], "", ["customer", "ghost"])
+    assert len(warnings) == 1
+    assert "ghost" in warnings[0]
+    assert "not referenced by the template body" not in warnings[0]
+
+
+def test_block_token_warnings_flag_block_with_no_token_in_base_document():
+    warnings = blocks.block_token_warnings([block(key="extra")], "", ["customer"])
+    assert any("no place in the base document" in warning for warning in warnings)
+
+
+def test_block_token_warnings_quiet_when_base_tokens_match():
+    warnings = blocks.block_token_warnings(
+        [block(key="customer"), block(key="total")], "", ["customer", "total"]
+    )
+    assert warnings == []
+
+
+def test_block_token_warnings_ignore_review_blocks_in_mode_d():
+    warnings = blocks.block_token_warnings([block(key="rv", block_type="review")], "", ["rv"])
+    assert warnings == []

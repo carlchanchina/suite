@@ -246,6 +246,9 @@ async function save() {
       is_active: form.is_active ? 1 : 0,
       base_document: form.base_document || '',
       blocks: JSON.stringify(blocksPayload(blocks.value)),
+      // Mode D only: the tokens the editor read from the DOCX, so the save can
+      // say which of them still have no block. Never used to produce output.
+      document_tokens: form.base_document ? JSON.stringify(baseTokens.value) : '',
     })
     templates.fetch()
     const warnings: string[] = result?.warnings || []

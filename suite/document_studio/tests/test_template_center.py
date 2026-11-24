@@ -254,7 +254,7 @@ class TestTemplateBlocks(IntegrationTestCase):
         return row
 
     def test_save_stores_blocks_and_reports_mode(self):
-        name = self._template()
+        name = self._template(content="<p>{{block:customer}}{{block:title}}</p>")
         result = save_template(
             name,
             blocks=json.dumps([self._fact("customer"), {"key": "title", "block_type": "fixed", "content": "报价单"}]),
@@ -340,6 +340,8 @@ class TestTemplateBlocks(IntegrationTestCase):
         self.assertIn("Quotation", doctypes)
         quotation = next(source for source in options["sources"] if source["doctype"] == "Quotation")
         self.assertTrue(quotation["available"])
-        self.assertTrue(any(field["fieldname"] == "customer_name" for field in quotation["fields"]))
+        self.assertTrue(any(field["fieldname"] == "party_name" for field in quotation["fields"]))
+        customer = next(source for source in options["sources"] if source["doctype"] == "Customer")
+        self.assertTrue(any(field["fieldname"] == "customer_name" for field in customer["fields"]))
         child = quotation["children"][0]
         self.assertEqual(child["parent_field"], "items")

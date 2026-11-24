@@ -262,15 +262,44 @@ def block_refs(content: str | None) -> list[str]:
     return [match.group(1) for match in re.finditer(BLOCK_REF_RE, content or "")]
 
 
-def block_token_warnings(blocks: list[Any], content: str | None) -> list[str]:
-    """Compare a block list with the template body and explain the gaps.
+def block_token_warnings(
+    blocks: list[Any],
+    content: str | None = None,
+    base_keys: list[str] | None = None,
+) -> list[str]:
+    """Compare a block list with the document and explain the gaps.
 
-    Blocks missing from the body are still rendered (``compose_html`` appends
-    them), so this is guidance rather than a hard error: the user may be
-    building the blocks before writing the text that uses them.
+    Two shapes are possible. A block template locates its blocks in the HTML
+    body as ``{{block:key}}``; a mode D template locates them as tokens inside
+    the user's own DOCX, so the body is irrelevant and ``base_keys`` (the token
+    names the editor already read from that file) is what matters.
+
+    Blocks missing from the document are still rendered — ``compose_html``
+    appends them and the DOCX filler reports leftover tokens — so this is
+    guidance, not a hard error: the user may be building the blocks before
+    writing the text that uses them.
     """
     keys = [str(_get(block, "key") or "").strip() for block in blocks]
     keys = [key for key in keys if key]
+
+    if base_keys is not None:
+        token_keys = [str(key).strip() for key in base_keys if str(key).strip()]
+        token_set = set(token_keys)
+        warnings: list[str] = []
+        for key in dict.fromkeys(token_keys):
+            if key not in keys:
+                warnings.append(
+                    f"Base document token {key} has no block; it would stay as {{{{block:{key}}}}} in the output."
+                )
+        for block in blocks:
+            key = str(_get(block, "key") or "").strip()
+            if not key or key in token_set:
+                continue
+            if str(_get(block, "block_type") or "").strip() == "review":
+                continue
+            warnings.append(f"Block {key} has no place in the base document; it would be left out.")
+        return warnings
+
     body_keys = block_refs(content)
     warnings: list[str] = []
 

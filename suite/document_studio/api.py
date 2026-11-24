@@ -105,6 +105,7 @@ def save_template(
     is_active: int | None = 1,
     base_document: str | None = None,
     blocks: str | None = None,
+    document_tokens: str | None = None,
 ) -> dict:
     """Create or update a DS Template; fields match the frontend form payload.
 
@@ -114,6 +115,10 @@ def save_template(
     ``blocks`` is the child table as a JSON array from the block editor. When it
     is omitted the stored blocks are left alone, so saving the title from
     another screen cannot wipe them; passing ``[]`` clears them on purpose.
+
+    ``document_tokens`` are the token names the editor read from the base
+    document. They only shape the alignment warnings — the renderer reads and
+    verifies the real token list itself, so this is never trusted for output.
     """
     from suite.document_studio.blocks import (
         block_token_warnings,
@@ -136,6 +141,15 @@ def save_template(
     if blocks is not None:
         block_rows, warnings = normalize_blocks(blocks)
 
+    base_keys: list[str] | None = None
+    if document_tokens:
+        try:
+            parsed_tokens = json.loads(document_tokens) if isinstance(document_tokens, str) else document_tokens
+        except ValueError:
+            parsed_tokens = []
+        if isinstance(parsed_tokens, list):
+            base_keys = [str(token)[:64] for token in parsed_tokens if str(token).strip()]
+
     if name:
         doc = frappe.get_doc("DS Template", name)
         if not frappe.has_permission("DS Template", "write", doc=doc):
@@ -152,7 +166,18 @@ def save_template(
         doc.insert()
 
     if block_rows is not None:
-        warnings.extend(block_token_warnings(doc.get("blocks") or [], doc.get("content")))
+        if doc.get("base_document"):
+            # Mode D: the tokens live inside the DOCX, so the body says nothing.
+            # Without a token list from the editor there is nothing to compare
+            # against here; render_blocks does the authoritative check.
+            if base_keys:
+                warnings.extend(
+                    block_token_warnings(doc.get("blocks") or [], base_keys=base_keys)
+                )
+        else:
+            warnings.extend(
+                block_token_warnings(doc.get("blocks") or [], doc.get("content"))
+            )
     return {
         "name": doc.name,
         "mode": detect_mode(doc.get("blocks") or [], doc.get("base_document")),
