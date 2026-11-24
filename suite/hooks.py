@@ -29,7 +29,12 @@ add_to_apps_screen = [
 app_include_js = ["ff_integration.bundle.js"]
 
 # drive — include js in doctype views (File form tweaks)
-doctype_js = {"File": "public/js/file.js"}
+# document_studio — "生成文档" entry point on the documents it can read from
+doctype_js = {
+    "File": "public/js/file.js",
+    "Quotation": "public/js/document_studio.js",
+    "Test Request": "public/js/document_studio.js",
+}
 
 # mail — email-specific Tailwind CSS for email template rendering
 email_css = ["/assets/suite/mail/css/email.css"]
