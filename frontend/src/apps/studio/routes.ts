@@ -28,6 +28,13 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('@/apps/studio/pages/Templates.vue'),
       },
       {
+        // Query params `doctype` and `name` preselect the source record, which
+        // is how the Quotation / Test Request forms link into this page.
+        path: 'generate',
+        name: 'studio-generate',
+        component: () => import('@/apps/studio/pages/Generate.vue'),
+      },
+      {
         path: 'mappings',
         name: 'studio-mappings',
         component: () => import('@/apps/studio/pages/Mappings.vue'),

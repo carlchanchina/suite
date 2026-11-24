@@ -143,7 +143,24 @@ class TestAllowlist:
             assert sources.get_source_fields(doctype) == []
 
     def test_allowlist_covers_exactly_the_quotation_sources(self):
-        assert sources.ALLOWED_SOURCE_DOCTYPES == ("Customer", "Quotation", "Quotation Item")
+        assert sources.ALLOWED_SOURCE_DOCTYPES == (
+            "Customer",
+            "Quotation",
+            "Quotation Item",
+            "Test Request",
+        )
+
+    def test_test_request_traverses_only_its_own_child_tables(self):
+        assert sources.ALLOWED_CHILD_TABLES["Test Request"] == (
+            "Test Request Item",
+            "Test Request Sample",
+        )
+        # A commission form is a source in its own right, never a child table
+        # of another document.
+        children = {
+            child for kids in sources.ALLOWED_CHILD_TABLES.values() for child in kids
+        }
+        assert "Test Request" not in children
 
 
 class TestSourceAvailability:
@@ -331,7 +348,10 @@ class TestChildTableSupport:
     """P2: child rows are read only through an allowlisted parent."""
 
     def test_relationship_allowlist_is_exact(self):
-        assert sources.ALLOWED_CHILD_TABLES == {"Quotation": ("Quotation Item",)}
+        assert sources.ALLOWED_CHILD_TABLES == {
+            "Quotation": ("Quotation Item",),
+            "Test Request": ("Test Request Item", "Test Request Sample"),
+        }
 
     def test_unreachable_child_table_rejected(self, stub):
         with pytest.raises(stub.PermissionError, match="not reachable"):

@@ -43,7 +43,7 @@ _FORMAT_FIELD_RE = re.compile(r'"fieldname"\s*:\s*"([^"]+)"')
 
 # DocTypes a Print Format may be rendered against. Same allowlist family as
 # sources.ALLOWED_SOURCE_DOCTYPES; formal output is intentionally narrow.
-PRINT_ALLOWED_DOCTYPES = ("Quotation", "Customer")
+PRINT_ALLOWED_DOCTYPES = ("Quotation", "Customer", "Test Request")
 MAX_HTML_BYTES = 2_000_000
 MAX_PDF_BYTES = 10_000_000
 

@@ -129,8 +129,9 @@ function onOpenChange(v: boolean) {
           type="select"
           :label="__('Source')"
           :options="[
-            { value: 'Quotation', label: 'Quotation' },
-            { value: 'Customer', label: 'Customer' },
+            { value: 'Quotation', label: '报价单 Quotation' },
+            { value: 'Test Request', label: '委托单 Test Request' },
+            { value: 'Customer', label: '客户 Customer' },
           ]"
           @update:model-value="onDoctypeChange"
         />
@@ -138,7 +139,7 @@ function onOpenChange(v: boolean) {
           v-model="sourceName"
           type="select"
           :label="__('Record')"
-          :options="sources.map((s: any) => ({ value: s.name, label: s.party_name || s.customer_name || s.name }))"
+          :options="sources.map((s: any) => ({ value: s.name, label: s.title || s.party_name || s.customer_name || s.customer || s.name }))"
         />
         <FormControl
           v-model="printFormat"

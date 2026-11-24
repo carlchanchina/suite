@@ -40,9 +40,14 @@ def extract_placeholders(content: str | None) -> list[str]:
 def render_content(content: str, values: dict[str, str]) -> tuple[str, list[str]]:
     """Fill `content` with `values`.
 
-    Tokens without a non-empty value are left intact and reported as
-    unresolved. Values are HTML-escaped so source data cannot inject
-    markup into the rendered preview. Returns (html, unresolved_tokens).
+    A token that the mapping declares but whose value is empty renders as
+    nothing: the author asked for that field, and an empty source field must not
+    print as ``{{contact}}`` in a document sent to a customer. Only a token with
+    no declared value at all is left intact and reported as unresolved — that is
+    a template defect the author has to see.
+
+    Values are HTML-escaped so source data cannot inject markup into the
+    rendered preview. Returns (html, unresolved_tokens).
     """
     unresolved: set[str] = set()
 
@@ -51,6 +56,8 @@ def render_content(content: str, values: dict[str, str]) -> tuple[str, list[str]
         value = values.get(token)
         if value:
             return html_escape(value, quote=True)
+        if token in values:
+            return ""
         unresolved.add(token)
         return match.group(0)
 

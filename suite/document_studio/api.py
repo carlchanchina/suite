@@ -49,7 +49,17 @@ def list_templates() -> list[dict]:
     """Active templates the current user can read."""
     templates = frappe.get_list(
         "DS Template",
-        fields=["name", "title", "description", "category", "is_active", "placeholders", "modified"],
+        fields=[
+            "name",
+            "title",
+            "description",
+            "category",
+            "content",
+            "is_active",
+            "placeholders",
+            "base_document",
+            "modified",
+        ],
         filters={"is_active": 1},
         order_by="creation desc",
     )
@@ -57,6 +67,31 @@ def list_templates() -> list[dict]:
         raw = template.get("placeholders")
         if isinstance(raw, str):
             template["placeholders"] = json.loads(raw or "[]")
+
+    # One extra query for every listed template instead of one per row, so the
+    # list can show the block count and the resulting mode.
+    rows = frappe.get_all(
+        "DS Template Block",
+        filters={"parent": ("in", [template["name"] for template in templates])},
+        fields=["parent", "block_type"],
+    )
+    types_by_template: dict[str, set[str]] = {}
+    counts: dict[str, int] = {}
+    for row in rows:
+        types_by_template.setdefault(row["parent"], set()).add(str(row["block_type"] or ""))
+        counts[row["parent"]] = counts.get(row["parent"], 0) + 1
+
+    for template in templates:
+        types = types_by_template.get(template["name"], set())
+        template["block_count"] = counts.get(template["name"], 0)
+        if template.get("base_document"):
+            template["mode"] = "D"
+        elif "ai" in types:
+            template["mode"] = "C"
+        elif "quote" in types:
+            template["mode"] = "B"
+        else:
+            template["mode"] = "A"
     return templates
 
 
@@ -94,8 +129,29 @@ def save_template(
     category: str | None = None,
     content: str | None = None,
     is_active: int | None = 1,
+    base_document: str | None = None,
+    blocks: str | None = None,
+    document_tokens: str | None = None,
 ) -> dict:
-    """Create or update a DS Template; fields match the frontend form payload."""
+    """Create or update a DS Template; fields match the frontend form payload.
+
+    ``base_document`` is a Drive File name. Passing an empty string clears it,
+    which turns mode D off and falls back to the block mix (A/B/C).
+
+    ``blocks`` is the child table as a JSON array from the block editor. When it
+    is omitted the stored blocks are left alone, so saving the title from
+    another screen cannot wipe them; passing ``[]`` clears them on purpose.
+
+    ``document_tokens`` are the token names the editor read from the base
+    document. They only shape the alignment warnings — the renderer reads and
+    verifies the real token list itself, so this is never trusted for output.
+    """
+    from suite.document_studio.blocks import (
+        block_token_warnings,
+        detect_mode,
+        normalize_blocks,
+    )
+
     values = {
         "title": title,
         "description": description,
@@ -103,19 +159,135 @@ def save_template(
         "content": content,
         "is_active": is_active,
     }
+    if base_document is not None:
+        values["base_document"] = base_document or None
     fields = {key: value for key, value in values.items() if value is not None}
+
+    block_rows, warnings = (None, [])
+    if blocks is not None:
+        block_rows, warnings = normalize_blocks(blocks)
+
+    base_keys: list[str] | None = None
+    if document_tokens:
+        try:
+            parsed_tokens = json.loads(document_tokens) if isinstance(document_tokens, str) else document_tokens
+        except ValueError:
+            parsed_tokens = []
+        if isinstance(parsed_tokens, list):
+            base_keys = [str(token)[:64] for token in parsed_tokens if str(token).strip()]
 
     if name:
         doc = frappe.get_doc("DS Template", name)
         if not frappe.has_permission("DS Template", "write", doc=doc):
             frappe.throw(_("No permission to write DS Template"), frappe.PermissionError)
         doc.update(fields)
+        if block_rows is not None:
+            doc.set("blocks", block_rows)
         doc.save()
     else:
         doc = frappe.new_doc("DS Template")
         doc.update(fields)
+        if block_rows is not None:
+            doc.set("blocks", block_rows)
         doc.insert()
-    return {"name": doc.name}
+
+    if block_rows is not None:
+        if doc.get("base_document"):
+            # Mode D: the tokens live inside the DOCX, so the body says nothing.
+            # Without a token list from the editor there is nothing to compare
+            # against here; render_blocks does the authoritative check.
+            if base_keys:
+                warnings.extend(
+                    block_token_warnings(doc.get("blocks") or [], base_keys=base_keys)
+                )
+        else:
+            from suite.document_studio import mapping_fill
+
+            warnings.extend(
+                block_token_warnings(
+                    doc.get("blocks") or [],
+                    doc.get("content"),
+                    mapped_tokens=mapping_fill.placeholders_for_template(doc.name),
+                )
+            )
+    return {
+        "name": doc.name,
+        "mode": detect_mode(doc.get("blocks") or [], doc.get("base_document")),
+        "block_count": len(doc.get("blocks") or []),
+        "warnings": warnings,
+    }
+
+
+@frappe.whitelist()
+def list_source_doctypes() -> list[dict]:
+    """Source DocTypes a template or data mapping may read from."""
+    from suite.document_studio.sources import source_doctype_options
+
+    return source_doctype_options()
+
+
+@frappe.whitelist()
+def get_block_options() -> dict:
+    """Choices the block editor offers: types, formats and readable sources.
+
+    Field discovery reuses the same allowlist adapter as generation, so the
+    editor can never suggest a source the renderer would reject. A source that
+    is allowlisted but not installed on this site (no ERPNext) comes back with
+    ``available: false`` instead of failing the whole call.
+    """
+    from suite.document_studio.blocks import BLOCK_FORMATS, BLOCK_TYPES
+    from suite.document_studio.sources import (
+        ALLOWED_CHILD_TABLES,
+        ALLOWED_SOURCE_DOCTYPES,
+        get_child_table_fields,
+    )
+
+    def describe(doctype: str, parent: str | None = None) -> dict:
+        try:
+            # A child table is read through its parent, so its fields come from
+            # the relationship check rather than the standalone source allowlist.
+            fields = (
+                get_child_table_fields(parent, doctype)
+                if parent
+                else get_source_fields(doctype)
+            )
+            return {"available": True, "error": "", "fields": fields}
+        except Exception as exc:  # any discovery failure is shown to the editor
+            return {"available": False, "error": str(exc), "fields": []}
+
+    def table_fieldname(parent: str, child: str) -> str:
+        """The parent fieldname holding `child` rows, for `items.item_name`."""
+        try:
+            for df in frappe.get_meta(parent).get_table_fields():
+                if df.options == child:
+                    return df.fieldname
+        except Exception:  # a missing child table is simply not offered
+            return ""
+        return ""
+
+    child_doctypes = {child for kids in ALLOWED_CHILD_TABLES.values() for child in kids}
+    sources = []
+    for doctype in ALLOWED_SOURCE_DOCTYPES:
+        if doctype in child_doctypes:
+            # Offered under its parent instead: a block can only read child rows
+            # through the record that owns them.
+            continue
+        info = describe(doctype)
+        children = [
+            {
+                "doctype": child,
+                "parent_field": table_fieldname(doctype, child),
+                **describe(child, doctype),
+            }
+            for child in ALLOWED_CHILD_TABLES.get(doctype, ())
+        ]
+        sources.append({"doctype": doctype, "children": children, **info})
+
+    return {
+        "block_types": list(BLOCK_TYPES),
+        "formats": list(BLOCK_FORMATS),
+        "sources": sources,
+    }
 
 
 @frappe.whitelist()
@@ -160,7 +332,8 @@ def preview_mapping(mapping: str, record: str) -> dict[str, Any]:
     Unresolved tokens (no mapping row, or empty value without a default) are
     left intact in `html` and listed in `unresolved`.
     """
-    from suite.document_studio.rendering import format_value, render_content
+    from suite.document_studio import mapping_fill
+    from suite.document_studio.rendering import render_content
 
     mapping_doc = frappe.get_doc("DS Data Mapping", mapping)
     if not frappe.has_permission("DS Data Mapping", "read", doc=mapping_doc):
@@ -177,18 +350,17 @@ def preview_mapping(mapping: str, record: str) -> dict[str, Any]:
             frappe.PermissionError,
         )
 
-    values: dict[str, str] = {}
     source_meta = {df.fieldname: df for df in frappe.get_meta(mapping_doc.data_source).fields}
-    for row in mapping_doc.fields or []:
-        df = source_meta.get(row.source_field)
+
+    def read(field: str):
+        df = source_meta.get(field)
         if df and (df.hidden or not record_doc.has_permlevel_access_to(df.fieldname, df, "read")):
             # Field is not visible/readable at the user's permlevel; treat it
             # like an empty source value instead of disclosing it.
-            raw = None
-        else:
-            raw = record_doc.get(row.source_field)
-        text = format_value(raw, row.format)
-        values[row.placeholder] = text or (row.default_value or "")
+            return None
+        return record_doc.get(field)
+
+    values = mapping_fill.build_values(mapping_doc, read)
 
     html, unresolved = render_content(template_doc.content, values)
 
@@ -852,6 +1024,37 @@ def list_template_blocks(template: str) -> list[dict]:
         }
         for row in doc.get("blocks") or []
     ]
+
+
+@frappe.whitelist()
+def inspect_base_document(file: str) -> dict:
+    """List the ``{{block:key}}`` tokens inside a Drive DOCX.
+
+    Takes a File name rather than a template so the template editor can tell the
+    user which blocks to create right after they upload the base document, before
+    anything is saved.
+    """
+    from suite.document_studio import base_doc
+
+    file_doc = frappe.get_doc("File", file)
+    if not frappe.has_permission("File", "read", doc=file_doc):
+        frappe.throw(_("No permission to read this file"), frappe.PermissionError)
+
+    from suite.drive.utils.files import FileManager
+
+    buffer = FileManager().get_file(file_doc)
+    data = buffer.read() if hasattr(buffer, "read") else buffer
+    try:
+        described = base_doc.describe(data)
+    except base_doc.BaseDocError as exc:
+        frappe.throw(_("Cannot read this DOCX: {0}").format(exc), frappe.ValidationError)
+
+    return {
+        "file": file_doc.name,
+        "file_name": file_doc.file_name,
+        "file_size": file_doc.file_size,
+        **described,
+    }
 
 
 @frappe.whitelist()

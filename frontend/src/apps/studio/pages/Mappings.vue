@@ -47,6 +47,25 @@ mappings.fetch()
 const templates = createResource({ url: 'suite.document_studio.api.list_templates' })
 templates.fetch()
 
+/** Allowlisted sources only: a free-text DocType could never be generated from. */
+const sourceDoctypes = createResource({ url: 'suite.document_studio.api.list_source_doctypes' })
+sourceDoctypes.fetch()
+
+const SOURCE_LABELS: Record<string, string> = {
+  Customer: '客户 Customer',
+  Quotation: '报价单 Quotation',
+  'Test Request': '委托单 Test Request',
+}
+
+const sourceOptions = computed(() =>
+  (sourceDoctypes.data ?? [])
+    .filter((row: { available: boolean }) => row.available)
+    .map((row: { doctype: string }) => ({
+      label: SOURCE_LABELS[row.doctype] ?? row.doctype,
+      value: row.doctype,
+    })),
+)
+
 const templateTitle = computed(() => {
   const byName = new Map((templates.data ?? []).map((t: TemplateRow) => [t.name, t.title]))
   return (name: string) => byName.get(name) ?? name
@@ -316,8 +335,10 @@ usePageMeta(() => ({ title: appDocumentTitle(__('Mappings'), 'Document Studio') 
         </div>
         <FormControl
           v-model="form.data_source"
+          type="select"
           :label="__('Data Source DocType')"
-          :description="__('Frappe DocType the data is read from, e.g. Customer.')"
+          :options="sourceOptions"
+          :description="__('Allowlisted source documents a generation may read from.')"
           required
         />
 

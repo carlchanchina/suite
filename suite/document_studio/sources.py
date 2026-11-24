@@ -24,13 +24,19 @@ from suite.document_studio.rendering import STANDARD_COLUMNS
 
 # DocTypes a generation may read from. Extend only with review of the
 # document-studio spec: everything not listed here is denied by default.
-ALLOWED_SOURCE_DOCTYPES = ("Customer", "Quotation", "Quotation Item")
+#
+# Test Request is the Reli LIMS commission form ("委托单"). It is the source a
+# lab contract or a commission sheet is generated from, and its fields are read
+# exactly like a Quotation's: snapshot, permission and permlevel checks all
+# apply unchanged.
+ALLOWED_SOURCE_DOCTYPES = ("Customer", "Quotation", "Quotation Item", "Test Request")
 
 # Parent -> child table relationships a mapping may traverse. Child rows are
 # read only through their allowlisted parent, never as standalone documents,
 # so a caller cannot enumerate another party's line items by name.
 ALLOWED_CHILD_TABLES: dict[str, tuple[str, ...]] = {
     "Quotation": ("Quotation Item",),
+    "Test Request": ("Test Request Item", "Test Request Sample"),
 }
 
 # Fieldtypes that carry no readable value of their own. Child tables are
@@ -81,6 +87,20 @@ def ensure_doctype_exists(doctype: str) -> None:
             _("Source doctype {0} is unavailable on this site (is ERPNext installed?)").format(doctype),
             SourceUnavailableError,
         )
+
+
+def source_doctype_options() -> list[dict]:
+    """Source DocTypes an editor may pick, with site availability.
+
+    Child tables are omitted on purpose: a quotation line or a commission item
+    is read through its parent, never chosen as a standalone source.
+    """
+    child_doctypes = {child for kids in ALLOWED_CHILD_TABLES.values() for child in kids}
+    return [
+        {"doctype": doctype, "available": bool(frappe.db.exists("DocType", doctype))}
+        for doctype in ALLOWED_SOURCE_DOCTYPES
+        if doctype not in child_doctypes
+    ]
 
 
 def get_source_fields(doctype: str) -> list[dict]:
@@ -209,7 +229,7 @@ def _canonical_value(value: Any) -> Any:
 
 
 def list_source_records(doctype: str, search: str | None = None, customer: str | None = None) -> list[dict]:
-    """List a bounded set of readable Customer/Quotation records for Studio."""
+    """List a bounded set of readable allowlisted source records for Studio."""
     ensure_allowlisted(doctype)
     ensure_doctype_exists(doctype)
     if not frappe.has_permission(doctype, "read"):
@@ -219,33 +239,60 @@ def list_source_records(doctype: str, search: str | None = None, customer: str |
         candidates = ("name", "customer_name", "customer_group", "territory")
     elif doctype == "Quotation":
         candidates = ("name", "party_name", "transaction_date", "grand_total", "docstatus", "modified")
+    elif doctype == "Test Request":
+        # `title` is the commission's own name ("委托名称") and is what an
+        # operator actually searches for, so it is shown next to the record id.
+        candidates = (
+            "name",
+            "title",
+            "customer",
+            "request_date",
+            "delivery_date",
+            "business_stage",
+            "quotation",
+            "modified",
+        )
     else:
         frappe.throw(
-            _("Quotation Item records are read through their parent Quotation"), frappe.ValidationError
+            _("{0} records are read through their parent document").format(doctype),
+            frappe.ValidationError,
         )
 
     readable = {field["fieldname"] for field in get_source_fields(doctype)}
     fields = [field for field in candidates if field in ("name", "modified") or field in readable]
     filters = []
-    if doctype == "Quotation" and customer:
+    if customer and doctype in ("Quotation", "Test Request"):
         customer_doc = frappe.get_doc("Customer", customer)
         if not customer_doc.has_permission("read"):
             frappe.throw(_("No permission to read Customer {0}").format(customer), frappe.PermissionError)
-        filters.extend(
-            [
-                ["Quotation", "quotation_to", "=", "Customer"],
-                ["Quotation", "party_name", "=", customer],
-            ]
-        )
+        if doctype == "Quotation":
+            filters.extend(
+                [
+                    ["Quotation", "quotation_to", "=", "Customer"],
+                    ["Quotation", "party_name", "=", customer],
+                ]
+            )
+        else:
+            filters.append(["Test Request", "customer", "=", customer])
     query = (search or "").strip()
+    or_filters = []
     if query:
         if len(query) > 100:
             frappe.throw(_("Search text is too long"), frappe.ValidationError)
-        filters.append([doctype, "name", "like", f"%{query}%"])
+        pattern = f"%{query}%"
+        if doctype == "Test Request":
+            or_filters = [
+                [doctype, "name", "like", pattern],
+                [doctype, "title", "like", pattern],
+                [doctype, "customer", "like", pattern],
+            ]
+        else:
+            filters.append([doctype, "name", "like", pattern])
     return frappe.get_list(
         doctype,
         fields=fields,
         filters=filters,
+        or_filters=or_filters or None,
         order_by="modified desc" if "modified" in fields else "name asc",
         limit_page_length=50,
     )

@@ -8,6 +8,7 @@
   "title",
   "description",
   "category",
+  "base_document",
   "content",
   "blocks",
   "placeholders",
@@ -33,10 +34,16 @@
    "label": "Category"
   },
   {
+   "description": "Drive DOCX used as the document base. Tokens written as {{block:key}} inside it are filled on publication; the rest of the file is kept byte-for-byte (mode D).",
+   "fieldname": "base_document",
+   "fieldtype": "Link",
+   "label": "Base Document",
+   "options": "File"
+  },
+  {
    "fieldname": "content",
    "fieldtype": "HTML Editor",
-   "label": "Content",
-   "reqd": 1
+   "label": "Content"
   },
   {
    "fieldname": "blocks",
@@ -61,7 +68,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-23 00:00:00.000000",
+ "modified": "2026-11-24 01:30:00.000000",
  "modified_by": "Administrator",
  "module": "Document Studio",
  "name": "DS Template",

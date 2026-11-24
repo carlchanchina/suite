@@ -10,6 +10,7 @@ the bench by test_generation.py.
 """
 
 import importlib
+import json
 import sys
 import types
 
@@ -117,6 +118,60 @@ def block(**kwargs):
 )
 def test_detect_mode(types_, expected):
     assert blocks.detect_mode([block(block_type=t) for t in types_]) == expected
+
+
+def test_detect_mode_with_base_document_is_d():
+    """A base document overrides the block mix: the output is that file."""
+    assert blocks.detect_mode([block(block_type="fixed")], "abc123") == "D"
+    assert blocks.detect_mode([block(block_type="ai")], "abc123") == "D"
+    assert blocks.detect_mode([block(block_type="ai")], "") == "C"
+    assert blocks.detect_mode([block(block_type="ai")], None) == "C"
+
+
+def test_content_block_keys_skips_review_blocks():
+    """Review blocks are instructions for a human, not body text."""
+    assert blocks._content_block_keys(
+        [
+            block(key="party", block_type="fact"),
+            block(key="signoff", block_type="review"),
+            block(key="", block_type="fixed"),
+        ]
+    ) == {"party"}
+
+
+def test_base_alignment_reports_both_directions():
+    warnings = blocks._base_alignment(
+        [block(key="party", block_type="fact"), block(key="extra", block_type="fact")],
+        {"keys": ["party", "orphan_token"], "counts": {}},
+    )
+    assert any("orphan_token" in w for w in warnings)
+    assert any("extra" in w for w in warnings)
+    assert not any("party" in w for w in warnings)
+
+
+def test_base_placeholders_joins_values_to_tokens():
+    rows = blocks._base_placeholders(
+        {"keys": ["party", "missing"], "counts": {"party": 2, "missing": 1}},
+        [
+            {
+                "key": "party",
+                "type": "fact",
+                "label": "委托单位",
+                "value": "苏州禾丰",
+                "status": "ok",
+            }
+        ],
+    )
+    assert rows[0] == {
+        "key": "party",
+        "count": 2,
+        "block_type": "fact",
+        "label": "委托单位",
+        "value": "苏州禾丰",
+        "status": "ok",
+    }
+    assert rows[1]["status"] == "no_block"
+    assert rows[1]["block_type"] is None
 
 
 # ── value formatting ─────────────────────────────────────────────────────────
@@ -304,3 +359,239 @@ def test_compose_skips_review_blocks_in_tail():
     rendered = [blocks.render_block(block(key="rv", block_type="review", content="复核要求"))]
     html, _ = blocks.compose_html("<p>正文</p>", rendered)
     assert "复核要求" not in html
+
+
+# ── editor input validation ──────────────────────────────────────────────────
+#
+# Everything below covers `normalize_blocks`, the gate the template editor posts
+# through. A row that fails must not reach the child table; a row that saves but
+# would behave unexpectedly must come back as a warning instead.
+
+
+def test_normalize_accepts_empty_input():
+    assert blocks.normalize_blocks(None) == ([], [])
+    assert blocks.normalize_blocks("") == ([], [])
+    assert blocks.normalize_blocks([]) == ([], [])
+
+
+def test_normalize_parses_json_payload_and_fills_defaults():
+    clean, warnings = blocks.normalize_blocks(
+        json.dumps([{"key": "customer_name", "block_type": "fact", "source_doctype": "Customer", "source_field": "customer_name"}])
+    )
+    assert warnings == []
+    assert len(clean) == 1
+    row = clean[0]
+    assert row["key"] == "customer_name"
+    assert row["format"] == "text"
+    assert row["permlevel"] == 0
+    assert row["max_chars"] == 600
+    assert row["requires_review"] == 0
+
+
+def test_normalize_keeps_display_order():
+    clean, _ = blocks.normalize_blocks(
+        [{"key": "b"}, {"key": "a"}, {"key": "c"}]
+    )
+    assert [row["key"] for row in clean] == ["b", "a", "c"]
+
+
+def test_normalize_rejects_bad_json():
+    with pytest.raises(blocks.frappe.ValidationError):
+        blocks.normalize_blocks("{not json")
+
+
+def test_normalize_rejects_missing_key():
+    with pytest.raises(blocks.frappe.ValidationError):
+        blocks.normalize_blocks([{"block_type": "fixed"}])
+
+
+def test_normalize_rejects_key_the_renderer_cannot_find():
+    with pytest.raises(blocks.frappe.ValidationError):
+        blocks.normalize_blocks([{"key": "has space"}])
+
+
+def test_normalize_rejects_duplicate_keys_case_insensitively():
+    with pytest.raises(blocks.frappe.ValidationError):
+        blocks.normalize_blocks([{"key": "Amount"}, {"key": "amount"}])
+
+
+def test_normalize_rejects_unknown_block_type():
+    with pytest.raises(blocks.frappe.ValidationError):
+        blocks.normalize_blocks([{"key": "k", "block_type": "magic"}])
+
+
+def test_normalize_requires_source_for_fact_blocks():
+    with pytest.raises(blocks.frappe.ValidationError):
+        blocks.normalize_blocks([{"key": "k", "block_type": "fact", "source_doctype": "Quotation"}])
+
+
+def test_normalize_rejects_source_outside_allowlist():
+    with pytest.raises(blocks.frappe.PermissionError):
+        blocks.normalize_blocks(
+            [{"key": "k", "block_type": "fact", "source_doctype": "User", "source_field": "email"}]
+        )
+
+
+def test_normalize_clears_source_on_types_that_do_not_read_one():
+    clean, warnings = blocks.normalize_blocks(
+        [{"key": "k", "block_type": "fixed", "content": "x", "source_doctype": "Quotation", "source_field": "name"}]
+    )
+    assert clean[0]["source_doctype"] == ""
+    assert clean[0]["source_field"] == ""
+    assert any("does not read from a source" in warning for warning in warnings)
+
+
+def test_normalize_keeps_table_fields_only_for_child_fact_blocks():
+    clean, warnings = blocks.normalize_blocks(
+        [
+            {
+                "key": "items",
+                "block_type": "fact",
+                "source_doctype": "Quotation",
+                "source_field": "items.item_name",
+                "table_fields": "item_name, qty , item_name",
+            }
+        ]
+    )
+    assert clean[0]["table_fields"] == "item_name,qty"
+    assert warnings == []
+
+
+def test_normalize_drops_table_fields_on_scalar_blocks():
+    clean, warnings = blocks.normalize_blocks(
+        [{"key": "amount", "block_type": "fact", "source_doctype": "Quotation", "source_field": "grand_total", "table_fields": "qty"}]
+    )
+    assert clean[0]["table_fields"] == ""
+    assert any("table fields only apply" in warning for warning in warnings)
+
+
+def test_normalize_turns_off_ai_editable_outside_ai_blocks():
+    clean, warnings = blocks.normalize_blocks([{"key": "k", "block_type": "fixed", "ai_editable": 1}])
+    assert clean[0]["ai_editable"] == 0
+    assert any("only AI blocks can be AI-written" in warning for warning in warnings)
+
+
+def test_normalize_forces_review_on_ai_blocks():
+    clean, warnings = blocks.normalize_blocks(
+        [{"key": "scope", "block_type": "ai", "ai_editable": 1, "requires_review": 0}]
+    )
+    assert clean[0]["requires_review"] == 1
+    assert warnings == []
+
+
+def test_normalize_warns_when_ai_block_cannot_write():
+    clean, warnings = blocks.normalize_blocks([{"key": "scope", "block_type": "ai"}])
+    assert clean[0]["ai_editable"] == 0
+    assert any("AI editable" in warning for warning in warnings)
+
+
+def test_normalize_falls_back_to_text_on_unknown_format():
+    clean, warnings = blocks.normalize_blocks(
+        [{"key": "amount", "block_type": "fact", "source_doctype": "Quotation", "source_field": "grand_total", "format": "currency"}]
+    )
+    assert clean[0]["format"] == "text"
+    assert any("format currency is unknown" in warning for warning in warnings)
+
+
+def test_normalize_rejects_permlevel_out_of_range():
+    with pytest.raises(blocks.frappe.ValidationError):
+        blocks.normalize_blocks([{"key": "k", "permlevel": 12}])
+
+
+def test_normalize_rejects_non_numeric_max_chars():
+    with pytest.raises(blocks.frappe.ValidationError):
+        blocks.normalize_blocks([{"key": "k", "max_chars": "lots"}])
+
+
+# ── body alignment ───────────────────────────────────────────────────────────
+
+
+def test_block_refs_reads_keys_in_order():
+    assert blocks.block_refs("<p>{{block:b}}</p>{{ block:a }}") == ["b", "a"]
+
+
+def test_block_token_warnings_flag_reference_without_block():
+    warnings = blocks.block_token_warnings([], "<p>{{block:customer}}</p>")
+    assert any("no block has that key" in warning for warning in warnings)
+
+
+def test_block_token_warnings_flag_block_missing_from_body():
+    warnings = blocks.block_token_warnings([block(key="extra")], "<p>正文</p>")
+    assert any("not referenced by the template body" in warning for warning in warnings)
+
+
+def test_block_token_warnings_skip_review_blocks_missing_from_body():
+    warnings = blocks.block_token_warnings([block(key="rv", block_type="review")], "<p>正文</p>")
+    assert warnings == []
+
+
+def test_block_token_warnings_flag_plain_tokens():
+    warnings = blocks.block_token_warnings([], "<p>{{ customer_name }}</p>")
+    assert any("has no value source" in warning for warning in warnings)
+
+
+def test_block_token_warnings_accept_plain_tokens_fed_by_a_mapping():
+    warnings = blocks.block_token_warnings(
+        [], "<p>{{ customer_name }}</p>", mapped_tokens={"customer_name"}
+    )
+    assert warnings == []
+
+
+def test_block_token_warnings_quiet_when_aligned():
+    warnings = blocks.block_token_warnings(
+        [block(key="customer")], "<p>{{block:customer}}</p>"
+    )
+    assert warnings == []
+
+
+# ── mode D alignment ─────────────────────────────────────────────────────────
+#
+# A mode D template has no body worth reading: its tokens live inside the user's
+# DOCX, and the editor passes those token names along. Without this branch every
+# block of a perfectly aligned base document was reported as "not referenced by
+# the template body", which is exactly the noise that hides real problems.
+
+
+def test_block_token_warnings_read_base_tokens_instead_of_the_body():
+    warnings = blocks.block_token_warnings([block(key="customer")], "", ["customer", "ghost"])
+    assert len(warnings) == 1
+    assert "ghost" in warnings[0]
+    assert "not referenced by the template body" not in warnings[0]
+
+
+def test_block_token_warnings_flag_block_with_no_token_in_base_document():
+    warnings = blocks.block_token_warnings([block(key="extra")], "", ["customer"])
+    assert any("no place in the base document" in warning for warning in warnings)
+
+
+def test_block_token_warnings_quiet_when_base_tokens_match():
+    warnings = blocks.block_token_warnings(
+        [block(key="customer"), block(key="total")], "", ["customer", "total"]
+    )
+    assert warnings == []
+
+
+def test_block_token_warnings_ignore_review_blocks_in_mode_d():
+    warnings = blocks.block_token_warnings([block(key="rv", block_type="review")], "", ["rv"])
+    assert warnings == []
+
+
+# ── child-row tables ─────────────────────────────────────────────────────────
+
+
+def test_table_html_escapes_cells_and_uses_labels():
+    markup = blocks._table_html(
+        [{"test_project": "<script>x</script>", "requested_quantity": "2"}],
+        ["test_project", "requested_quantity"],
+        {"test_project": "检测项目"},
+    )
+    assert "<th>检测项目</th>" in markup
+    assert "<th>requested_quantity</th>" in markup
+    assert "&lt;script&gt;x&lt;/script&gt;" in markup
+    assert "<script>" not in markup
+
+
+def test_table_html_falls_back_to_the_fieldname_without_a_label():
+    markup = blocks._table_html([{"qty": "1"}], ["qty"])
+    assert "<th>qty</th>" in markup
+    assert "<td>1</td>" in markup

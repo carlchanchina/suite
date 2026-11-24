@@ -307,6 +307,14 @@ def generate_print_output(
         generation_doc.db_set({"output_file": drive_file.name, "state": "ready"})
         generation_name = generation_doc.name
 
+    attached = announce_output(
+        doctype,
+        name,
+        title=title or file_name,
+        drive_file=drive_file.name,
+        generation=generation_name,
+    )
+
     return {
         "generation": generation_name,
         "drive_file": drive_file.name,
@@ -319,7 +327,63 @@ def generate_print_output(
         "file_size": len(pdf),
         "content_hash": content_hash,
         "drive_route": f"/drive/f/{drive_file.name}",
+        "attached_to_source": attached,
     }
+
+
+def announce_output(
+    source_doctype: str,
+    source_name: str,
+    *,
+    title: str,
+    drive_file: str,
+    generation: str | None = None,
+) -> bool:
+    """Leave a pointer to a generated file on the source record.
+
+    A file that only lives in the author's own Drive folder is invisible to the
+    colleague who prints the contract, so every generation also writes a
+    timeline entry linking to it. The Drive File is deliberately NOT re-pointed
+    with ``attached_to_*``: its ``file_url`` is a Drive entity path, and
+    Frappe's attachment downloader would turn that into a dead link.
+
+    Best effort by design — the file is already stored, so a failure here is
+    reported as False instead of failing a successful generation.
+    """
+    from html import escape as html_escape
+
+    from frappe.utils import get_url
+
+    if not source_doctype or not source_name or not drive_file:
+        return False
+    try:
+        if not frappe.db.exists(source_doctype, source_name):
+            return False
+        if not frappe.has_permission(source_doctype, "read", doc=source_name):
+            return False
+        url = get_url(f"/drive/f/{drive_file}")
+        lines = [
+            _("Generated document: {0}").format(
+                f'<a href="{url}" target="_blank">{html_escape(str(title))}</a>'
+            )
+        ]
+        if generation:
+            lines.append(_("Generation {0}").format(generation))
+        frappe.get_doc(
+            {
+                "doctype": "Comment",
+                "comment_type": "Comment",
+                "reference_doctype": source_doctype,
+                "reference_name": source_name,
+                "content": "<br>".join(lines),
+            }
+        ).insert(ignore_permissions=True)
+        return True
+    except Exception:
+        frappe.logger("document_studio").warning(
+            "Could not announce output on %s %s", source_doctype, source_name, exc_info=True
+        )
+        return False
 
 
 def store_pdf_to_drive(file_name: str, pdf: bytes, title: str | None = None) -> dict:
