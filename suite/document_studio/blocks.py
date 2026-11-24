@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from datetime import date, datetime
 from typing import Any, Callable
 
@@ -44,6 +45,13 @@ BLOCK_TYPES = ("fixed", "fact", "quote", "ai", "review")
 BASE_DOCUMENT_SUFFIXES = {".docx"}
 BLOCK_REF_RE = BLOCK_REF_PATTERN
 MAX_BLOCK_CHARS = 20000
+MAX_BLOCKS = 200
+# Same character class as BLOCK_REF_PATTERN, so a key that saves is a key the
+# renderer can actually find inside `{{block:key}}`.
+BLOCK_KEY_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,64}$")
+BLOCK_FORMATS = ("text", "date", "datetime", "number")
+# Block types that must name where their value comes from.
+SOURCED_BLOCK_TYPES = ("fact", "quote")
 AI_SYSTEM = (
     "你是检测认证机构的文档助手。只根据用户提供的已授权字段与引用片段起草文字，"
     "不得编造任何检测数据、限值、结论或标准条款编号。输出纯文本，不要 Markdown，"
@@ -77,6 +85,224 @@ def detect_mode(blocks: list[Any], base_document: Any = None) -> str:
     if "quote" in types:
         return "B"
     return "A"
+
+
+def _flag(value: Any) -> int:
+    """Coerce a JSON checkbox value to 0/1 without surprising truthiness."""
+    if isinstance(value, str):
+        return 1 if value.strip().lower() in {"1", "true", "yes", "on"} else 0
+    return 1 if value else 0
+
+
+def _int_in(value: Any, default: int, low: int, high: int, label: str, index: int) -> int:
+    """Parse an integer field and keep it inside its allowed range."""
+    if value in (None, ""):
+        return default
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        frappe.throw(
+            _("Block {0}: {1} must be a whole number.").format(index, label),
+            frappe.ValidationError,
+        )
+    if number < low or number > high:
+        frappe.throw(
+            _("Block {0}: {1} must be between {2} and {3}.").format(index, label, low, high),
+            frappe.ValidationError,
+        )
+    return number
+
+
+def normalize_blocks(rows: Any) -> tuple[list[dict[str, Any]], list[str]]:
+    """Validate block rows typed in the template editor.
+
+    The editor posts whatever the user entered, so nothing here is trusted: a
+    bad row raises `ValidationError` and never reaches the child table. Rows
+    that are stored but will not behave as the user probably expects come back
+    as warnings instead, because dropping them silently would be worse.
+    """
+    if rows in (None, "", []):
+        return [], []
+    if isinstance(rows, str):
+        try:
+            rows = json.loads(rows)
+        except ValueError:
+            frappe.throw(_("Blocks must be a JSON array."), frappe.ValidationError)
+    if not isinstance(rows, list):
+        frappe.throw(_("Blocks must be a JSON array."), frappe.ValidationError)
+    if len(rows) > MAX_BLOCKS:
+        frappe.throw(
+            _("A template can hold at most {0} blocks.").format(MAX_BLOCKS),
+            frappe.ValidationError,
+        )
+
+    clean: list[dict[str, Any]] = []
+    warnings: list[str] = []
+    seen: set[str] = set()
+
+    for index, row in enumerate(rows, start=1):
+        if not isinstance(row, dict):
+            frappe.throw(_("Block {0} is not an object.").format(index), frappe.ValidationError)
+
+        key = str(row.get("key") or "").strip()
+        if not key:
+            frappe.throw(
+                _("Block {0} needs a key. It is the name used in {{{{block:key}}}}.").format(index),
+                frappe.ValidationError,
+            )
+        if not BLOCK_KEY_RE.match(key):
+            frappe.throw(
+                _(
+                    "Block {0}: key {1} may only use letters, digits, dot, dash and underscore (max 64)."
+                ).format(index, key),
+                frappe.ValidationError,
+            )
+        if key.casefold() in seen:
+            frappe.throw(
+                _("Block {0}: key {1} is used twice.").format(index, key),
+                frappe.ValidationError,
+            )
+        seen.add(key.casefold())
+
+        block_type = str(row.get("block_type") or "fixed").strip().lower()
+        if block_type not in BLOCK_TYPES:
+            frappe.throw(
+                _("Block {0}: unknown block type {1}.").format(index, block_type),
+                frappe.ValidationError,
+            )
+
+        label = str(row.get("label") or "").strip()[:140]
+        content = str(row.get("content") or "")
+        if len(content) > MAX_BLOCK_CHARS:
+            frappe.throw(
+                _("Block {0}: content is longer than {1} characters.").format(index, MAX_BLOCK_CHARS),
+                frappe.ValidationError,
+            )
+
+        source_doctype = str(row.get("source_doctype") or "").strip()[:64]
+        source_field = str(row.get("source_field") or "").strip()[:140]
+        if block_type in SOURCED_BLOCK_TYPES:
+            if not source_doctype or not source_field:
+                frappe.throw(
+                    _("Block {0}: a {1} block needs a source doctype and field.").format(
+                        index, block_type
+                    ),
+                    frappe.ValidationError,
+                )
+            if source_doctype not in sources.ALLOWED_SOURCE_DOCTYPES:
+                frappe.throw(
+                    _("Block {0}: source doctype {1} is not allowlisted ({2}).").format(
+                        index, source_doctype, ", ".join(sources.ALLOWED_SOURCE_DOCTYPES)
+                    ),
+                    frappe.PermissionError,
+                )
+        elif source_doctype or source_field:
+            # Keep it, but do not let the editor imply a binding that the
+            # renderer ignores for this block type.
+            warnings.append(
+                f"Block {key}: a {block_type} block does not read from a source; the source was cleared."
+            )
+            source_doctype, source_field = "", ""
+
+        table_fields = ""
+        raw_columns = str(row.get("table_fields") or "")
+        columns = [part.strip() for part in raw_columns.replace("\n", ",").split(",") if part.strip()]
+        if columns:
+            if block_type == "fact" and "." in source_field:
+                table_fields = ",".join(dict.fromkeys(columns))[:500]
+            else:
+                warnings.append(
+                    f"Block {key}: table fields only apply to a fact block reading a child table; they were ignored."
+                )
+
+        fmt = str(row.get("format") or "text").strip().lower()
+        if fmt not in BLOCK_FORMATS:
+            warnings.append(f"Block {key}: format {fmt} is unknown; text was used instead.")
+            fmt = "text"
+        if block_type in ("fixed", "ai", "review") and fmt != "text":
+            warnings.append(f"Block {key}: format {fmt} only applies to fact and quote blocks.")
+            fmt = "text"
+
+        ai_editable = _flag(row.get("ai_editable"))
+        if ai_editable and block_type != "ai":
+            warnings.append(
+                f"Block {key}: only AI blocks can be AI-written; editability was turned off."
+            )
+            ai_editable = 0
+        if block_type == "ai" and not ai_editable:
+            warnings.append(
+                f"Block {key}: AI blocks need “AI editable” on, otherwise they render as blocked."
+            )
+        requires_review = _flag(row.get("requires_review"))
+        if block_type == "ai" and not requires_review:
+            requires_review = 1
+
+        clean.append(
+            {
+                "block_type": block_type,
+                "key": key,
+                "label": label,
+                "content": content,
+                "source_doctype": source_doctype,
+                "source_field": source_field,
+                "table_fields": table_fields,
+                "format": fmt,
+                "permlevel": _int_in(row.get("permlevel"), 0, 0, 9, "permlevel", index),
+                "ai_editable": ai_editable,
+                "requires_review": requires_review,
+                "max_chars": _int_in(row.get("max_chars"), 600, 1, MAX_BLOCK_CHARS, "max chars", index),
+            }
+        )
+
+    return clean, warnings
+
+
+def block_refs(content: str | None) -> list[str]:
+    """Keys referenced as ``{{block:key}}`` in a template body, in order."""
+    return [match.group(1) for match in re.finditer(BLOCK_REF_RE, content or "")]
+
+
+def block_token_warnings(blocks: list[Any], content: str | None) -> list[str]:
+    """Compare a block list with the template body and explain the gaps.
+
+    Blocks missing from the body are still rendered (``compose_html`` appends
+    them), so this is guidance rather than a hard error: the user may be
+    building the blocks before writing the text that uses them.
+    """
+    keys = [str(_get(block, "key") or "").strip() for block in blocks]
+    keys = [key for key in keys if key]
+    body_keys = block_refs(content)
+    warnings: list[str] = []
+
+    for key in dict.fromkeys(body_keys):
+        if key not in keys:
+            warnings.append(
+                f"Template body refers to {{{{block:{key}}}}} but no block has that key; it will print as-is."
+            )
+    body_set = set(body_keys)
+    for block in blocks:
+        key = str(_get(block, "key") or "").strip()
+        if not key or key in body_set:
+            continue
+        if str(_get(block, "block_type") or "").strip() == "review":
+            continue
+        warnings.append(f"Block {key} is not referenced by the template body; it will be appended at the end.")
+
+    for token in _plain_placeholders(content):
+        warnings.append(
+            f"{{{{{token}}}}} is not a block reference, so it is printed as written; use {{{{block:{token}}}}} instead."
+        )
+    return warnings
+
+
+def _plain_placeholders(content: str | None) -> list[str]:
+    """``{{ token }}`` names that are not ``{{block:key}}`` references."""
+    found = re.findall(r"\{\{\s*([^{}]+?)\s*\}\}", content or "")
+    return [
+        token
+        for token in dict.fromkeys(found)
+        if not token.strip().lower().startswith("block:")
+    ]
 
 
 def format_value(value: Any, fmt: str | None) -> str:

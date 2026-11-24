@@ -10,6 +10,7 @@ the bench by test_generation.py.
 """
 
 import importlib
+import json
 import sys
 import types
 
@@ -358,3 +359,179 @@ def test_compose_skips_review_blocks_in_tail():
     rendered = [blocks.render_block(block(key="rv", block_type="review", content="复核要求"))]
     html, _ = blocks.compose_html("<p>正文</p>", rendered)
     assert "复核要求" not in html
+
+
+# ── editor input validation ──────────────────────────────────────────────────
+#
+# Everything below covers `normalize_blocks`, the gate the template editor posts
+# through. A row that fails must not reach the child table; a row that saves but
+# would behave unexpectedly must come back as a warning instead.
+
+
+def test_normalize_accepts_empty_input():
+    assert blocks.normalize_blocks(None) == ([], [])
+    assert blocks.normalize_blocks("") == ([], [])
+    assert blocks.normalize_blocks([]) == ([], [])
+
+
+def test_normalize_parses_json_payload_and_fills_defaults():
+    clean, warnings = blocks.normalize_blocks(
+        json.dumps([{"key": "customer_name", "block_type": "fact", "source_doctype": "Customer", "source_field": "customer_name"}])
+    )
+    assert warnings == []
+    assert len(clean) == 1
+    row = clean[0]
+    assert row["key"] == "customer_name"
+    assert row["format"] == "text"
+    assert row["permlevel"] == 0
+    assert row["max_chars"] == 600
+    assert row["requires_review"] == 0
+
+
+def test_normalize_keeps_display_order():
+    clean, _ = blocks.normalize_blocks(
+        [{"key": "b"}, {"key": "a"}, {"key": "c"}]
+    )
+    assert [row["key"] for row in clean] == ["b", "a", "c"]
+
+
+def test_normalize_rejects_bad_json():
+    with pytest.raises(blocks.frappe.ValidationError):
+        blocks.normalize_blocks("{not json")
+
+
+def test_normalize_rejects_missing_key():
+    with pytest.raises(blocks.frappe.ValidationError):
+        blocks.normalize_blocks([{"block_type": "fixed"}])
+
+
+def test_normalize_rejects_key_the_renderer_cannot_find():
+    with pytest.raises(blocks.frappe.ValidationError):
+        blocks.normalize_blocks([{"key": "has space"}])
+
+
+def test_normalize_rejects_duplicate_keys_case_insensitively():
+    with pytest.raises(blocks.frappe.ValidationError):
+        blocks.normalize_blocks([{"key": "Amount"}, {"key": "amount"}])
+
+
+def test_normalize_rejects_unknown_block_type():
+    with pytest.raises(blocks.frappe.ValidationError):
+        blocks.normalize_blocks([{"key": "k", "block_type": "magic"}])
+
+
+def test_normalize_requires_source_for_fact_blocks():
+    with pytest.raises(blocks.frappe.ValidationError):
+        blocks.normalize_blocks([{"key": "k", "block_type": "fact", "source_doctype": "Quotation"}])
+
+
+def test_normalize_rejects_source_outside_allowlist():
+    with pytest.raises(blocks.frappe.PermissionError):
+        blocks.normalize_blocks(
+            [{"key": "k", "block_type": "fact", "source_doctype": "User", "source_field": "email"}]
+        )
+
+
+def test_normalize_clears_source_on_types_that_do_not_read_one():
+    clean, warnings = blocks.normalize_blocks(
+        [{"key": "k", "block_type": "fixed", "content": "x", "source_doctype": "Quotation", "source_field": "name"}]
+    )
+    assert clean[0]["source_doctype"] == ""
+    assert clean[0]["source_field"] == ""
+    assert any("does not read from a source" in warning for warning in warnings)
+
+
+def test_normalize_keeps_table_fields_only_for_child_fact_blocks():
+    clean, warnings = blocks.normalize_blocks(
+        [
+            {
+                "key": "items",
+                "block_type": "fact",
+                "source_doctype": "Quotation",
+                "source_field": "items.item_name",
+                "table_fields": "item_name, qty , item_name",
+            }
+        ]
+    )
+    assert clean[0]["table_fields"] == "item_name,qty"
+    assert warnings == []
+
+
+def test_normalize_drops_table_fields_on_scalar_blocks():
+    clean, warnings = blocks.normalize_blocks(
+        [{"key": "amount", "block_type": "fact", "source_doctype": "Quotation", "source_field": "grand_total", "table_fields": "qty"}]
+    )
+    assert clean[0]["table_fields"] == ""
+    assert any("table fields only apply" in warning for warning in warnings)
+
+
+def test_normalize_turns_off_ai_editable_outside_ai_blocks():
+    clean, warnings = blocks.normalize_blocks([{"key": "k", "block_type": "fixed", "ai_editable": 1}])
+    assert clean[0]["ai_editable"] == 0
+    assert any("only AI blocks can be AI-written" in warning for warning in warnings)
+
+
+def test_normalize_forces_review_on_ai_blocks():
+    clean, warnings = blocks.normalize_blocks(
+        [{"key": "scope", "block_type": "ai", "ai_editable": 1, "requires_review": 0}]
+    )
+    assert clean[0]["requires_review"] == 1
+    assert warnings == []
+
+
+def test_normalize_warns_when_ai_block_cannot_write():
+    clean, warnings = blocks.normalize_blocks([{"key": "scope", "block_type": "ai"}])
+    assert clean[0]["ai_editable"] == 0
+    assert any("AI editable" in warning for warning in warnings)
+
+
+def test_normalize_falls_back_to_text_on_unknown_format():
+    clean, warnings = blocks.normalize_blocks(
+        [{"key": "amount", "block_type": "fact", "source_doctype": "Quotation", "source_field": "grand_total", "format": "currency"}]
+    )
+    assert clean[0]["format"] == "text"
+    assert any("format currency is unknown" in warning for warning in warnings)
+
+
+def test_normalize_rejects_permlevel_out_of_range():
+    with pytest.raises(blocks.frappe.ValidationError):
+        blocks.normalize_blocks([{"key": "k", "permlevel": 12}])
+
+
+def test_normalize_rejects_non_numeric_max_chars():
+    with pytest.raises(blocks.frappe.ValidationError):
+        blocks.normalize_blocks([{"key": "k", "max_chars": "lots"}])
+
+
+# ── body alignment ───────────────────────────────────────────────────────────
+
+
+def test_block_refs_reads_keys_in_order():
+    assert blocks.block_refs("<p>{{block:b}}</p>{{ block:a }}") == ["b", "a"]
+
+
+def test_block_token_warnings_flag_reference_without_block():
+    warnings = blocks.block_token_warnings([], "<p>{{block:customer}}</p>")
+    assert any("no block has that key" in warning for warning in warnings)
+
+
+def test_block_token_warnings_flag_block_missing_from_body():
+    warnings = blocks.block_token_warnings([block(key="extra")], "<p>正文</p>")
+    assert any("not referenced by the template body" in warning for warning in warnings)
+
+
+def test_block_token_warnings_skip_review_blocks_missing_from_body():
+    warnings = blocks.block_token_warnings([block(key="rv", block_type="review")], "<p>正文</p>")
+    assert warnings == []
+
+
+def test_block_token_warnings_flag_plain_tokens():
+    warnings = blocks.block_token_warnings([], "<p>{{ customer_name }}</p>")
+    assert any("is not a block reference" in warning for warning in warnings)
+
+
+def test_block_token_warnings_quiet_when_aligned():
+    warnings = blocks.block_token_warnings(
+        [block(key="customer")], "<p>{{block:customer}}</p>"
+    )
+    assert warnings == []

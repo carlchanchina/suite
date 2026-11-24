@@ -8,7 +8,10 @@ from frappe.tests import IntegrationTestCase
 
 from suite.document_studio.api import (
     extract_placeholders,
+    get_block_options,
     get_source_fields,
+    list_template_blocks,
+    list_templates,
     preview_mapping,
     save_mapping,
     save_template,
@@ -219,3 +222,124 @@ class TestTemplateCenter(IntegrationTestCase):
             result["unresolved"],
             ["created_on", "description", "missing_value", "unmapped"],
         )
+
+
+class TestTemplateBlocks(IntegrationTestCase):
+    """The block editor's save path.
+
+    Blocks used to be creatable only through the Desk, which is why the template
+    center could show a base document's tokens but never put a block behind
+    them. These cases pin the save contract the editor relies on.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        frappe.set_user("Administrator")
+
+    def _template(self, content="<p>{{block:customer}}</p>") -> str:
+        created = save_template(title=_unique("Blocks Template"), content=content)
+        self.addCleanup(frappe.delete_doc, "DS Template", created["name"], force=True)
+        return created["name"]
+
+    def _fact(self, key="customer", **overrides) -> dict:
+        row = {
+            "key": key,
+            "block_type": "fact",
+            "label": key,
+            "source_doctype": "Quotation",
+            "source_field": "customer_name",
+        }
+        row.update(overrides)
+        return row
+
+    def test_save_stores_blocks_and_reports_mode(self):
+        name = self._template()
+        result = save_template(
+            name,
+            blocks=json.dumps([self._fact("customer"), {"key": "title", "block_type": "fixed", "content": "报价单"}]),
+        )
+        self.assertEqual(result["block_count"], 2)
+        self.assertEqual(result["mode"], "A")
+        self.assertEqual(result["warnings"], [])
+
+        rows = list_template_blocks(name)
+        self.assertEqual([row["key"] for row in rows], ["customer", "title"])
+        self.assertEqual(rows[0]["source_field"], "customer_name")
+
+    def test_saving_without_blocks_leaves_them_alone(self):
+        name = self._template()
+        save_template(name, blocks=json.dumps([self._fact()]))
+        save_template(name, category="Renamed only")
+        self.assertEqual(len(list_template_blocks(name)), 1)
+
+    def test_empty_block_list_clears_them(self):
+        name = self._template()
+        save_template(name, blocks=json.dumps([self._fact()]))
+        save_template(name, blocks="[]")
+        self.assertEqual(list_template_blocks(name), [])
+
+    def test_mode_follows_the_block_mix(self):
+        name = self._template()
+        quoted = save_template(name, blocks=json.dumps([{"key": "ref", "block_type": "quote", "source_doctype": "Quotation", "source_field": "name"}]))
+        self.assertEqual(quoted["mode"], "B")
+        drafted = save_template(name, blocks=json.dumps([{"key": "scope", "block_type": "ai", "ai_editable": 1}]))
+        self.assertEqual(drafted["mode"], "C")
+
+    def test_rejects_a_key_the_renderer_cannot_find(self):
+        name = self._template()
+        with self.assertRaises(frappe.ValidationError):
+            save_template(name, blocks=json.dumps([{"key": "has space"}]))
+
+    def test_rejects_duplicate_keys(self):
+        name = self._template()
+        with self.assertRaises(frappe.ValidationError):
+            save_template(name, blocks=json.dumps([{"key": "a"}, {"key": "A"}]))
+
+    def test_rejects_fact_block_without_source(self):
+        name = self._template()
+        with self.assertRaises(frappe.ValidationError):
+            save_template(name, blocks=json.dumps([{"key": "k", "block_type": "fact"}]))
+
+    def test_rejects_source_outside_allowlist(self):
+        name = self._template()
+        with self.assertRaises(frappe.PermissionError):
+            save_template(
+                name,
+                blocks=json.dumps(
+                    [{"key": "k", "block_type": "fact", "source_doctype": "User", "source_field": "email"}]
+                ),
+            )
+
+    def test_nothing_is_stored_when_validation_fails(self):
+        name = self._template()
+        save_template(name, blocks=json.dumps([self._fact()]))
+        with self.assertRaises(frappe.ValidationError):
+            save_template(name, blocks=json.dumps([{"key": "bad key"}]))
+        self.assertEqual([row["key"] for row in list_template_blocks(name)], ["customer"])
+
+    def test_warns_about_body_references_without_blocks(self):
+        name = self._template(content="<p>{{block:customer}} {{block:ghost}}</p>")
+        result = save_template(name, blocks=json.dumps([self._fact()]))
+        self.assertEqual(result["block_count"], 1)
+        self.assertTrue(any("ghost" in warning for warning in result["warnings"]))
+
+    def test_list_templates_exposes_mode_and_block_count(self):
+        name = self._template()
+        save_template(name, blocks=json.dumps([self._fact()]))
+        listed = {row["name"]: row for row in list_templates()}
+        self.assertIn(name, listed)
+        self.assertEqual(listed[name]["mode"], "A")
+        self.assertEqual(listed[name]["block_count"], 1)
+
+    def test_block_options_only_offer_readable_sources(self):
+        options = get_block_options()
+        self.assertIn("fixed", options["block_types"])
+        self.assertIn("text", options["formats"])
+        doctypes = [source["doctype"] for source in options["sources"]]
+        self.assertIn("Quotation", doctypes)
+        quotation = next(source for source in options["sources"] if source["doctype"] == "Quotation")
+        self.assertTrue(quotation["available"])
+        self.assertTrue(any(field["fieldname"] == "customer_name" for field in quotation["fields"]))
+        child = quotation["children"][0]
+        self.assertEqual(child["parent_field"], "items")
