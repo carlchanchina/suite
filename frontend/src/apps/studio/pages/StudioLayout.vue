@@ -99,6 +99,12 @@ function isActive(name: string) {
             >
               {{ item.label }}
             </RouterLink>
+            <a
+              href="/desk/document-workbench"
+              class="block rounded px-3 py-2 text-sm text-ink-gray-7 transition hover:bg-surface-gray-2"
+            >
+              {{ __('文档处理中心') }}
+            </a>
           </div>
 
           <div class="mb-4">
