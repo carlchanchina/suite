@@ -37,6 +37,7 @@ import LucideInbox from '~icons/lucide/inbox'
 import LucideSearch from '~icons/lucide/search'
 import LucideFileText from '~icons/lucide/file-text'
 import LucideGalleryVerticalEnd from '~icons/lucide/gallery-vertical-end'
+import LucideSparkles from '~icons/lucide/sparkles'
 
 import SettingsDialog from '@/apps/drive/components/Settings/SettingsDialog.vue'
 import emitter from '@/apps/drive/emitter'
@@ -44,6 +45,7 @@ import { useEmitter } from '@/apps/drive/utils/useEmitter'
 import { useRootStore } from '@/stores/root'
 import { ref, computed, watch } from 'vue'
 import { useAppSwitcher } from '@/composables/useAppSwitcher'
+import { studioEntryFromDrive } from '@/utils/appNavigation'
 import { useRouter, useRoute } from 'vue-router'
 import { move } from '@/apps/drive/resources/files'
 
@@ -220,6 +222,19 @@ const sidebarItems = computed(() => {
           cond: apps.data?.find?.((k) => k.name === 'slides'),
         },
       ]),
+    },
+    {
+      // The app switcher already lists Studio, but that menu is easy to miss
+      // and this entry is what a visitor who opened Drive directly can see.
+      // Keep it outside Browse so collapsing that section cannot hide it.
+      label: __('Tools'),
+      items: [
+        {
+          label: __('Document Studio'),
+          to: studioEntryFromDrive(route.fullPath),
+          icon: LucideSparkles,
+        },
+      ],
     },
   ])
 })

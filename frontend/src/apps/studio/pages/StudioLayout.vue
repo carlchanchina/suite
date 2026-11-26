@@ -6,6 +6,7 @@ import { translate as __ } from '@/boot/translation'
 import { setupTheme } from '@/utils/setupTheme'
 import { useCurrentUser } from '@/boot/session'
 import { useAppSwitcher } from '@/composables/useAppSwitcher'
+import { safeStudioPath } from '@/utils/appNavigation'
 
 /**
  * Studio route-group layout.
@@ -93,7 +94,7 @@ function isActive(name: string) {
             <RouterLink
               v-for="item in workItems"
               :key="item.name"
-              :to="{ name: item.name }"
+              :to="{ name: item.name, query: item.name.startsWith('drive-') ? { return_to: safeStudioPath(route.fullPath) } : {} }"
               class="block rounded px-3 py-2 text-sm text-ink-gray-7 transition hover:bg-surface-gray-2"
               :class="{ 'bg-surface-gray-3 font-medium text-ink-gray-9': isActive(item.name) }"
             >

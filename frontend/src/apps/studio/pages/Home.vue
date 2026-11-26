@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
-import { Badge, Button, createResource, usePageMeta } from 'frappe-ui'
+import { useRoute, useRouter } from 'vue-router'
+import { Badge, Button, Icon as FeatherIcon, createResource, usePageMeta } from 'frappe-ui'
 import { translate as __ } from '@/boot/translation'
+import { driveReturnFromQuery } from '@/utils/appNavigation'
 import { appDocumentTitle } from '@/utils/documentTitle'
 
 /**
@@ -37,10 +38,15 @@ interface Workbench {
 }
 
 const router = useRouter()
+const route = useRoute()
 const workbench = createResource<Workbench>({
   url: 'suite.document_studio.api.get_workbench',
 })
 workbench.fetch()
+
+// Only a Drive visit carries this marker; a plain /studio or the app switcher
+// has no return context to show.
+const returnToDrive = computed(() => driveReturnFromQuery(route.query))
 
 usePageMeta(() => ({ title: appDocumentTitle(__('Document Studio'), 'Document Studio') }))
 
@@ -114,6 +120,15 @@ function openSheet(row: Row) {
 <template>
   <div class="h-full overflow-y-auto">
     <div class="mx-auto max-w-6xl px-6 py-8">
+      <RouterLink
+        v-if="returnToDrive"
+        :to="returnToDrive"
+        class="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-gray-6 transition hover:text-ink-gray-9"
+      >
+        <FeatherIcon name="arrow-left" class="size-4" />
+        {{ __('Back to Drive') }}
+      </RouterLink>
+
       <header class="mb-8">
         <h1 class="text-2xl font-semibold text-ink-gray-9">{{ __('Document Studio') }}</h1>
         <p class="mt-1 text-sm text-ink-gray-6">
