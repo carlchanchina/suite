@@ -454,7 +454,7 @@ def _prepare_review(payload, digest, steps):
     human_edits = False
     if steps:
         edited = json.loads(steps) if isinstance(steps, str) else steps
-        final_steps, _ = validate_steps(edited, context["values"])
+        final_steps = validate_steps(edited, context["values"])[0]
         if not final_steps:
             frappe.throw(_("The edited outline contains no safe steps."), frappe.ValidationError)
         human_edits = True
