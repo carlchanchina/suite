@@ -263,3 +263,34 @@ def bench_set_mapping_field(mapping, placeholder, source_field):
             for row in doc.fields or []
         ],
     }
+
+
+def test_test_request_outline_contains_only_mapped_readable_fields(outline, monkeypatch):
+    template = types.SimpleNamespace(name="outline", title="Outline", is_active=1, modified="t", content="<p>{{ title }}</p>")
+    mapping = types.SimpleNamespace(
+        name="mapping", template=template.name, data_source="Test Request", modified="m",
+        fields=[types.SimpleNamespace(placeholder="title", source_field="title", get=lambda key: None)],
+    )
+    monkeypatch.setattr(outline, "_read_doc", lambda dt, name: template if dt == "DS Template" else mapping)
+    monkeypatch.setattr(
+        outline.sources, "build_snapshot",
+        lambda dt, name, modified: {"title": "Synthetic request", "modified": modified, "internal": "not mapped"},
+        raising=False,
+    )
+    context = outline.build_context("outline", "mapping", "Test Request", "REQ-1", "version", "Draft a procedure")
+    assert context["source"]["doctype"] == "Test Request"
+    assert context["source"]["name"] == "REQ-1"
+    assert context["values"] == {"title": "Synthetic request"}
+
+
+def test_review_rechecks_business_snapshot_before_rendering(outline, monkeypatch):
+    context = {
+        "template_version": {"name": "outline", "modified": "same"},
+        "mapping_version": {"name": "mapping", "modified": "same"},
+        "source": {"doctype": "Test Request", "name": "REQ-1", "modified": "same", "snapshot_hash": "previous"},
+    }
+    monkeypatch.setattr(outline, "_verify_payload", lambda digest, payload: {"context": context})
+    monkeypatch.setattr(outline, "_read_doc", lambda dt, name: types.SimpleNamespace(modified="same", is_active=1))
+    monkeypatch.setattr(outline.sources, "build_snapshot", lambda *args: {}, raising=False)
+    with pytest.raises(outline.frappe.ValidationError, match="changed"):
+        outline.preview_outline("payload", "digest")

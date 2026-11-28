@@ -1128,6 +1128,16 @@ def outline_propose(
 
 
 @frappe.whitelist(methods=["POST"])
+def outline_preview(payload: str, digest: str, steps: str | None = None):
+    """Render the authorized draft PDF without publishing it to Drive."""
+    from suite.document_studio.outline import preview_outline
+
+    data = preview_outline(payload, digest, steps)
+    frappe.local.response_headers["Cache-Control"] = "private, no-store"
+    frappe.local.response.update(type="download", filename="outline-preview.pdf", filecontent=data)
+
+
+@frappe.whitelist(methods=["POST"])
 def outline_confirm(
     digest: str,
     payload: str,

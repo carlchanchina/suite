@@ -31,6 +31,7 @@ MAX_EVIDENCE = 200
 MAX_INTENT = 1000
 MAX_TEMPLATE_EXCERPT = 3000
 PROPOSAL_TTL_SECONDS = 1800
+OUTLINE_SOURCE_DOCTYPES = ("Quotation", "Test Request")
 
 _NUMBER_UNIT_RE = re.compile(
     r"(?<![\d.])\d+(?:\.\d+)?\s*(?:℃|°C|%)|(?<![\d.])\d+(?:\.\d+)?\s+(?:V|A|Hz|MPa|N|dB|h|min|s|G|g|rpm)\b",
@@ -187,8 +188,8 @@ def _template_version(template) -> dict:
 
 def build_context(template_name, mapping_name, source_doctype, source_name, expected_modified, intent) -> dict:
     """Build a minimal, permission-checked context for the model."""
-    if source_doctype != "Quotation":
-        frappe.throw(_("AI outline supports Quotation only in this batch"), frappe.PermissionError)
+    if source_doctype not in OUTLINE_SOURCE_DOCTYPES:
+        frappe.throw(_("AI outline requires a Quotation or Test Request"), frappe.PermissionError)
     intent = (intent or "").strip()
     if not intent or len(intent) > MAX_INTENT:
         frappe.throw(_("Please provide a shorter drafting instruction."), frappe.ValidationError)
@@ -409,7 +410,7 @@ def _render_outline_html(context: dict, steps: list[dict], provenance: dict) -> 
         for index, step in enumerate(steps, start=1)
     )
     footer = (
-        "<h2>试验大纲（AI 草稿，待人工审核）</h2>"
+        "<h2>试验大纲</h2>"
         "<table border='1' cellpadding='6' cellspacing='0' style='width:100%;border-collapse:collapse'>"
         "<thead><tr><th>序号</th><th>步骤</th></tr></thead><tbody>{}</tbody></table>"
         "<p>模板版本：{}；数据来源：{} / {}；快照摘要：{}</p>"
@@ -432,68 +433,7 @@ def _render_outline_html(context: dict, steps: list[dict], provenance: dict) -> 
     return get_pdf(_inject_cjk_font(document)), unresolved
 
 
-def _save_drive_file(file_name: str, pdf: bytes):
-    import os
-    import tempfile
-    from hashlib import sha256
-    from pathlib import Path
-
-    from suite.drive.api.permissions import user_has_permission
-    from suite.drive.utils import create_drive_file, get_user_folder, update_file_size
-    from suite.drive.utils.files import FileManager
-
-    folder = get_user_folder()
-    if not user_has_permission(folder.name, "upload"):
-        frappe.throw(_("No permission to upload to your Drive folder"), frappe.PermissionError)
-    manager = FileManager()
-    fd, tmp_path = tempfile.mkstemp(prefix="ds-outline-", suffix=".pdf")
-    os.close(fd)
-    drive_file = None
-    committed = {"value": False}
-
-    def cleanup():
-        if committed["value"]:
-            return
-        if drive_file is not None:
-            try:
-                manager.delete_file(drive_file)
-            except Exception:
-                pass
-        try:
-            os.unlink(tmp_path)
-        except OSError:
-            pass
-
-    frappe.db.after_rollback.add(cleanup)
-    frappe.db.after_commit.add(lambda: committed.__setitem__("value", True))
-    try:
-        with open(tmp_path, "wb") as fh:
-            fh.write(pdf)
-        drive_file = create_drive_file(
-            file_name,
-            folder.name,
-            "Document",
-            lambda entity: "/" + str(manager.get_disk_path(entity)),
-            mime_type="application/pdf",
-            file_size=len(pdf),
-            owner=frappe.session.user,
-        )
-        manager.upload_file(Path(tmp_path), drive_file, create_thumbnail=False)
-        drive_file.content_hash = sha256(pdf).hexdigest()
-        drive_file.save(ignore_permissions=True)
-        update_file_size(folder.name, len(pdf))
-    except Exception:
-        cleanup()
-        raise
-    finally:
-        try:
-            os.unlink(tmp_path)
-        except OSError:
-            pass
-    return drive_file
-
-
-def confirm_outline(payload: str, digest: str, approved: int = 0, steps: str | None = None) -> dict:
+def _prepare_review(payload, digest, steps):
     obj = _verify_payload(digest, payload)
     context = obj["context"]
     template_name = context["template_version"]["name"]
@@ -501,13 +441,12 @@ def confirm_outline(payload: str, digest: str, approved: int = 0, steps: str | N
     template = _read_doc("DS Template", template_name)
     mapping = _read_doc("DS Data Mapping", mapping_name)
     source = context["source"]
-    source_doc = frappe.get_doc(source["doctype"], source["name"])
-    if not source_doc.has_permission("read"):
-        frappe.throw(_("No permission to read {0} {1}").format(source["doctype"], source["name"]), frappe.PermissionError)
+    snapshot = sources.build_snapshot(source["doctype"], source["name"], source["modified"])
     if (
-        not _same_modified(template.modified, context["template_version"]["modified"])
+        not template.is_active
+        or not _same_modified(template.modified, context["template_version"]["modified"])
         or not _same_modified(mapping.modified, context["mapping_version"]["modified"])
-        or not _same_modified(source_doc.modified, source["modified"])
+        or sources.snapshot_digest(snapshot) != source["snapshot_hash"]
     ):
         frappe.throw(_("The template, mapping or source changed after the draft was issued."), frappe.ValidationError)
 
@@ -515,23 +454,21 @@ def confirm_outline(payload: str, digest: str, approved: int = 0, steps: str | N
     human_edits = False
     if steps:
         edited = json.loads(steps) if isinstance(steps, str) else steps
-        final_steps, warnings = validate_steps(edited, context["values"])
+        final_steps, _ = validate_steps(edited, context["values"])
         if not final_steps:
             frappe.throw(_("The edited outline contains no safe steps."), frappe.ValidationError)
         human_edits = True
-    if not int(approved or 0):
-        return {
-            "status": "pending-review",
-            "steps": final_steps,
-            "template_version": context["template_version"],
-        }
+    return obj, final_steps, human_edits
 
+
+def _review_provenance(obj, digest, final_steps, human_edits):
+    context = obj["context"]
     reviewed_by = frappe.session.user
-    provenance = {
+    return {
         "proposal_digest": digest,
         "template_version": context["template_version"],
         "mapping_version": context["mapping_version"],
-        "source": source,
+        "source": context["source"],
         "reviewed_by": reviewed_by,
         "ai_status": obj.get("ai_status", "ok"),
         "ai_reason": obj.get("ai_reason"),
@@ -548,11 +485,62 @@ def confirm_outline(payload: str, digest: str, approved: int = 0, steps: str | N
             )
         ),
     }
+
+
+def preview_outline(payload: str, digest: str, steps: str | None = None):
+    obj, final_steps, human_edits = _prepare_review(payload, digest, steps)
+    provenance = _review_provenance(obj, digest, final_steps, human_edits)
+    pdf, _ = _render_outline_html(obj["context"], final_steps, provenance)
+    return pdf
+
+
+def confirm_outline(payload: str, digest: str, approved: int = 0, steps: str | None = None) -> dict:
+    obj, final_steps, human_edits = _prepare_review(payload, digest, steps)
+    context = obj["context"]
+    if not int(approved or 0):
+        return {
+            "status": "pending-review",
+            "steps": final_steps,
+            "template_version": context["template_version"],
+        }
+
+    from suite.document_studio.generation import store_pdf_to_drive
+    from suite.drive.api.storage import acquire_owner_storage_lock, validate_quota
+
+    if not frappe.has_permission("DS Generation", "create"):
+        frappe.throw(_("No permission to create DS Generation"), frappe.PermissionError)
+    provenance = _review_provenance(obj, digest, final_steps, human_edits)
+    source = context["source"]
+    template_name = context["template_version"]["name"]
+    mapping_name = context["mapping_version"]["name"]
+    acquire_owner_storage_lock(frappe.session.user)
+    existing = frappe.db.get_value(
+        "DS Generation",
+        {"owner": frappe.session.user, "snapshot_hash": provenance["snapshot_hash"], "state": "ready"},
+        ["name", "output_file"],
+        as_dict=True,
+        for_update=True,
+    )
+    if existing and existing.output_file:
+        from suite.drive.api.permissions import user_has_permission
+
+        if not user_has_permission(existing.output_file, "read"):
+            raise frappe.PermissionError
+        file = frappe.get_doc("File", existing.output_file)
+        return _published_outline(
+            existing.name,
+            {"drive_file": file.name, "drive_route": f"/drive/f/{file.name}",
+             "file_size": file.file_size, "content_hash": file.content_hash},
+            final_steps,
+            provenance,
+        )
+
     pdf, unresolved = _render_outline_html(context, final_steps, provenance)
     if unresolved:
         provenance["unresolved_fields"] = unresolved
-    file_name = f"{source['name']}-AI试验大纲-{template_name}.pdf".replace(" ", "_")[:140]
-    drive_file = _save_drive_file(file_name, pdf)
+    stem = f"{source['name']}-AI试验大纲-{template_name}".replace(" ", "_")[:120]
+    validate_quota(incoming_size=len(pdf))
+    output = store_pdf_to_drive(f"{stem}-{provenance['snapshot_hash'][:12]}.pdf", pdf)
 
     generation = frappe.new_doc("DS Generation")
     generation.title = (
@@ -565,20 +553,24 @@ def confirm_outline(payload: str, digest: str, approved: int = 0, steps: str | N
     generation.source_modified = source["modified"]
     generation.snapshot_hash = provenance["snapshot_hash"]
     generation.editor_type = "none"
-    generation.output_file = drive_file.name
+    generation.output_file = output["drive_file"]
     generation.state = "ready"
     generation.classification = "draft"
     generation.insert()
 
+    return _published_outline(generation.name, output, final_steps, provenance)
+
+
+def _published_outline(generation_name, output, final_steps, provenance):
     return {
         "status": "saved",
-        "generation": generation.name,
-        "drive_file": drive_file.name,
-        "drive_route": f"/drive/f/{drive_file.name}",
-        "file_size": len(pdf),
-        "content_hash": drive_file.content_hash,
+        "generation": generation_name,
+        "drive_file": output["drive_file"],
+        "drive_route": output["drive_route"],
+        "file_size": output["file_size"],
+        "content_hash": output["content_hash"],
         "steps": len(final_steps),
-        "reviewed_by": reviewed_by,
+        "reviewed_by": provenance["reviewed_by"],
         "ai_status": provenance.get("ai_status"),
         "provenance": provenance,
     }

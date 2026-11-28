@@ -217,6 +217,13 @@ function statusTheme(status: string) {
   <div class="mx-auto grid max-w-5xl gap-5 p-6">
     <div>
       <h1 class="text-lg font-semibold text-ink-gray-9">{{ __('Generate Document') }}</h1>
+      <RouterLink
+        v-if="form.doctype === 'Test Request' && form.record"
+        :to="{ name: 'studio-trial-outline', query: { doctype: 'Test Request', name: form.record } }"
+        class="mt-2 inline-block text-sm text-ink-blue-6 underline"
+      >
+        {{ __('创建试验大纲') }}
+      </RouterLink>
       <p class="mt-1 text-sm text-ink-gray-6">
         {{ __('Pick a template and a business record. Nothing on the record is modified; the generated file goes to your Drive and a link is left on the record.') }}
       </p>
