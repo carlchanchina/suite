@@ -12,6 +12,7 @@ import requests
 
 OPERATIONS = {
     "compress": "/api/v1/misc/compress-pdf",
+    "rotate": "/api/v1/general/rotate-pdf",
     "merge": "/api/v1/general/merge-pdfs",
     "split": "/api/v1/general/split-pages",
     "ocr": "/api/v1/misc/ocr-pdf",
@@ -60,6 +61,11 @@ def operation_request(operation, options):
         data = dict(
             optimizeLevel="2", expectedOutputSize="", linearize="false", normalize="false", grayscale="false"
         )
+    elif operation == "rotate":
+        angle = options.get("angle")
+        if type(angle) is not int or angle not in (90, 180, 270):
+            raise EngineError("Choose a rotation of 90, 180 or 270 degrees")
+        data = {"angle": str(angle)}
     elif operation == "merge":
         data = dict(sortType="orderProvided", removeCertSign="false")
     elif operation == "split":
