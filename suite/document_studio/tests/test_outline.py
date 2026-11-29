@@ -300,7 +300,9 @@ def test_review_rechecks_business_snapshot_before_rendering(outline, monkeypatch
 
 
 def test_document_processing_entry_checks_app_and_read_permission(outline, monkeypatch):
-    from suite.document_studio import api
+    outline.frappe.whitelist = lambda fn=None, **_kw: fn if callable(fn) else (lambda f: f)
+    sys.modules.pop("suite.document_studio.api", None)
+    api = importlib.import_module("suite.document_studio.api")
 
     monkeypatch.setattr(api.frappe, "get_installed_apps", lambda: ["frappe", "suite"], raising=False)
     assert api.document_processing_entry() == {"available": False}
