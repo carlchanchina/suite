@@ -277,9 +277,12 @@ def test_test_request_outline_contains_only_mapped_readable_fields(outline, monk
         lambda dt, name, modified: {"title": "Synthetic request", "modified": modified, "internal": "not mapped"},
         raising=False,
     )
-    context = outline.build_context("outline", "mapping", "Test Request", "REQ-1", "version", "Draft a procedure")
+    context = outline.build_context(
+        "outline", "mapping", "Test Request", "REQ-1", "2026-11-29T08:00:00", "Draft a procedure"
+    )
     assert context["source"]["doctype"] == "Test Request"
     assert context["source"]["name"] == "REQ-1"
+    assert context["source"]["modified"] == "2026-11-29 08:00:00"
     assert context["values"] == {"title": "Synthetic request"}
 
 

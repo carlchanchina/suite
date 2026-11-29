@@ -201,6 +201,7 @@ def build_context(template_name, mapping_name, source_doctype, source_name, expe
     if mapping.template != template.name or mapping.data_source != source_doctype:
         frappe.throw(_("Mapping {0} does not match the template and source").format(mapping_name), frappe.ValidationError)
 
+    expected_modified = str(expected_modified).replace("T", " ", 1)
     snapshot = sources.build_snapshot(source_doctype, source_name, expected_modified)
     values: dict[str, str] = {}
     authorized_fields = []
@@ -232,7 +233,7 @@ def build_context(template_name, mapping_name, source_doctype, source_name, expe
         "source": {
             "doctype": source_doctype,
             "name": source_name,
-            "modified": str(snapshot.get("modified") or expected_modified),
+            "modified": expected_modified,
             "snapshot_hash": sources.snapshot_digest(snapshot),
         },
         "values": values,
@@ -441,7 +442,8 @@ def _prepare_review(payload, digest, steps):
     template = _read_doc("DS Template", template_name)
     mapping = _read_doc("DS Data Mapping", mapping_name)
     source = context["source"]
-    snapshot = sources.build_snapshot(source["doctype"], source["name"], source["modified"])
+    expected_modified = str(source["modified"]).replace("T", " ", 1)
+    snapshot = sources.build_snapshot(source["doctype"], source["name"], expected_modified)
     if (
         not template.is_active
         or not _same_modified(template.modified, context["template_version"]["modified"])
