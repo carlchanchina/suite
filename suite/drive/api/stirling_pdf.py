@@ -153,7 +153,7 @@ def _arguments(operation, source_ids, options):
         or (operation == "merge" and len(names) < 2)
     ):
         frappe.throw(frappe._("Select one PDF, or at least two PDFs to merge"))
-    if not isinstance(values, dict):
+    if not isinstance(values, dict) or operation == "rotate":
         frappe.throw(frappe._("Invalid PDF tool options"))
     values = {k: v for k, v in values.items() if k in ("pages", "languages", "text")}
     try:

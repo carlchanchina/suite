@@ -40,7 +40,11 @@ sequenceDiagram
 |PDF 转 Word|`/api/v1/convert/pdf/word`|DOCX|
 |添加水印|`/api/v1/security/add-watermark`|文字水印 PDF|
 
-可选的“在 Stirling 中打开”高级入口未实现；浏览器不会直接请求内部 Stirling API。
+高级 PDF 编辑使用独立的手动交接流程。仅在启用 PDF 工具且管理员配置 `stirling_pdf_editor_url` 后显示：配置值必须是获批准的自托管 Stirling 浏览器入口，不是内部 API URL。Suite 不传递 File ID、会话票据、API Key 或文件给 Stirling；用户下载副本、手动导入编辑并下载导出件，再回到 Drive 上传。未验证 3.2.2 存在可靠的编辑器深链或回调；REST API Key 不等于浏览器登录。登录/OIDC 由 Stirling 自己管理。
+
+交接票据绑定当前账号、源 File、文件夹和 SHA-256，30 分钟过期，回传消费一次。Redis 不保存 PDF 字节；下载文件与 Stirling 端副本由用户按企业策略清理。下载和回传重新检查源的权限及字节哈希；上传复用 Drive 校验、配额与新对象写入，不覆盖源文件。Drive PDF Job 记录人工交接、源与输出哈希、编辑人和时间，无需新增字段或迁移。文件上限 32 MiB。禁用配置即可关闭入口和现有票据。
+
+发布前在 Cal DEV 使用合成 PDF 验证 3.2.2 登录、手动导入和导出，验证过期、跨账号、权限撤销、源变化和重复回传，并比较原件 SHA-256。不要把有签章的原件与编辑副本混用；未批准的外部服务不允许接收企业文件。
 
 ## 配置
 

@@ -1,9 +1,10 @@
 <template>
   <div v-if="isMobile" class="flex flex-col gap-3 w-96 h-full justify-between grow">
     <div v-if="toolsEnabled" class="flex flex-wrap gap-2 justify-center items-center">
-      <Button :label="__('Process PDF')" @click="openTools('compress')" />
-      <Button :label="__('PDF to Word')" @click="openTools('word')" />
-      <Button :label="__('PDF to Excel')" @click="openTools('excel')" />
+      <Button :label="__('Edit & process PDF')" @click="openWorkspace('pages')" />
+      <Button v-if="editEnabled" :label="__('Edit in Stirling')" @click="openWorkspace('stirling')" />
+      <Button :label="__('PDF to Word')" @click="openWorkspace('convert', 'word')" />
+      <Button :label="__('PDF to Excel')" @click="openWorkspace('convert', 'excel')" />
     </div>
     <div class="flex gap-2 justify-center items-center">
       <Button @click="scale -= 0.25" :disabled="scale <= 0.25" label="-" />
@@ -28,16 +29,16 @@
       v-if="toolsEnabled"
       data-testid="pdf-action-rail"
       role="toolbar"
-      :aria-label="__('Process PDF')"
+      :aria-label="__('Edit & process PDF')"
       class="flex items-center justify-end gap-2 w-full max-w-[80vw] pb-2"
     >
       <button
         v-for="action in actions"
-        :key="action.operation"
+        :key="action.key"
         type="button"
-        :data-testid="`pdf-action-${action.operation}`"
+        :data-testid="`pdf-action-${action.key}`"
         class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-2 border border-outline-gray-2 bg-surface-base text-xs text-ink-gray-7 shadow-sm hover:bg-surface-gray-2 hover:text-ink-gray-9"
-        @click="openTools(action.operation)"
+        @click="openWorkspace(action.tab, action.operation)"
       >
         <component :is="action.icon" class="size-3.5" />
         <span>{{ action.label }}</span>
@@ -49,25 +50,29 @@
       class="w-full grow min-h-0 max-h-[80vh] max-w-[80vw] self-center"
     />
   </div>
-  <PDFToolsDialog
-    v-if="dialogOperation"
-    :entities="[previewEntity]"
-    :initial-operation="dialogOperation"
-    @close="dialogOperation = ''"
+  <PDFWorkspaceDialog
+    v-if="workspaceOpen"
+    :key="`${previewEntity.name}-${workspaceTab}-${workspaceOperation}`"
+    v-model="workspaceOpen"
+    :file="previewEntity"
+    :initial-tab="workspaceTab"
+    :initial-operation="workspaceOperation"
+    :edit-enabled="editEnabled"
   />
 </template>
 
 <script setup>
 import { translate as __ } from '@/boot/translation'
 import { ref, computed, watch, onMounted } from 'vue'
-import { Skeleton, Button } from 'frappe-ui'
+import { Skeleton, Button, createResource } from 'frappe-ui'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 // Shared with mail's attachment viewer: one pdf.js instance, one worker asset. That module wires
 // up the worker too — workerSrc has to be set on the instance that opens the document.
 import { pdfjs } from '@/utils/pdfjs'
-import PDFToolsDialog from '@/apps/drive/components/PDFToolsDialog.vue'
+import PDFWorkspaceDialog from '@/apps/drive/components/PDFWorkspaceDialog.vue'
 import { pdfToolsConfig } from '@/apps/drive/resources/permissions'
 import LucideFileCog from '~icons/lucide/file-cog'
+import LucideExternalLink from '~icons/lucide/external-link'
 import LucideFileText from '~icons/lucide/file-text'
 import LucideFileSpreadsheet from '~icons/lucide/file-spreadsheet'
 
@@ -80,49 +85,78 @@ const src = computed(
 )
 
 const toolsEnabled = computed(() => Boolean(pdfToolsConfig.data?.enabled))
-const actions = computed(() => [
-  { operation: 'compress', label: __('Process PDF'), icon: LucideFileCog },
-  { operation: 'word', label: __('PDF to Word'), icon: LucideFileText },
-  { operation: 'excel', label: __('PDF to Excel'), icon: LucideFileSpreadsheet },
-])
-const dialogOperation = ref('')
+const editAvailability = createResource({
+  url: 'suite.drive.api.pdf_edit.availability',
+  method: 'GET',
+  auto: true,
+})
+const editEnabled = computed(() => Boolean(editAvailability.data?.enabled))
 
-function openTools(operation) {
-  dialogOperation.value = operation
+const actions = computed(() => {
+  const list = [
+    { key: 'workspace', tab: 'pages', operation: '', label: __('Edit & process PDF'), icon: LucideFileCog },
+  ]
+  if (editEnabled.value) {
+    list.push({
+      key: 'stirling',
+      tab: 'stirling',
+      operation: '',
+      label: __('Edit in Stirling'),
+      icon: LucideExternalLink,
+    })
+  }
+  list.push(
+    { key: 'word', tab: 'convert', operation: 'word', label: __('PDF to Word'), icon: LucideFileText },
+    { key: 'excel', tab: 'convert', operation: 'excel', label: __('PDF to Excel'), icon: LucideFileSpreadsheet }
+  )
+  return list
+})
+
+const workspaceOpen = ref(false)
+const workspaceTab = ref('pages')
+const workspaceOperation = ref('')
+
+function openWorkspace(tab, operation = '') {
+  workspaceTab.value = tab
+  workspaceOperation.value = operation
+  workspaceOpen.value = true
 }
 
-if (!pdfToolsConfig.fetched) pdfToolsConfig.fetch().catch(() => {})
+onMounted(() => {
+  if (!pdfToolsConfig.fetched) pdfToolsConfig.fetch()
+})
 
+const scale = ref(1)
 const canvasRef = ref(null)
 const currentPage = ref(1)
 const totalPages = ref(0)
-const scale = ref(1)
 const loading = ref(true)
 let pdfDoc = null
 
-async function loadPDF() {
+const renderPage = async (pageNum) => {
+  if (!pdfDoc) return
   loading.value = true
-  const task = pdfjs.getDocument(src.value)
-  pdfDoc = await task.promise
-  totalPages.value = pdfDoc.numPages
-  await renderPage(currentPage.value)
+  const page = await pdfDoc.getPage(pageNum)
+  const viewport = page.getViewport({ scale: scale.value })
+  const canvas = canvasRef.value
+  const context = canvas.getContext('2d')
+  canvas.height = viewport.height
+  canvas.width = viewport.width
+  await page.render({ canvasContext: context, viewport }).promise
   loading.value = false
 }
 
-async function renderPage(num) {
-  if (!pdfDoc || !canvasRef.value) return
-  const page = await pdfDoc.getPage(num)
-  const viewport = page.getViewport({ scale: scale.value })
-  const canvas = canvasRef.value
-  canvas.height = viewport.height
-  canvas.width = viewport.width
-  await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise
-}
+watch(
+  src,
+  async (val) => {
+    if (!isMobile.value) return
+    pdfDoc = await pdfjs.getDocument(val).promise
+    totalPages.value = pdfDoc.numPages
+    currentPage.value = 1
+    renderPage(1)
+  },
+  { immediate: true }
+)
 
-watch(currentPage, (num) => renderPage(num))
-watch(scale, () => renderPage(currentPage.value))
-
-onMounted(() => {
-  if (isMobile.value) loadPDF()
-})
+watch([currentPage, scale], () => renderPage(currentPage.value))
 </script>

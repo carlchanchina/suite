@@ -227,3 +227,43 @@ unavailable,不可用
 {0} blocks · {1} placeholders,{0} 个块 · {1} 个占位符
 {0} of {1} available,{1} 项能力，已上线 {0} 项
 ← Back,← 返回
+Edit & process PDF,编辑与处理 PDF
+Organize pages,页面整理
+Convert & process,转换与处理
+Edit in Stirling,在 Stirling 中编辑
+"Reorder, rotate or delete pages",单页旋转、调整顺序或删除
+Rotate all pages,旋转整份 PDF
+Split PDF,拆分 PDF
+Merge PDFs,合并 PDF
+Compress PDF,压缩 PDF
+Add watermark,添加水印
+PDF to Word,PDF 转 Word
+PDF to Excel,PDF 转 Excel
+OCR,OCR 文字识别
+OCR language,OCR 语言
+Simplified Chinese and English,简体中文与英文
+English,英文
+Rotate 90°,旋转 90°
+Pages in output order,输出页序
+Reset pages,重置页面
+Preview result,预览结果
+Save as new Drive file,保存为新的 Drive 文件
+Saved as new Drive files.,已保存为新的 Drive 文件。
+Find PDFs in Drive,在 Drive 搜索 PDF
+PDF result preview,PDF 结果预览
+Page {0},第 {0} 页
+Page {0} is now at position {1}.,第 {0} 页已移至第 {1} 位。
+This preview contains {0} output files.,此预览包含 {0} 个输出文件。
+Reading PDF pages…,正在读取 PDF 页面…
+Processing PDF…,正在处理 PDF…
+Start processing,开始处理
+Check progress,查看进度
+PDF processing completed,PDF 处理已完成
+Start editing session,开始 Stirling 编辑会话
+1. Download editing copy,1. 下载编辑副本
+2. Open Stirling PDF ↗,2. 打开 Stirling 编辑页 ↗
+3. Select exported PDF (32 MiB maximum),3. 选择导出的 PDF（最大 32 MiB）
+Open saved copy,打开已保存的新文件
+Switch to PDF to Word,改用 PDF 转 Word 在线编辑
+"Edit page content, annotations or redactions in Stirling on a downloaded copy, then upload the exported PDF back to Drive.",下载副本并在 Stirling 中修改页面内容、批注或涂黑，导出后传回此窗口即可保存为新的 Drive 文件。
+"External Stirling web editor is not configured on this site. You can convert this PDF to Word to edit text online, or ask an administrator to configure stirling_pdf_editor_url.",当前站点未配置外部 Stirling 网页编辑入口。您可先将 PDF 转为 Word 在线修改文字，或联系管理员配置 stirling_pdf_editor_url。
