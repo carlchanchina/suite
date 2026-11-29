@@ -36,6 +36,18 @@ def get_translations() -> dict:
     return get_all_translations(language)
 
 
+@frappe.whitelist(methods=["GET"])
+def document_processing_entry() -> dict:
+    """Advertise the existing Wekona workbench only to eligible Studio users."""
+    if (
+        "wekona_documents" not in frappe.get_installed_apps()
+        or not frappe.db.exists("DocType", "Incoming Document")
+        or not frappe.has_permission("Incoming Document", "read")
+    ):
+        return {"available": False}
+    return {"available": True, "route": "/desk/wekona-documents/document-workbench"}
+
+
 @frappe.whitelist()
 def extract_placeholders(content: str | None = "") -> list[str]:
     """Return the sorted, unique `{{ token }}` placeholders in `content`."""

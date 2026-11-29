@@ -297,3 +297,23 @@ def test_review_rechecks_business_snapshot_before_rendering(outline, monkeypatch
     monkeypatch.setattr(outline.sources, "build_snapshot", lambda *args: {}, raising=False)
     with pytest.raises(outline.frappe.ValidationError, match="changed"):
         outline.preview_outline("payload", "digest")
+
+
+def test_document_processing_entry_checks_app_and_read_permission(outline, monkeypatch):
+    from suite.document_studio import api
+
+    monkeypatch.setattr(api.frappe, "get_installed_apps", lambda: ["frappe", "suite"], raising=False)
+    assert api.document_processing_entry() == {"available": False}
+
+    monkeypatch.setattr(api.frappe, "get_installed_apps", lambda: ["frappe", "suite", "wekona_documents"], raising=False)
+    monkeypatch.setattr(
+        api.frappe, "db", types.SimpleNamespace(exists=lambda dt, name=None: True), raising=False
+    )
+    monkeypatch.setattr(api.frappe, "has_permission", lambda dt, ptype="read": False, raising=False)
+    assert api.document_processing_entry() == {"available": False}
+
+    monkeypatch.setattr(api.frappe, "has_permission", lambda dt, ptype="read": True, raising=False)
+    assert api.document_processing_entry() == {
+        "available": True,
+        "route": "/desk/wekona-documents/document-workbench",
+    }

@@ -9,20 +9,10 @@ import { useAppSwitcher } from '@/composables/useAppSwitcher'
 import { safeStudioPath } from '@/utils/appNavigation'
 
 /**
- * Studio route-group layout.
+ * Studio route-group layout organized by business & knowledge objects.
  *
- * The suite shell already provides the top-level chrome, so this layout only:
- *   - renders the studio-local left nav, grouped by work area,
- *   - hides the management group from non-admin users,
- *   - wraps children in FrappeUIProvider and renders the nested <router-view>.
- *
- * "All Files" links into Drive directly — Studio does not build a second file
- * list. Drive owns files, sharing and enterprise permissions.
- *
- * The brand block doubles as the suite Apps menu. Every other app in the suite
- * offers this (Drive, Writer, Sheets, Slides, Mail, Meet, Calendar); Studio was
- * the only one without it, so leaving Studio meant editing the URL or going
- * through /suite. Same composable, same menu — one exit that matches the rest.
+ * Unbuilt V2 knowledge sections (Standards Knowledge Center, Case Library) stay
+ * hidden until their workflows ship, avoiding empty navigation destinations.
  */
 setupTheme()
 
@@ -38,20 +28,31 @@ const workItems = computed(() => [
   { name: 'drive-Recents', label: __('Recent Files') },
 ])
 
-const documentItems = computed(() => [
+const businessItems = computed(() => [
+  { href: '/desk/wekona-documents/document-workbench', label: __('文档处理中心') },
+  { name: 'studio-trial-outline', label: __('AI 试验大纲') },
+])
+
+const templateItems = computed(() => [
   { name: 'studio-templates', label: __('Templates') },
   { name: 'studio-generate', label: __('Generate') },
-  { name: 'studio-ai', label: __('AI Documents') },
-  { name: 'studio-trial-outline', label: __('AI 试验大纲') },
   { name: 'studio-sheets', label: __('Workbooks') },
+  { name: 'studio-ai', label: __('AI Documents') },
 ])
 
 const adminItems = computed(() => [
   { name: 'studio-mappings', label: __('Data Mappings') },
 ])
 
+function driveAwareRoute(name: string) {
+  const studioReturn = safeStudioPath(route.fullPath)
+  return {
+    name,
+    query: name.startsWith('drive-') && studioReturn ? { return_to: studioReturn } : {},
+  }
+}
+
 function isActive(name: string) {
-  // Sheet editor routes count as the Workbooks section being active.
   if (name === 'studio-sheets') {
     return ['studio-sheets', 'studio-sheet-new', 'studio-sheet-editor'].includes(String(route.name))
   }
@@ -94,26 +95,43 @@ function isActive(name: string) {
             <RouterLink
               v-for="item in workItems"
               :key="item.name"
-              :to="{ name: item.name, query: item.name.startsWith('drive-') ? { return_to: safeStudioPath(route.fullPath) } : {} }"
+              :to="driveAwareRoute(item.name)"
               class="block rounded px-3 py-2 text-sm text-ink-gray-7 transition hover:bg-surface-gray-2"
               :class="{ 'bg-surface-gray-3 font-medium text-ink-gray-9': isActive(item.name) }"
             >
               {{ item.label }}
             </RouterLink>
-            <a
-              href="/desk/wekona-documents/document-workbench"
-              class="block rounded px-3 py-2 text-sm text-ink-gray-7 transition hover:bg-surface-gray-2"
-            >
-              {{ __('文档处理中心') }}
-            </a>
           </div>
 
           <div class="mb-4">
             <div class="px-3 pb-1.5 text-xs font-medium uppercase tracking-wide text-ink-gray-5">
-              {{ __('Documents') }}
+              {{ __('Business & Knowledge') }}
+            </div>
+            <template v-for="item in businessItems" :key="item.label">
+              <a
+                v-if="item.href"
+                :href="item.href"
+                class="block rounded px-3 py-2 text-sm text-ink-gray-7 transition hover:bg-surface-gray-2"
+              >
+                {{ item.label }}
+              </a>
+              <RouterLink
+                v-else-if="item.name"
+                :to="{ name: item.name }"
+                class="block rounded px-3 py-2 text-sm text-ink-gray-7 transition hover:bg-surface-gray-2"
+                :class="{ 'bg-surface-gray-3 font-medium text-ink-gray-9': isActive(item.name) }"
+              >
+                {{ item.label }}
+              </RouterLink>
+            </template>
+          </div>
+
+          <div class="mb-4">
+            <div class="px-3 pb-1.5 text-xs font-medium uppercase tracking-wide text-ink-gray-5">
+              {{ __('Templates & Workbooks') }}
             </div>
             <RouterLink
-              v-for="item in documentItems"
+              v-for="item in templateItems"
               :key="item.name"
               :to="{ name: item.name }"
               class="block rounded px-3 py-2 text-sm text-ink-gray-7 transition hover:bg-surface-gray-2"
