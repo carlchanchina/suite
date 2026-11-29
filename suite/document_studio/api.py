@@ -36,6 +36,18 @@ def get_translations() -> dict:
     return get_all_translations(language)
 
 
+@frappe.whitelist(methods=["GET"])
+def document_processing_entry() -> dict:
+    """Advertise the existing Wekona workbench only to eligible Studio users."""
+    if (
+        "wekona_documents" not in frappe.get_installed_apps()
+        or not frappe.db.exists("DocType", "Incoming Document")
+        or not frappe.has_permission("Incoming Document", "read")
+    ):
+        return {"available": False}
+    return {"available": True, "route": "/desk/wekona-documents/document-workbench"}
+
+
 @frappe.whitelist()
 def extract_placeholders(content: str | None = "") -> list[str]:
     """Return the sorted, unique `{{ token }}` placeholders in `content`."""
@@ -1125,6 +1137,16 @@ def outline_propose(
     from suite.document_studio.outline import propose_outline
 
     return propose_outline(template, mapping, source_doctype, source_name, expected_modified, intent)
+
+
+@frappe.whitelist(methods=["POST"])
+def outline_preview(payload: str, digest: str, steps: str | None = None):
+    """Render the authorized draft PDF without publishing it to Drive."""
+    from suite.document_studio.outline import preview_outline
+
+    data = preview_outline(payload, digest, steps)
+    frappe.local.response_headers["Cache-Control"] = "private, no-store"
+    frappe.local.response.update(type="download", filename="outline-preview.pdf", filecontent=data)
 
 
 @frappe.whitelist(methods=["POST"])

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { Badge, Button, FormControl, createResource, usePageMeta } from 'frappe-ui'
 import { translate as __ } from '@/boot/translation'
 import { appDocumentTitle } from '@/utils/documentTitle'
 
 /**
- * AI 试验大纲 — 基于模板、Mapping 与一条 Quotation 记录生成大纲步骤建议，
+ * AI 试验大纲 — 基于模板、Mapping 与一条授权业务记录生成大纲步骤建议，
  * 经人工审核后才写入 Drive。所有写入都通过 whitelisted 的
  * `suite.document_studio.api.outline_*` 方法完成。
  */
@@ -24,6 +25,8 @@ interface MappingRow {
 interface SourceRecord {
   name: string
   party_name?: string | null
+  title?: string | null
+  customer?: string | null
   transaction_date?: string | null
   grand_total?: string | number | null
   modified: string
@@ -74,6 +77,9 @@ function payloadOf<T>(response: unknown): T | null {
   return response as T
 }
 
+const route = useRoute()
+const eligibleTypes = ['Test Request', 'Quotation']
+const sourceDoctypesResource = createResource({ url: 'suite.document_studio.api.list_source_doctypes' })
 const templatesResource = createResource({ url: 'suite.document_studio.api.list_templates' })
 const mappingsResource = createResource({ url: 'suite.document_studio.api.list_mappings' })
 const sourceRecordsResource = createResource({ url: 'suite.document_studio.api.list_source_records' })
@@ -83,11 +89,18 @@ const confirmResource = createResource({ url: 'suite.document_studio.api.outline
 const templates = ref<TemplateRow[]>([])
 const mappings = ref<MappingRow[]>([])
 const sourceRecords = ref<SourceRecord[]>([])
+const sourceDoctypes = ref<string[]>([])
+const loadingRecords = ref(false)
+const previewing = ref(false)
+const previewUrl = ref('')
+let recordVersion = 0
+let previewVersion = 0
 const loadingLists = ref(false)
 
 const form = reactive({
   template: '',
   mapping: '',
+  sourceDoctype: route.query.doctype === 'Test Request' ? 'Test Request' : 'Quotation',
   sourceName: '',
   intent: __('根据授权字段生成高低温试验大纲草稿'),
 })
@@ -104,7 +117,7 @@ const templateOptions = computed(() =>
   templates.value.map((t) => ({ label: t.title || t.name, value: t.name })),
 )
 const filteredMappings = computed(() =>
-  mappings.value.filter((m) => m.template === form.template),
+  mappings.value.filter((m) => m.template === form.template && m.data_source === form.sourceDoctype),
 )
 const mappingOptions = computed(() =>
   filteredMappings.value.map((m) => ({ label: m.title || m.name, value: m.name })),
@@ -113,7 +126,7 @@ const sourceOptions = computed(() =>
   sourceRecords.value.map((r) => ({
     label: [
       r.name,
-      r.party_name || undefined,
+      r.title || r.party_name || r.customer || undefined,
       r.modified || undefined,
     ]
       .filter(Boolean)
@@ -127,12 +140,12 @@ const selectedRecord = computed(
 const canPropose = computed(
   () =>
     Boolean(form.template && form.mapping && form.sourceName && form.intent.trim()) &&
-    !proposing.value,
+    !proposing.value && !loadingRecords.value,
 )
 const canConfirm = computed(
   () =>
-    Boolean(proposal.value?.digest && steps.value.length && reviewConfirmed.value) &&
-    !confirming.value,
+    Boolean(proposal.value?.digest && previewUrl.value && reviewConfirmed.value) &&
+    !confirming.value && !previewing.value,
 )
 
 const warnings = computed<string[]>(() => {
@@ -169,20 +182,85 @@ function resetDraft() {
   confirmation.value = null
 }
 
+async function loadSourceRecords() {
+  const version = ++recordVersion
+  const doctype = form.sourceDoctype
+  const preselected = route.query.doctype === doctype && typeof route.query.name === 'string'
+    ? route.query.name : ''
+  sourceRecords.value = []
+  form.sourceName = ''
+  if (!doctype) return
+  loadingRecords.value = true
+  try {
+    const response = await sourceRecordsResource.submit({ doctype, search: preselected || undefined })
+    if (version !== recordVersion) return
+    sourceRecords.value = rowsOf<SourceRecord>(response)
+    if (preselected && sourceRecords.value.some(row => row.name === preselected)) form.sourceName = preselected
+  } catch (e: unknown) {
+    if (version === recordVersion) error.value = (e as Error).message
+  } finally {
+    if (version === recordVersion) loadingRecords.value = false
+  }
+}
+
 async function loadLists() {
   loadingLists.value = true
   error.value = ''
   try {
-    await Promise.all([templatesResource.fetch(), mappingsResource.fetch()])
+    await Promise.all([templatesResource.fetch(), mappingsResource.fetch(), sourceDoctypesResource.fetch()])
     templates.value = rowsOf<TemplateRow>(templatesResource.data)
     mappings.value = rowsOf<MappingRow>(mappingsResource.data)
-    sourceRecords.value = rowsOf<SourceRecord>(
-      await sourceRecordsResource.submit({ doctype: 'Quotation' }),
-    )
+    sourceDoctypes.value = rowsOf<{ doctype: string; available: boolean }>(sourceDoctypesResource.data)
+      .filter(row => row.available && eligibleTypes.includes(row.doctype)).map(row => row.doctype)
+    if (!sourceDoctypes.value.includes(form.sourceDoctype)) {
+      form.sourceDoctype = sourceDoctypes.value[0] || ''
+    }
+    await loadSourceRecords()
   } catch (e: unknown) {
     error.value = (e as { message?: string })?.message || String(e)
   } finally {
     loadingLists.value = false
+  }
+}
+
+function reviewParameters() {
+  return {
+    digest: proposal.value?.digest,
+    payload: proposal.value?.payload,
+    steps: JSON.stringify(steps.value.map(({ title, description, evidence }) => ({
+      title, description, evidence,
+    }))),
+  }
+}
+
+function clearPreview() {
+  previewVersion++
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+  previewUrl.value = ''
+  reviewConfirmed.value = false
+}
+
+async function renderPreview() {
+  if (!proposal.value?.digest || !steps.value.length || previewing.value) return
+  clearPreview()
+  const version = previewVersion
+  previewing.value = true
+  error.value = ''
+  try {
+    const response = await fetch('/api/method/suite.document_studio.api.outline_preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Frappe-CSRF-Token': window.csrf_token },
+      body: JSON.stringify(reviewParameters()),
+    })
+    if (!response.ok || !response.headers.get('content-type')?.startsWith('application/pdf')) {
+      throw new Error(__('预览失败，请检查权限或重新生成草稿。'))
+    }
+    const bytes = await response.blob()
+    if (previewVersion === version) previewUrl.value = URL.createObjectURL(bytes)
+  } catch (e: unknown) {
+    if (previewVersion === version) error.value = (e as Error).message
+  } finally {
+    previewing.value = false
   }
 }
 
@@ -197,7 +275,7 @@ async function generateDraft() {
       await proposeResource.submit({
         template: form.template,
         mapping: form.mapping,
-        source_doctype: 'Quotation',
+        source_doctype: form.sourceDoctype,
         source_name: record.name,
         expected_modified: record.modified,
         intent: form.intent,
@@ -213,7 +291,7 @@ async function generateDraft() {
       error.value =
         result.reason ||
         warnings.value.join('；') ||
-        __('提案未通过，请检查所选模板、Mapping 或 Quotation 记录。')
+        __('提案未通过，请检查所选模板、Mapping 或业务记录。')
     }
   } catch (e: unknown) {
     error.value = (e as { message?: string })?.message || String(e)
@@ -230,14 +308,8 @@ async function confirmDraft() {
   try {
     const result = payloadOf<Confirmation>(
       await confirmResource.submit({
-        digest,
-        payload: proposal.value?.payload,
+        ...reviewParameters(),
         approved: 1,
-        steps: steps.value.map((step) => ({
-          title: step.title,
-          description: step.description,
-          evidence: step.evidence,
-        })),
       }),
     )
     confirmation.value = result
@@ -262,7 +334,14 @@ watch(
   () => resetDraft(),
 )
 
+watch(() => form.sourceDoctype, () => {
+  form.mapping = ''
+  resetDraft()
+  if (!loadingLists.value) void loadSourceRecords()
+})
+watch(steps, clearPreview, { deep: true })
 onMounted(loadLists)
+onBeforeUnmount(clearPreview)
 
 usePageMeta(() => ({ title: appDocumentTitle(__('AI 试验大纲'), 'Document Studio') }))
 </script>
@@ -303,21 +382,28 @@ usePageMeta(() => ({ title: appDocumentTitle(__('AI 试验大纲'), 'Document St
               :disabled="loadingLists || !form.template"
             />
           </div>
-          <FormControl
-            v-model="form.sourceName"
-            type="select"
-            :label="__('Quotation 记录')"
-            :options="sourceOptions"
-            :disabled="loadingLists"
-            class="mt-4"
-            :description="__('固定使用 Quotation 作为数据源，显示记录名称、客户与修改时间。')"
-          />
+          <div class="mt-4 grid gap-4 sm:grid-cols-2">
+            <FormControl
+              v-model="form.sourceDoctype"
+              type="select"
+              :label="__('业务单据类型')"
+              :options="sourceDoctypes.map(value => ({ label: __(value), value }))"
+              :disabled="loadingLists || loadingRecords || proposing || confirming"
+            />
+            <FormControl
+              v-model="form.sourceName"
+              type="select"
+              :label="__('业务单据')"
+              :options="sourceOptions"
+              :disabled="loadingLists || loadingRecords || proposing || confirming"
+            />
+          </div>
           <div
             v-if="selectedRecord"
             class="mt-2 rounded border border-outline-gray-1 bg-surface-gray-1 px-3 py-2 text-xs text-ink-gray-6"
           >
             {{ __('记录') }}：{{ selectedRecord.name }} · {{ __('客户') }}：{{
-              selectedRecord.party_name || '—'
+              selectedRecord.party_name || selectedRecord.customer || '—'
             }}
             · {{ __('修改时间') }}：{{ selectedRecord.modified || '—' }}
           </div>
@@ -417,6 +503,7 @@ usePageMeta(() => ({ title: appDocumentTitle(__('AI 试验大纲'), 'Document St
               <FormControl
                 v-model="step.title"
                 :label="__('步骤标题（可编辑）')"
+                :disabled="previewing || confirming"
                 class="mb-2"
               />
               <FormControl
@@ -424,6 +511,7 @@ usePageMeta(() => ({ title: appDocumentTitle(__('AI 试验大纲'), 'Document St
                 type="textarea"
                 :rows="2"
                 :label="__('步骤描述（可编辑）')"
+                :disabled="previewing || confirming"
                 class="mb-2"
               />
               <div>
@@ -438,12 +526,17 @@ usePageMeta(() => ({ title: appDocumentTitle(__('AI 试验大纲'), 'Document St
           </div>
           <p v-else class="text-sm text-ink-gray-5">{{ __('本次提案没有返回步骤。') }}</p>
 
+          <div v-if="steps.length" class="mt-4 space-y-3">
+            <Button :label="__('预览候选 PDF')" :loading="previewing" :disabled="confirming || previewing" @click="renderPreview" />
+            <embed v-if="previewUrl" :src="previewUrl" type="application/pdf"
+              class="h-[60vh] w-full rounded border border-outline-gray-2" :aria-label="__('试验大纲候选 PDF')" />
+          </div>
           <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-outline-gray-1 pt-4">
             <FormControl
               v-model="reviewConfirmed"
               type="checkbox"
               :label="__('我已人工审核以上步骤与描述，确认保存')"
-              :disabled="!steps.length"
+              :disabled="!previewUrl || previewing || confirming"
             />
             <Button
               variant="solid"

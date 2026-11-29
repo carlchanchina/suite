@@ -1,18 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
-import { Badge, Button, createResource, usePageMeta } from 'frappe-ui'
+import { useRoute, useRouter } from 'vue-router'
+import { Badge, Button, Icon as FeatherIcon, createResource, usePageMeta } from 'frappe-ui'
 import { translate as __ } from '@/boot/translation'
+import { driveReturnFromQuery, safeStudioPath } from '@/utils/appNavigation'
 import { appDocumentTitle } from '@/utils/documentTitle'
 
-/**
- * Document Studio workbench home.
- *
- * A read-only landing surface assembled from the existing Studio and Drive
- * APIs — no new file store, no second source of truth. Drive's recents and
- * favourites already carry the enterprise/share/trash permission filters, so
- * this page only renders what those APIs return for the current user.
- */
 interface Row {
   name: string
   title?: string
@@ -37,10 +30,17 @@ interface Workbench {
 }
 
 const router = useRouter()
+const route = useRoute()
 const workbench = createResource<Workbench>({
   url: 'suite.document_studio.api.get_workbench',
 })
 workbench.fetch()
+
+const returnToDrive = computed(() => driveReturnFromQuery(route.query))
+const studioReturnQuery = computed(() => {
+  const studioPath = safeStudioPath(route.fullPath)
+  return studioPath ? { return_to: studioPath } : {}
+})
 
 usePageMeta(() => ({ title: appDocumentTitle(__('Document Studio'), 'Document Studio') }))
 
@@ -48,11 +48,40 @@ const recent = computed(() => workbench.data?.recent_files ?? [])
 const favourites = computed(() => workbench.data?.favourite_files ?? [])
 const sheets = computed(() => workbench.data?.sheets ?? [])
 const generations = computed(() => workbench.data?.generations ?? [])
-const templates = computed(() => workbench.data?.templates ?? [])
 const isAdmin = computed(() => Boolean(workbench.data?.is_admin))
 
-const sections = computed(() => {
-  const items = [
+interface SectionCard {
+  key: string
+  label: string
+  description: string
+  icon: string
+  to?: { name: string; query?: Record<string, string> }
+  href?: string
+}
+
+const sections = computed<SectionCard[]>(() => {
+  const items: SectionCard[] = [
+    {
+      key: 'files',
+      label: __('All Files'),
+      description: __('Browse Drive — one file store, one permission model'),
+      to: { name: 'drive-Home', query: studioReturnQuery.value },
+      icon: '📁',
+    },
+    {
+      key: 'processing',
+      label: __('文档处理中心'),
+      description: __('Review OCR, structured extraction and source documents'),
+      href: '/desk/wekona-documents/document-workbench',
+      icon: '🔍',
+    },
+    {
+      key: 'outline',
+      label: __('AI 试验大纲'),
+      description: __('Draft or review trial outlines from authorized records'),
+      to: { name: 'studio-trial-outline' },
+      icon: '🧪',
+    },
     {
       key: 'templates',
       label: __('Template Center'),
@@ -61,25 +90,11 @@ const sections = computed(() => {
       icon: '📄',
     },
     {
-      key: 'files',
-      label: __('All Files'),
-      description: __('Browse Drive — one file store, one permission model'),
-      to: { name: 'drive-Home' },
-      icon: '📁',
-    },
-    {
       key: 'workbooks',
       label: __('Workbooks'),
       description: __('Univer spreadsheets and Writer drafts'),
       to: { name: 'studio-sheets' },
       icon: '📊',
-    },
-    {
-      key: 'ai',
-      label: __('AI Documents'),
-      description: __('Parsing, standard interpretation, drafts'),
-      to: { name: 'studio-ai' },
-      icon: '✨',
     },
   ]
   if (isAdmin.value) {
@@ -102,8 +117,11 @@ function when(value?: string) {
 
 function openFile(row: Row) {
   if (!row.name) return
-  // Reuse Drive's file page; Studio never opens files by itself.
-  router.push({ name: 'drive-File', params: { entityName: row.name } })
+  router.push({
+    name: row.is_folder ? 'drive-Folder' : 'drive-File',
+    params: { entityName: row.name },
+    query: studioReturnQuery.value,
+  })
 }
 
 function openSheet(row: Row) {
@@ -114,6 +132,15 @@ function openSheet(row: Row) {
 <template>
   <div class="h-full overflow-y-auto">
     <div class="mx-auto max-w-6xl px-6 py-8">
+      <RouterLink
+        v-if="returnToDrive"
+        :to="returnToDrive"
+        class="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-gray-6 transition hover:text-ink-gray-9"
+      >
+        <FeatherIcon name="arrow-left" class="size-4" />
+        {{ __('Back to Drive') }}
+      </RouterLink>
+
       <header class="mb-8">
         <h1 class="text-2xl font-semibold text-ink-gray-9">{{ __('Document Studio') }}</h1>
         <p class="mt-1 text-sm text-ink-gray-6">
@@ -124,20 +151,34 @@ function openSheet(row: Row) {
       <!-- Section entries -->
       <section class="mb-10">
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <RouterLink
-            v-for="item in sections"
-            :key="item.key"
-            :to="item.to"
-            class="rounded-lg border border-outline-gray-2 bg-surface-white p-4 transition hover:border-outline-gray-3 hover:shadow-sm"
-          >
-            <div class="flex items-start gap-3">
-              <span class="text-xl" aria-hidden="true">{{ item.icon }}</span>
-              <div>
-                <div class="font-medium text-ink-gray-9">{{ item.label }}</div>
-                <div class="mt-0.5 text-xs text-ink-gray-6">{{ item.description }}</div>
+          <template v-for="item in sections" :key="item.key">
+            <a
+              v-if="item.href"
+              :href="item.href"
+              class="rounded-lg border border-outline-gray-2 bg-surface-white p-4 transition hover:border-outline-gray-3 hover:shadow-sm"
+            >
+              <div class="flex items-start gap-3">
+                <span class="text-xl" aria-hidden="true">{{ item.icon }}</span>
+                <div>
+                  <div class="font-medium text-ink-gray-9">{{ item.label }}</div>
+                  <div class="mt-0.5 text-xs text-ink-gray-6">{{ item.description }}</div>
+                </div>
               </div>
-            </div>
-          </RouterLink>
+            </a>
+            <RouterLink
+              v-else-if="item.to"
+              :to="item.to"
+              class="rounded-lg border border-outline-gray-2 bg-surface-white p-4 transition hover:border-outline-gray-3 hover:shadow-sm"
+            >
+              <div class="flex items-start gap-3">
+                <span class="text-xl" aria-hidden="true">{{ item.icon }}</span>
+                <div>
+                  <div class="font-medium text-ink-gray-9">{{ item.label }}</div>
+                  <div class="mt-0.5 text-xs text-ink-gray-6">{{ item.description }}</div>
+                </div>
+              </div>
+            </RouterLink>
+          </template>
         </div>
       </section>
 
@@ -146,7 +187,10 @@ function openSheet(row: Row) {
         <section class="rounded-lg border border-outline-gray-2 bg-surface-white">
           <div class="flex items-center justify-between border-b border-outline-gray-2 px-4 py-3">
             <h2 class="text-sm font-semibold text-ink-gray-9">{{ __('Recently opened') }}</h2>
-            <RouterLink :to="{ name: 'drive-Recents' }" class="text-xs text-ink-blue-3 hover:underline">
+            <RouterLink
+              :to="{ name: 'drive-Recents', query: studioReturnQuery }"
+              class="text-xs text-ink-blue-3 hover:underline"
+            >
               {{ __('View all') }}
             </RouterLink>
           </div>
@@ -172,7 +216,10 @@ function openSheet(row: Row) {
         <section class="rounded-lg border border-outline-gray-2 bg-surface-white">
           <div class="flex items-center justify-between border-b border-outline-gray-2 px-4 py-3">
             <h2 class="text-sm font-semibold text-ink-gray-9">{{ __('My favourites') }}</h2>
-            <RouterLink :to="{ name: 'drive-Favourites' }" class="text-xs text-ink-blue-3 hover:underline">
+            <RouterLink
+              :to="{ name: 'drive-Favourites', query: studioReturnQuery }"
+              class="text-xs text-ink-blue-3 hover:underline"
+            >
               {{ __('View all') }}
             </RouterLink>
           </div>
@@ -259,10 +306,10 @@ function openSheet(row: Row) {
               {{ __('Test-outline drafting works today; parsing, interpretation and report drafting are still being prepared. AI output is always marked for review and never overwrites a signed report.') }}
             </p>
           </div>
-          <Badge :label="__('1 of 4 available')" theme="amber" variant="subtle" />
+          <Button :label="__('AI Documents')" @click="router.push({ name: 'studio-ai' })" />
         </div>
         <div class="mt-4 flex flex-wrap gap-2">
-          <Button :label="__('AI Documents')" @click="router.push({ name: 'studio-ai' })" />
+          <Button :label="__('AI 试验大纲')" @click="router.push({ name: 'studio-trial-outline' })" />
           <Button :label="__('Template Center')" @click="router.push({ name: 'studio-templates' })" />
           <Button :label="__('Workbooks')" @click="router.push({ name: 'studio-sheets' })" />
         </div>
