@@ -62,15 +62,22 @@ def _load_generation(monkeypatch, *, size_update=None, can_upload=True, gen_doc=
     permissions.user_has_permission = lambda folder, permtype: can_upload
     drive_utils = types.ModuleType("suite.drive.utils")
     drive_utils.get_user_folder = lambda: SimpleNamespace(name="folder-1")
+    recorded_calls = []
+
     def create_drive_file(*args, **kwargs):
-        return SimpleNamespace(
-            name="FILE-1", file_url="/x.pdf", save=lambda **kwargs: None
-        )
+        recorded_calls.append((args, kwargs))
+        path_fn = args[3]
+        entity = SimpleNamespace(name="FILE-1", file_url="", save=lambda **kw: None)
+        entity.file_url = path_fn(entity)
+        return entity
 
     drive_utils.create_drive_file = create_drive_file
+    drive_utils.recorded_calls = recorded_calls
     drive_utils.update_file_size = size_update or (lambda folder, size: None)
     files = types.ModuleType("suite.drive.utils.files")
     files.FileManager = lambda: manager
+    files.get_s3_key = lambda url: url.lstrip("/")
+    files.get_s3_url = lambda key: f"/s3/{key}"
 
     adapter = types.ModuleType("suite.document_studio.print_adapter")
     adapter.render_pdf = lambda *a, **k: b"%PDF-test"
@@ -101,6 +108,7 @@ def _load_generation(monkeypatch, *, size_update=None, can_upload=True, gen_doc=
 def check_low_perm_print(user: str, doctype: str, name: str, print_format: str) -> dict:
     """Bench-side check of field-level Print Format isolation."""
     import frappe
+
     from suite.document_studio.print_adapter import list_print_formats, render_html
 
     previous = frappe.session.user
@@ -126,6 +134,7 @@ def simulate_failed_output(doctype: str, name: str, print_format: str) -> dict:
     bench as well as imported by the pure tests above.
     """
     import frappe
+
     from suite.document_studio.generation import generate_print_output
     from suite.drive import utils as drive_utils
 
@@ -150,7 +159,7 @@ def simulate_failed_output(doctype: str, name: str, print_format: str) -> dict:
 
 
 def test_upload_failure_removes_drive_blob(monkeypatch):
-    generation, fake, manager, adapter = _load_generation(
+    generation, fake, manager, _adapter = _load_generation(
         monkeypatch,
         size_update=lambda folder, size: (_ for _ in ()).throw(RuntimeError("size failed")),
     )
@@ -175,3 +184,24 @@ def test_generation_permission_checked_before_render(monkeypatch):
         generation.generate_print_output("Quotation", "Q-1", generation="GEN-1")
     assert called == []
     assert manager.uploaded is False
+
+
+def test_store_file_to_drive_sets_pdf_vs_document_type_and_s3_url(monkeypatch):
+    generation, _fake, manager, _adapter = _load_generation(monkeypatch)
+    manager.s3_enabled = True
+    drive_utils = sys.modules["suite.drive.utils"]
+
+    pdf_res = generation.store_pdf_to_drive("outline.pdf", b"%PDF-1.7 test")
+    assert pdf_res["drive_file"] == "FILE-1"
+    pdf_args, _ = drive_utils.recorded_calls[-1]
+    assert pdf_args[2] == "PDF"
+
+    docx_res = generation.store_file_to_drive(
+        "contract.docx",
+        b"PK\x03\x04docx",
+        mime_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        suffix=".docx",
+    )
+    assert docx_res["drive_file"] == "FILE-1"
+    docx_args, _ = drive_utils.recorded_calls[-1]
+    assert docx_args[2] == "Document"

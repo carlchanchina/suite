@@ -228,10 +228,10 @@ def generate_print_output(
     from hashlib import sha256
     from pathlib import Path
 
+    from suite.document_studio.print_adapter import render_pdf
     from suite.drive.api.permissions import user_has_permission
     from suite.drive.utils import create_drive_file, get_user_folder, update_file_size
     from suite.drive.utils.files import FileManager
-    from suite.document_studio.print_adapter import render_pdf
 
     output_type = (output_type or "PDF").upper()
     if output_type != "PDF":
@@ -286,13 +286,17 @@ def generate_print_output(
         drive_file = create_drive_file(
             file_name,
             folder.name,
-            "Document",
-            lambda entity: "/" + str(manager.get_disk_path(entity)),
+            "PDF",
+            lambda entity: "/" + str(Path(manager.get_disk_path(entity)).with_name(f"{entity.name}.pdf")),
             mime_type="application/pdf",
             file_size=len(pdf),
             owner=frappe.session.user,
         )
         manager.upload_file(Path(tmp_path), drive_file, create_thumbnail=False)
+        if getattr(manager, "s3_enabled", False):
+            from suite.drive.utils.files import get_s3_key, get_s3_url
+
+            drive_file.file_url = get_s3_url(get_s3_key(drive_file.file_url))
         content_hash = sha256(pdf).hexdigest()
         drive_file.content_hash = content_hash
         drive_file.save(ignore_permissions=True)
@@ -471,10 +475,9 @@ def store_file_to_drive(
     rollback hooks. The caller owns rendering and escaping; this function only
     persists bytes.
     """
-    from hashlib import sha256
-
     import os
     import tempfile
+    from hashlib import sha256
     from pathlib import Path
 
     from suite.drive.api.permissions import user_has_permission
@@ -501,19 +504,31 @@ def store_file_to_drive(
 
     frappe.db.after_rollback.add(_cleanup_blob)
     frappe.db.after_commit.add(lambda: committed.__setitem__("value", True))
+    suffix_lower = (suffix or "").lower()
+    if mime_type == "application/pdf" or suffix_lower == ".pdf":
+        drive_file_type = "PDF"
+    elif suffix_lower in (".xlsx", ".xls"):
+        drive_file_type = "Spreadsheet"
+    else:
+        drive_file_type = "Document"
+
     try:
         with open(tmp_path, "wb") as fh:
             fh.write(content)
         drive_file = create_drive_file(
             file_name,
             folder.name,
-            "Document",
-            lambda entity: "/" + str(manager.get_disk_path(entity)),
+            drive_file_type,
+            lambda entity: "/" + str(Path(manager.get_disk_path(entity)).with_name(f"{entity.name}{suffix}")),
             mime_type=mime_type,
             file_size=len(content),
             owner=frappe.session.user,
         )
         manager.upload_file(Path(tmp_path), drive_file, create_thumbnail=False)
+        if getattr(manager, "s3_enabled", False):
+            from suite.drive.utils.files import get_s3_key, get_s3_url
+
+            drive_file.file_url = get_s3_url(get_s3_key(drive_file.file_url))
         content_hash = sha256(content).hexdigest()
         drive_file.content_hash = content_hash
         drive_file.save(ignore_permissions=True)
