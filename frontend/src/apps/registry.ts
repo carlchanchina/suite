@@ -16,7 +16,6 @@ import meetLogo from '@/assets/app-logos/meet.png'
 import sheetsLogo from '@/assets/app-logos/sheets.svg'
 import slidesLogo from '@/assets/app-logos/slides.svg'
 import suiteLogo from '@/assets/app-logos/suite.svg'
-import studioLogo from '@/assets/app-logos/studio.svg'
 import writerLogo from '@/assets/app-logos/writer.png'
 import { jmapUser, systemUser } from '@/boot/session'
 
@@ -54,7 +53,6 @@ export const SUITE_APPS: SuiteApp[] = [
   { id: 'meet', name: 'Meet', prefix: '/meet', logo: meetLogo },
   { id: 'mail', name: 'Mail', prefix: '/mail', logo: mailLogo, pwa: true },
   { id: 'calendar', name: 'Calendar', prefix: '/calendar', logo: calendarLogo, pwa: true },
-  { id: 'studio', name: 'Document Studio', prefix: '/studio', logo: studioLogo },
 ]
 
 /** Whether the suite PWA's manifest and install offer belong on this app's routes. */
