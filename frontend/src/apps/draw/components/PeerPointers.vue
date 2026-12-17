@@ -7,7 +7,12 @@ import { colourStyle } from '@/platform/collab/colours'
 
 import type { PeerOnCanvas } from '../canvas/drawingDocument'
 import { bounds, type Shape } from '../canvas/selection'
-import type { PeerBoxDraft, PeerFreedrawDraft, PeerLineDraft } from '../collab/presence'
+import type {
+  PeerBoxDraft,
+  PeerFreedrawDraft,
+  PeerLaserDraft,
+  PeerLineDraft,
+} from '../collab/presence'
 
 const props = defineProps<{
   peers: readonly PeerOnCanvas[]
@@ -45,7 +50,7 @@ function arrowDraftPath(draft: PeerLineDraft, scale: number): string {
   return `${base} M ${leftX} ${leftY} L ${draft.end.x} ${draft.end.y} L ${rightX} ${rightY}`
 }
 
-function freedrawDraftPath(draft: PeerFreedrawDraft): string {
+function pointsDraftPath(draft: PeerFreedrawDraft | PeerLaserDraft): string {
   const [first, ...rest] = draft.points
   if (!first) return ''
   if (!rest.length) return `M ${first.x} ${first.y} L ${first.x + 0.1} ${first.y}`
@@ -120,10 +125,19 @@ const shown = computed(() => {
       <path
         v-else-if="peer.draft?.kind === 'freedraw'"
         class="peer-draft peer-draft-freedraw"
-        :d="freedrawDraftPath(peer.draft)"
+        :d="pointsDraftPath(peer.draft)"
         :stroke-width="peer.draft.strokeWidth ?? 3"
         :data-peer-draft="peer.pid"
       />
+      <g v-else-if="peer.draft?.kind === 'laser'" :data-peer-laser="peer.pid">
+        <path class="peer-laser-glow" :d="pointsDraftPath(peer.draft)" :stroke-width="10 / scale" />
+        <path
+          class="peer-laser-core"
+          :d="pointsDraftPath(peer.draft)"
+          :stroke-width="3 / scale"
+          :data-peer-draft="peer.pid"
+        />
+      </g>
       <rect
         v-if="outline"
         class="peer-outline"
@@ -162,6 +176,22 @@ const shown = computed(() => {
 
 .peer-draft-freedraw {
   stroke-dasharray: none;
+}
+
+.peer-laser-glow {
+  fill: none;
+  stroke: #ff0033;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.28;
+}
+
+.peer-laser-core {
+  fill: none;
+  stroke: #ff0033;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.95;
 }
 
 .peer-outline {

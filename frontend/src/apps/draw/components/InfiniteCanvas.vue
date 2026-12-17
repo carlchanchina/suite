@@ -160,6 +160,36 @@ const fileInput = ref<HTMLInputElement>()
 const laserTrail = ref<InstanceType<typeof LaserTrail>>()
 const eraserTrail = ref<InstanceType<typeof LaserTrail>>()
 let laserPointerId: number | undefined
+let laserPoints: Point[] = []
+let laserClearTimer: ReturnType<typeof setTimeout> | undefined
+const LASER_TRAIL_POINTS = 40
+const LASER_FADE_MS = 500
+
+function clearLaserPreview() {
+  if (laserClearTimer !== undefined) {
+    clearTimeout(laserClearTimer)
+    laserClearTimer = undefined
+  }
+  if (laserPoints.length) {
+    laserPoints = []
+    drawing.preview(null)
+  }
+}
+
+function pushLaserPreview(worldPoint: Point, reset = false) {
+  if (laserClearTimer !== undefined) {
+    clearTimeout(laserClearTimer)
+    laserClearTimer = undefined
+  }
+  if (reset) laserPoints = [worldPoint]
+  else {
+    laserPoints.push(worldPoint)
+    if (laserPoints.length > LASER_TRAIL_POINTS) {
+      laserPoints = laserPoints.slice(-LASER_TRAIL_POINTS)
+    }
+  }
+  drawing.preview({ kind: 'laser', points: laserPoints })
+}
 let cancellingGesture = false
 let shiftClickShape: Shape | undefined
 let duplicateOnDrag = false
@@ -1391,6 +1421,7 @@ function beginPinch() {
   if (nextDistance <= 0) return
   laserPointerId = undefined
   laserTrail.value?.clear()
+  clearLaserPreview()
   singlePointerStart = undefined
   isPanning.value = true
   pinchStart = {
@@ -3201,7 +3232,9 @@ function onPointerDown(event: PointerEvent) {
     laserPointerId = event.pointerId
     pointers.set(event.pointerId, { ...point, pointerType: event.pointerType })
     root.value?.setPointerCapture(event.pointerId)
-    laserTrail.value?.add(screenToWorld(point, latestViewport()), true, event.timeStamp)
+    const worldPoint = screenToWorld(point, latestViewport())
+    laserTrail.value?.add(worldPoint, true, event.timeStamp)
+    pushLaserPreview(worldPoint, true)
     event.preventDefault()
     return
   }
@@ -3371,11 +3404,9 @@ function onPointerMove(event: PointerEvent) {
     pointers.set(event.pointerId, { ...point, pointerType: event.pointerType })
     const samples = event.getCoalescedEvents?.()
     for (const sample of samples?.length ? samples : [event]) {
-      laserTrail.value?.add(
-        screenToWorld(localPoint(sample), latestViewport()),
-        false,
-        sample.timeStamp,
-      )
+      const worldPoint = screenToWorld(localPoint(sample), latestViewport())
+      laserTrail.value?.add(worldPoint, false, sample.timeStamp)
+      pushLaserPreview(worldPoint)
     }
     event.preventDefault()
     return
@@ -3482,12 +3513,14 @@ function finishPointer(event: PointerEvent) {
   }
   if (laserPointerId === event.pointerId) {
     laserPointerId = undefined
-    if (event.type === 'pointerup')
-      laserTrail.value?.add(
-        screenToWorld(localPoint(event), latestViewport()),
-        false,
-        event.timeStamp,
-      )
+    if (event.type === 'pointerup') {
+      const worldPoint = screenToWorld(localPoint(event), latestViewport())
+      laserTrail.value?.add(worldPoint, false, event.timeStamp)
+      pushLaserPreview(worldPoint)
+      laserClearTimer = setTimeout(clearLaserPreview, LASER_FADE_MS)
+    } else {
+      clearLaserPreview()
+    }
   }
   if (finishText(event)) return
   if (finishRectangle(event)) return
@@ -3590,6 +3623,7 @@ function cancelGesture() {
   marquee.value = undefined
   laserPointerId = undefined
   laserTrail.value?.clear()
+  clearLaserPreview()
   if (drawPointerId !== undefined) releasePointer(drawPointerId)
   if (eraserPointerId !== undefined) releasePointer(eraserPointerId)
   drawPointerId = undefined
@@ -3979,6 +4013,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('cut', onClipboard)
   document.removeEventListener('paste', onClipboard)
   window.removeEventListener('pointerup', settleAfterPointer)
+  clearLaserPreview()
   drawing.preview(null)
   detachDrawing()
   resizeObserver?.disconnect()

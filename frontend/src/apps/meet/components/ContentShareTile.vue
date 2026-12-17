@@ -8,13 +8,26 @@
       class="flex h-10 shrink-0 items-center gap-2 border-b border-outline-gray-1 px-3"
       :class="{ 'pointer-events-auto': isPinned }"
     >
+      <span
+        class="size-2 shrink-0 rounded-full bg-surface-green-6"
+        :title="
+          controller?.isSharer.value
+            ? __('Live in this call')
+            : __('Shared by {0}', [share.sharer_name])
+        "
+        aria-hidden="true"
+      />
       <span class="size-4 shrink-0 text-ink-gray-6" :class="icon" aria-hidden="true" />
       <span class="min-w-0 truncate text-base font-medium" :title="share.title">
         {{ share.title || __('Untitled') }}
       </span>
-      <span class="min-w-0 flex-1 truncate text-sm text-ink-gray-5">
-        {{ subtitle }}
+      <span
+        v-if="!controller?.isSharer.value"
+        class="shrink-0 truncate rounded-full bg-surface-gray-2 px-2 py-0.5 text-xs text-ink-gray-6"
+      >
+        {{ share.sharer_name }}
       </span>
+      <span class="min-w-0 flex-1" />
       <Badge
         v-if="isEncryptedCall"
         variant="subtle"
@@ -32,13 +45,32 @@
         @click="togglePin"
       />
       <template v-if="isPinned && interactive">
+        <template v-if="!isFullscreen && followablePeers.length > 1">
+          <Dropdown :options="followOptions" placement="right">
+            <Button
+              size="sm"
+              :variant="followedPeer ? 'subtle' : 'ghost'"
+              icon-left="lucide-locate-fixed"
+              icon-right="lucide-chevron-down"
+              :label="followedPeer ? __('Following {0}', [followedPeer.name]) : __('Follow')"
+            />
+          </Dropdown>
+        </template>
         <Button
-          v-if="!controller?.isSharer.value && !following"
+          v-else-if="followedPeer"
+          size="sm"
+          variant="subtle"
+          icon-left="lucide-locate-fixed"
+          :label="__('Following {0}', [followedPeer.name])"
+          @click="followedUser = null"
+        />
+        <Button
+          v-else-if="followablePeers.length === 1"
           size="sm"
           variant="ghost"
           icon-left="lucide-locate-fixed"
-          :label="__('Follow {0}', [share.sharer_name])"
-          @click="following = true"
+          :label="__('Follow {0}', [followablePeers[0]!.name])"
+          @click="followedUser = followablePeers[0]!.id"
         />
         <Button
           v-if="controller?.canStop.value"
@@ -77,9 +109,9 @@
         :key="session.nodeId"
         :session="session"
         focused
-        :follow="followed"
+        :follow="followedUser"
         class="h-full min-h-0 w-full min-w-0"
-        @update:follow="following = false"
+        @update:follow="followedUser = $event"
       />
       <div v-else-if="failure" class="m-auto max-w-sm px-6 text-center" role="status">
         <span class="lucide-lock-keyhole mx-auto block size-6 text-ink-gray-5" aria-hidden="true" />
@@ -156,26 +188,69 @@ const ICONS = new Map([
   ['Drawing', 'lucide-pen-tool'],
 ])
 const icon = computed(() => ICONS.get(props.share.content_doctype) ?? 'lucide-file')
-const following = ref(true)
-const followed = computed(() =>
-  following.value && !controller?.isSharer.value ? props.share.sharer : null,
-)
+const followedUser = ref<string | null>(null)
 watch(
   () => props.share.name,
-  () => (following.value = true),
+  () => {
+    followedUser.value = controller?.isSharer.value ? null : props.share.sharer
+  },
+  { immediate: true },
 )
+const localUserId = computed(() => {
+  const local = stage?.local?.value ?? meetingCtx?.currentUser?.currentUser?.value
+  return local?.user_id ? String(local.user_id) : null
+})
+const followablePeers = computed(() => {
+  const byId = new Map<string, { id: string; name: string }>()
+  if (!controller?.isSharer.value && props.share.sharer) {
+    byId.set(props.share.sharer, { id: props.share.sharer, name: props.share.sharer_name })
+  }
+  const participants =
+    stage?.participants?.value ?? meetingCtx?.participantStore?.participants ?? {}
+  for (const participant of Object.values(participants)) {
+    if (!participant.user_id || participant.is_guest || participant.user_id === localUserId.value)
+      continue
+    if (!byId.has(participant.user_id)) {
+      byId.set(participant.user_id, {
+        id: participant.user_id,
+        name: participant.user_name || participant.user_id,
+      })
+    }
+  }
+  return [...byId.values()]
+})
+const followedPeer = computed(
+  () => followablePeers.value.find((peer) => peer.id === followedUser.value) ?? null,
+)
+watch(followablePeers, (peers) => {
+  if (followedUser.value && !peers.some((peer) => peer.id === followedUser.value)) {
+    followedUser.value = null
+  }
+})
+const followOptions = computed(() => {
+  const options = followablePeers.value.map((peer) => ({
+    icon: peer.id === followedUser.value ? 'lucide-check' : 'lucide-locate-fixed',
+    label: peer.name,
+    onClick: () => {
+      followedUser.value = peer.id === followedUser.value ? null : peer.id
+    },
+  }))
+  if (followedUser.value) {
+    options.push({
+      icon: 'lucide-x',
+      label: __('Stop following'),
+      onClick: () => {
+        followedUser.value = null
+      },
+    })
+  }
+  return options
+})
 const isPinned = computed(() =>
   grid
     ? grid.pinnedTiles.value.some((tile) => tile.type === 'content' && tile.id === props.share.name)
     : props.pinned,
 )
-const subtitle = computed(() => {
-  if (!controller?.isSharer.value) return __('{0} is sharing', [props.share.sharer_name])
-  if (!props.share.granted) return __('You are sharing')
-  return props.share.role === 'edit'
-    ? __('You are sharing · Can edit')
-    : __('You are sharing · Can view')
-})
 const moreOptions = computed(() => {
   const options = [
     {

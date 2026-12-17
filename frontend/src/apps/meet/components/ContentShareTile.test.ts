@@ -41,6 +41,7 @@ vi.mock('@/apps/drive', async () => {
 })
 const dropdownOptions = vi.hoisted(() => ({
   latest: new Array<{ label: string; onClick: () => void }>(),
+  all: new Array<Array<{ label: string; onClick: () => void }>>(),
 }))
 vi.mock('@/platform/feedback', async () => {
   const { defineComponent, h } = await import('vue')
@@ -49,7 +50,10 @@ vi.mock('@/platform/feedback', async () => {
       props: ['options'],
       setup(props, { slots }) {
         return () => {
-          if (Array.isArray(props.options)) dropdownOptions.latest = props.options
+          if (Array.isArray(props.options)) {
+            dropdownOptions.latest = props.options
+            dropdownOptions.all.push(props.options)
+          }
           return h('div', { 'data-dropdown': '' }, slots.default?.())
         }
       },
@@ -76,13 +80,19 @@ let app: App | null = null
 afterEach(() => {
   app?.unmount()
   app = null
+  dropdownOptions.all = []
   Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null })
   Object.assign(drive, { opened: [], disposed: 0, remembered: [], refuse: false, states: [] })
 })
 
 function mounted(
   share: ContentShare,
-  options: { pinned?: boolean; interactive?: boolean; grid?: GridLayout } = {},
+  options: {
+    pinned?: boolean
+    interactive?: boolean
+    grid?: GridLayout
+    participants?: Record<string, { user_id: string; user_name: string; is_guest?: boolean }>
+  } = {},
 ) {
   const props = reactive({
     share,
@@ -92,19 +102,33 @@ function mounted(
   const root = document.createElement('div')
   app = createApp({
     setup() {
-      if (options.grid) provideMeetingStage(fromPartial({ grid: options.grid }))
+      if (options.grid || options.participants) {
+        provideMeetingStage(
+          fromPartial({
+            grid: options.grid,
+            participants: ref(options.participants ?? {}),
+          }),
+        )
+      }
       return () => h(ContentShareTile, props)
     },
   })
+  const followed: Array<string | null> = []
   app.provide(DOCUMENT_TYPES_KEY, [
     fromPartial({
       contentDoctype: 'Writer Document',
       focusable: true,
-      loadSurface: async () => ({ render: () => h('div', { 'data-surface': '' }) }),
+      loadSurface: async () => ({
+        props: ['follow'],
+        setup: (surfaceProps: { follow?: string | null }) => () => {
+          followed.push(surfaceProps.follow ?? null)
+          return h('div', { 'data-surface': '', 'data-follow': surfaceProps.follow ?? '' })
+        },
+      }),
     }),
   ])
   app.mount(root)
-  return { props, root }
+  return { props, root, followed }
 }
 
 const settle = async () => {
@@ -223,5 +247,30 @@ describe('a shared document on the stage', () => {
     await settle()
     expect(grid.pinnedTiles.value).toEqual([])
     expect(root.querySelector('[inert]')).not.toBeNull()
+  })
+
+  it('defaults to following the sharer and lets any signed-in editor be followed without redundant status text', async () => {
+    const { root } = mounted(shared(), {
+      participants: {
+        'ana@example.com': { user_id: 'ana@example.com', user_name: 'Ana' },
+        'bob@example.com': { user_id: 'bob@example.com', user_name: 'Bob' },
+        'guest-1': { user_id: 'guest-1', user_name: 'Guest', is_guest: true },
+      },
+    })
+    await settle()
+    expect(root.textContent).not.toContain('is sharing')
+    expect(root.textContent).not.toContain('Can edit')
+    expect(root.querySelector('[data-surface]')?.getAttribute('data-follow')).toBe(
+      'ana@example.com',
+    )
+
+    const followMenu = dropdownOptions.all.find((opts) => opts.some((o) => o.label === 'Bob'))!
+    expect(followMenu.map((o) => o.label)).toEqual(['Ana', 'Bob', 'Stop following'])
+    followMenu.find((o) => o.label === 'Bob')!.onClick()
+    await settle()
+    expect(root.querySelector('[data-surface]')?.getAttribute('data-follow')).toBe(
+      'bob@example.com',
+    )
+    expect(root.querySelector('button[label="Following Bob"]')).not.toBeNull()
   })
 })
