@@ -255,3 +255,13 @@
 ### 2026-11-02：Drive PDF 工具 V1 文案
 
 随独立功能分支新增 PDF 工具、合并排序、后台状态、Stirling 设置及错误提示的 gettext 接入。应用根中文及原 Drive 中文各补充 76 条译文，模板补充 75 条缺失条目；保留既有内容和 Crowdin 配置，不重排旧目录。中文术语继续采用“云盘、文件夹、保存”等基线。此为新增 PDF 功能，不改变前一轮 P0 扫描数量。功能与验证范围见 [Stirling-PDF 说明](STIRLING_PDF.md)。
+
+### 2026-12-17：S2.1 中文翻译外置盘点 + 译文缺口补齐
+
+按 `wekona-workspace/docs/governance/SUITE-UPSTREAM-STRATEGY.md` 的 S2.1 盘点 `git diff 624a166558..HEAD` 中 116 个被修改的官方文件，实测结论：
+
+- 70+ 个 Drive / Sheets / Writer 官方 `.vue/.js` 文件的改动**不是直接写入中文文案**，而是把原本的英文串用 `__('...')` 包裹并引入 `translate as __`（全部 123 个前端改动文件中，只在 2 个测试文件里出现新增中文硬编码）。中文译文本身已经存放在 `suite/translations/zh.csv`、`suite/locale/zh.po`、`suite/drive/locale/zh.po`。
+- frappe-ui 的 `Button` / `Dialog` / `FormControl` 等组件不会自动翻译传入的 `label` / `title` / `placeholder`，`__()` 调用点就是翻译入口。因此**不能**把这些官方文件直接还原成上游原版，否则中文界面会整体退回英文；真正的外置需要单独的编译期自动 i18n 层（属后续设计，不在本次改动范围）。
+- 本轮补齐：对三个应用的全部 `__()` 字面量（864 条）与三份中文目录交叉核对，发现 22 条缺失译文（Drive PDF 工作台与 Office 转换设置、Sheets/Writer 源文档导入失败提示、Writer 导航栏等），已按既有术语基线补入 `suite/translations/zh.csv`（Frappe 直接读取该文件，无需 `.mo` 编译）。
+- 新增离线守卫测试 `suite/tests/test_zh_translations.py`：扫描 Drive / Sheets / Writer 的 `__('...')` 字面量，校验每条都有非空中文译文、占位符 `{n}` 不丢失、`zh.csv` 行格式与 msgid 不重复；无需 bench、node_modules 或 gettext 编译即可运行。
+- 验证：`python3 -m unittest suite.tests.test_zh_translations` 4 项通过；`git diff --name-status 624a166558..HEAD | grep ^M | wc -l` 保持不变（官方文件未改动）。

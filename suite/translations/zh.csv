@@ -275,3 +275,25 @@ Templates & Workbooks,模板与工作簿
 "Review OCR, structured extraction and source documents",审核 OCR、结构化提取结果与源文档
 Draft or review trial outlines from authorized records,基于授权业务单据生成或审核试验大纲
 Opens the Wekona document review workbench.,进入 Wekona 文档审核工作台。
+Automatically convert uploaded DOCX/XLSX into Suite documents,自动将上传的 DOCX/XLSX 转换为 Suite 文档
+Could not display the PDF preview.,无法显示 PDF 预览。
+"Could not prepare the PDF. Check permissions, file size and PDF service availability.",无法准备 PDF，请检查文件权限、文件大小以及 PDF 服务是否可用。
+Could not read the original PDF pages.,无法读取原始 PDF 页面。
+Could not save the PDF copy. Check access and start a new session if it expired.,无法保存 PDF 副本，请检查访问权限；如果会话已过期，请重新开始编辑。
+"Could not save the PDF. Check your folder permissions and quota, or regenerate an expired preview.",无法保存 PDF，请检查文件夹权限和配额，或重新生成已过期的预览。
+Could not search Drive files.,无法搜索 Drive 文件。
+Could not start PDF editing. Check your file and folder permissions.,无法开始编辑 PDF，请检查文件和文件夹权限。
+Document Server URL,Document Server 服务地址
+Enter JWT Secret,输入 JWT 密钥
+Failed to import the source document.,导入源文档失败。
+Failed to import the source spreadsheet.,导入源表格失败。
+JWT Secret,JWT 密钥
+ONLYOFFICE,ONLYOFFICE
+Office Conversion,Office 转换
+Office conversion,Office 转换
+On by default. Files with formulas or formatting that cannot be preserved still ask for confirmation.,默认开启。含无法保留的公式或格式的文件仍会先询问确认。
+PDF preview page {0},PDF 预览第 {0} 页
+Page organization supports up to 500 pages.,页面整理最多支持 500 页。
+Rotation,旋转
+Settings updated successfully,设置已更新
+This preference is kept on this device. The original upload is always preserved.,此偏好仅保存在本设备，原始上传文件始终保留。

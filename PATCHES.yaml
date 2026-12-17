@@ -209,12 +209,14 @@ patches:
       - frontend/src/apps/writer/pages/WriterLayout.vue
       - frontend/src/apps/writer/utils/exports.js
       - frontend/src/apps/writer/utils/index.js
+      - suite/tests/test_zh_translations.py
     why: "Suite 中文界面本地化（zh.po/zh.csv + Drive/Sheets/Writer 直接改写文案与翻译加载）与前端构建产物完整性门禁（scripts/build_and_verify.sh + verify_assets.py），以及为 fork 基线调整的 CI"
     regression_tests:
       - scripts/build_and_verify.sh
       - scripts/verify_assets.py
       - frontend/src/apps/sheets/runtime.test.ts
       - frontend/src/apps/drive/components/FileRender.test.ts
+      - suite/tests/test_zh_translations.py
     upstream_pr: null
     remove_when: "中文文案迁至独立 L3 翻译包或上游 Crowdin 中文译文；S2 将 118 个官方文件改动压缩到最小插槽"
 
