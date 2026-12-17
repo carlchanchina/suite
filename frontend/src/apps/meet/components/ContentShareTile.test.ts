@@ -272,7 +272,10 @@ describe('a shared document on the stage', () => {
     await settle()
     expect(follow()).toBe('bob@example.com')
     expect(root.textContent).toContain('Following Bob')
+    expect(button('Stop following Bob')).toBeNull()
 
+    button('Following Bob')!.click()
+    await settle()
     button('Stop following Bob')!.click()
     await settle()
     expect(follow()).toBe('')

@@ -30,64 +30,69 @@
         @click="togglePin"
       />
       <template v-if="isPinned && interactive">
-        <div
-          v-if="followablePeers.length"
-          class="flex shrink-0 items-center rounded-full text-sm font-medium"
-          :class="followedPeer ? 'bg-surface-blue-2 text-ink-blue-5' : 'bg-surface-gray-2'"
-        >
-          <PopoverRoot v-model:open="pickerOpen">
-            <PopoverTrigger as-child>
+        <PopoverRoot v-if="followablePeers.length" v-model:open="pickerOpen">
+          <PopoverTrigger as-child>
+            <button
+              type="button"
+              class="flex h-7 shrink-0 items-center gap-1.5 rounded px-2 text-base text-ink-gray-7 hover:bg-surface-gray-3"
+              :class="{ 'bg-surface-gray-2 text-ink-gray-8': followedPeer || pickerOpen }"
+              :aria-label="followText"
+            >
+              <MeetAvatar
+                v-if="followedPeer"
+                :image="followedPeer.avatar"
+                :label="followedPeer.name"
+                size="xs"
+              />
+              <span v-else class="lucide-eye size-4" aria-hidden="true" />
+              <span class="max-w-40 truncate">{{ followText }}</span>
+              <span class="lucide-chevron-down size-3.5 text-ink-gray-5" aria-hidden="true" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            :side-offset="4"
+            class="pointer-events-auto z-50 w-72 rounded-6 border border-outline-gray-2 bg-surface-base p-1 text-ink-gray-8 shadow-xl"
+          >
+            <p class="px-2 pb-1 pt-1.5 text-xs text-ink-gray-5">
+              {{ __('See what they see as they move') }}
+            </p>
+            <div class="max-h-64 overflow-y-auto">
+              <button
+                v-for="peer in followablePeers"
+                :key="peer.id"
+                type="button"
+                class="flex h-8 w-full items-center gap-2 rounded px-2 text-base hover:bg-surface-gray-2"
+                :aria-label="__('Follow {0}', [peer.name])"
+                :aria-pressed="peer.id === followedUser"
+                @click="selectPeer(peer.id)"
+              >
+                <MeetAvatar :image="peer.avatar" :label="peer.name" size="sm" />
+                <span class="min-w-0 truncate" :title="peer.name">{{ peer.name }}</span>
+                <span v-if="peer.id === share.sharer" class="shrink-0 text-sm text-ink-gray-5">
+                  {{ __('Sharing') }}
+                </span>
+                <span
+                  v-if="peer.id === followedUser"
+                  class="lucide-check ms-auto size-4 shrink-0"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+            <template v-if="followedPeer">
+              <div class="mx-2 my-1 border-t border-outline-gray-1" />
               <button
                 type="button"
-                class="flex h-7 items-center gap-1 rounded-full px-2 hover:bg-surface-gray-3"
-                :aria-label="followText"
-                :title="followText"
+                class="flex h-8 w-full items-center gap-2 rounded px-2 text-base hover:bg-surface-gray-2"
+                :aria-label="__('Stop following {0}', [followedPeer.name])"
+                @click="selectPeer(null)"
               >
-                <span class="lucide-eye size-4" aria-hidden="true" />
-                <span class="max-w-32 truncate">{{ followText }}</span>
-                <span class="lucide-chevron-down size-3" aria-hidden="true" />
+                <span class="lucide-eye-off size-4 text-ink-gray-6" aria-hidden="true" />
+                {{ __('Stop following') }}
               </button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="end"
-              :side-offset="4"
-              class="pointer-events-auto z-50 rounded-6 border border-outline-gray-2 bg-surface-base text-ink-gray-8 shadow-lg"
-            >
-              <div class="max-h-64 w-56 overflow-y-auto p-1">
-                <button
-                  v-for="peer in followablePeers"
-                  :key="peer.id"
-                  type="button"
-                  class="flex w-full items-center gap-2 rounded-4 p-2 text-sm hover:bg-surface-gray-2"
-                  :aria-label="__('Follow {0}', [peer.name])"
-                  :aria-pressed="peer.id === followedUser"
-                  @click="selectPeer(peer.id)"
-                >
-                  <MeetAvatar :image="peer.avatar" :label="peer.name" size="md" />
-                  <span class="truncate" :title="peer.name">{{ peer.name }}</span>
-                  <span v-if="peer.id === share.sharer" class="text-xs text-ink-gray-5">{{
-                    __('Sharer')
-                  }}</span>
-                  <span
-                    v-if="peer.id === followedUser"
-                    class="lucide-check ms-auto size-4 shrink-0 text-ink-blue-3"
-                    aria-hidden="true"
-                  />
-                </button>
-              </div>
-            </PopoverContent>
-          </PopoverRoot>
-          <button
-            v-if="followedPeer"
-            type="button"
-            class="grid size-7 place-items-center rounded-full hover:bg-surface-blue-3"
-            :aria-label="__('Stop following {0}', [followedPeer.name])"
-            :title="__('Stop following {0}', [followedPeer.name])"
-            @click="followedUser = null"
-          >
-            <span class="lucide-x size-4" aria-hidden="true" />
-          </button>
-        </div>
+            </template>
+          </PopoverContent>
+        </PopoverRoot>
         <Button
           v-if="controller?.canStop.value"
           size="sm"
@@ -213,7 +218,7 @@ const ICONS = new Map([
 const icon = computed(() => ICONS.get(props.share.content_doctype) ?? 'lucide-file')
 type FollowablePeer = { id: string; name: string; avatar?: string | null }
 const pickerOpen = ref(false)
-function selectPeer(id: string) {
+function selectPeer(id: string | null) {
   followedUser.value = id
   pickerOpen.value = false
 }
@@ -255,7 +260,9 @@ const followedPeer = computed(() =>
   followablePeers.value.find((peer) => peer.id === followedUser.value),
 )
 const followText = computed(() =>
-  followedPeer.value ? __('Following {0}', [followedPeer.value.name]) : __('Follow'),
+  followedPeer.value
+    ? __('Following {0}', [followedPeer.value.name.split(' ')[0] || followedPeer.value.name])
+    : __('Follow'),
 )
 const isPinned = computed(() =>
   grid
