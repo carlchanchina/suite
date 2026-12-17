@@ -221,6 +221,22 @@ patches:
     upstream_pr: null
     remove_when: "中文文案迁至独立 L3 翻译包或上游 Crowdin 中文译文；S2 将 118 个官方文件改动压缩到最小插槽"
 
+  - id: suite-p1a-runtime-fixes
+    commits: 624a166558..wekona/p1a-remediation-v1
+    files:
+      - frontend/src/apps/drive/ui/drive/components/InfoDialog.vue
+      - frontend/src/apps/drive/ui/drive/components/InfoDialog.test.ts
+      - frontend/src/apps/writer/components/CoreEditor.vue
+      - frontend/src/apps/writer/components/CoreEditor.test.ts
+      - frontend/src/test/frappe-ui-editor-stub.ts
+      - frontend/vitest.config.ts
+    why: "修复 Drive InfoDialog 未接收 emitter prop 时点击重命名/管理抛出 TypeError（回退到 DriveLayout 注入的 emitter），以及 Writer RichTextKit 未启用 styleClipboard 导致 CoreEditor 初始化读取 storage.styleClipboard 抛出 TypeError"
+    regression_tests:
+      - frontend/src/apps/drive/ui/drive/components/InfoDialog.test.ts
+      - frontend/src/apps/writer/components/CoreEditor.test.ts
+    upstream_pr: null
+    remove_when: "上游修复 InfoDialog emitter 注入与 RichTextKit styleClipboard 配置，或 fork 升级至包含修复的基线"
+
   - id: suite-legacy-cleanup-and-upstream-compat
     commits: 624a166558..wekona/suite-baseline-20261205
     files:

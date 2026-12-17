@@ -221,6 +221,7 @@ const editorExtensions = [
       ...(hasCollaboration && { undoRedo: false }),
     },
     mention: { items: () => allUsers.data ?? [] },
+    styleClipboard: {},
   }),
   ...COMMON_EXTENSIONS,
   CoreEditorExtension,

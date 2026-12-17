@@ -31,6 +31,7 @@ export default defineConfig({
 			"@": path.resolve(__dirname, "src"),
 			// More specific first: a bare "frappe-ui" alias also matches "frappe-ui/…" imports.
 			"frappe-ui/experimental": path.resolve(__dirname, "src/test/frappe-ui-experimental-stub.ts"),
+			"frappe-ui/editor": path.resolve(__dirname, "src/test/frappe-ui-editor-stub.ts"),
 			"frappe-ui": path.resolve(__dirname, "recorder/frappeUi.ts"),
 			"~icons/lucide/scan": path.resolve(__dirname, "src/test/icon-stub.ts"),
 			"~icons/lucide/alert-circle": path.resolve(__dirname, "src/test/icon-stub.ts"),
@@ -53,6 +54,10 @@ export default defineConfig({
 			"~icons/lucide/file-cog": path.resolve(__dirname, "src/test/icon-stub.ts"),
 			"~icons/lucide/file-text": path.resolve(__dirname, "src/test/icon-stub.ts"),
 			"~icons/lucide/file-spreadsheet": path.resolve(__dirname, "src/test/icon-stub.ts"),
+			"~icons/lucide/building-2": path.resolve(__dirname, "src/test/icon-stub.ts"),
+			"~icons/lucide/lock": path.resolve(__dirname, "src/test/icon-stub.ts"),
+			"~icons/lucide/globe-2": path.resolve(__dirname, "src/test/icon-stub.ts"),
+			"~icons/lucide/message-square-quote": path.resolve(__dirname, "src/test/icon-stub.ts"),
 		},
 	},
 	server: {

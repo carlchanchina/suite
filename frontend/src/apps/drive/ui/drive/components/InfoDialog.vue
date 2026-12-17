@@ -1,7 +1,7 @@
 <template>
   <Dialog v-model:open="open" @close="dialogType = ''">
     <template #title>
-      <h3 class="text-xl-semibold leading-6 text-ink-gray-9 cursor-pointer pr-2" @click="emitter.emit('rename')">
+      <h3 class="text-xl-semibold leading-6 text-ink-gray-9 cursor-pointer pr-2" @click="actionEmitter?.emit('rename')">
         {{ entity.file_name }}
       </h3>
     </template>
@@ -62,7 +62,7 @@
       <div class="flex justify-between items-center">
         <span class="text-base-semibold text-ink-gray-8">{{ __("Access") }}</span>
         <Button v-if="entity.share" :variant="'subtle'" size="sm"
-          class="rounded-4 flex justify-center items-center scale-[90%]" @click="emitter.emit('share')">
+          class="rounded-4 flex justify-center items-center scale-[90%]" @click="actionEmitter?.emit('share')">
           {{ __('Manage') }}
         </Button>
       </div>
@@ -123,7 +123,7 @@ import {
   Skeleton,
   createResource,
 } from 'frappe-ui'
-import { ref, inject } from 'vue'
+import { computed, ref, inject } from 'vue'
 import { onKeyDown } from '@vueuse/core'
 import { formatDate } from '../js/utils'
 
@@ -140,6 +140,8 @@ const props = defineProps({
   entity: Object,
   emitter: Object,
 })
+const injectedEmitter = inject('emitter', null)
+const actionEmitter = computed(() => props.emitter ?? injectedEmitter)
 
 // Refactor to share with ShareDialog
 const getGeneralAccess = createResource({
