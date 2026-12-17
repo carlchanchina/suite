@@ -27,6 +27,8 @@ export interface PeerFreedrawDraft {
 
 export interface PeerLaserDraft {
   kind: 'laser'
+  stroke: number
+  seq: number
   points: Point[]
 }
 
@@ -105,7 +107,9 @@ export function compactDraft(draft: PeerDraft): PeerDraft {
     case 'laser':
       return {
         kind: 'laser',
-        points: samplePoints(draft.points, MAX_DRAFT_POINTS),
+        stroke: Math.max(0, Math.trunc(draft.stroke)),
+        seq: Math.max(0, Math.trunc(draft.seq)),
+        points: draft.points.slice(-MAX_DRAFT_POINTS).map(roundPoint),
       }
     case 'rectangle':
     case 'ellipse':
@@ -158,7 +162,12 @@ function draftOf(raw: unknown): PeerDraft | null {
       .map(pointOf)
       .filter((point): point is Point => point !== null)
     if (!points.length) return null
-    if (kind === 'laser') return { kind: 'laser', points }
+    if (kind === 'laser') {
+      const stroke = 'stroke' in raw ? finiteNumber(raw.stroke) : null
+      const seq = 'seq' in raw ? finiteNumber(raw.seq) : null
+      if (stroke === null || seq === null || stroke < 0 || seq < 0) return null
+      return { kind: 'laser', stroke: Math.trunc(stroke), seq: Math.trunc(seq), points }
+    }
     const draft: PeerFreedrawDraft = { kind: 'freedraw', points }
     const strokeWidth = 'strokeWidth' in raw ? finiteNumber(raw.strokeWidth) : null
     if (strokeWidth !== null && strokeWidth > 0) draft.strokeWidth = strokeWidth

@@ -161,9 +161,11 @@ const laserTrail = ref<InstanceType<typeof LaserTrail>>()
 const eraserTrail = ref<InstanceType<typeof LaserTrail>>()
 let laserPointerId: number | undefined
 let laserPoints: Point[] = []
+let laserStroke = 0
+let laserSeq = 0
 let laserClearTimer: ReturnType<typeof setTimeout> | undefined
-const LASER_TRAIL_POINTS = 40
-const LASER_FADE_MS = 500
+const LASER_TRAIL_POINTS = 20
+const LASER_FLUSH_MS = 120
 
 function clearLaserPreview() {
   if (laserClearTimer !== undefined) {
@@ -181,14 +183,23 @@ function pushLaserPreview(worldPoint: Point, reset = false) {
     clearTimeout(laserClearTimer)
     laserClearTimer = undefined
   }
-  if (reset) laserPoints = [worldPoint]
-  else {
+  if (reset) {
+    laserStroke += 1
+    laserSeq = 1
+    laserPoints = [worldPoint]
+  } else {
+    laserSeq += 1
     laserPoints.push(worldPoint)
     if (laserPoints.length > LASER_TRAIL_POINTS) {
       laserPoints = laserPoints.slice(-LASER_TRAIL_POINTS)
     }
   }
-  drawing.preview({ kind: 'laser', points: laserPoints })
+  drawing.preview({
+    kind: 'laser',
+    stroke: laserStroke,
+    seq: laserSeq,
+    points: laserPoints,
+  })
 }
 let cancellingGesture = false
 let shiftClickShape: Shape | undefined
@@ -3517,7 +3528,7 @@ function finishPointer(event: PointerEvent) {
       const worldPoint = screenToWorld(localPoint(event), latestViewport())
       laserTrail.value?.add(worldPoint, false, event.timeStamp)
       pushLaserPreview(worldPoint)
-      laserClearTimer = setTimeout(clearLaserPreview, LASER_FADE_MS)
+      laserClearTimer = setTimeout(clearLaserPreview, LASER_FLUSH_MS)
     } else {
       clearLaserPreview()
     }

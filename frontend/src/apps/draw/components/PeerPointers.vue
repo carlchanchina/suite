@@ -1,18 +1,15 @@
 <script setup lang="ts">
 import '@/platform/collab/peers.css'
 
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 
 import { colourStyle } from '@/platform/collab/colours'
 
 import type { PeerOnCanvas } from '../canvas/drawingDocument'
+import type { Point } from '../canvas/geometry'
 import { bounds, type Shape } from '../canvas/selection'
-import type {
-  PeerBoxDraft,
-  PeerFreedrawDraft,
-  PeerLaserDraft,
-  PeerLineDraft,
-} from '../collab/presence'
+import type { PeerBoxDraft, PeerFreedrawDraft, PeerLineDraft } from '../collab/presence'
+import LaserTrail from './LaserTrail.vue'
 
 const props = defineProps<{
   peers: readonly PeerOnCanvas[]
@@ -50,12 +47,61 @@ function arrowDraftPath(draft: PeerLineDraft, scale: number): string {
   return `${base} M ${leftX} ${leftY} L ${draft.end.x} ${draft.end.y} L ${rightX} ${rightY}`
 }
 
-function pointsDraftPath(draft: PeerFreedrawDraft | PeerLaserDraft): string {
+function freedrawDraftPath(draft: PeerFreedrawDraft): string {
   const [first, ...rest] = draft.points
   if (!first) return ''
   if (!rest.length) return `M ${first.x} ${first.y} L ${first.x + 0.1} ${first.y}`
   return `M ${first.x} ${first.y} ${rest.map((point) => `L ${point.x} ${point.y}`).join(' ')}`
 }
+
+interface LaserTrailReceiver {
+  add: (point: Point, newStroke?: boolean, time?: number) => void
+}
+
+function isLaserTrail(el: unknown): el is LaserTrailReceiver {
+  return Boolean(el && typeof el === 'object' && 'add' in el && typeof el.add === 'function')
+}
+
+const laserTrails = new Map<number, LaserTrailReceiver>()
+const laserProgress = new Map<number, { stroke: number; seq: number }>()
+
+function setLaserTrail(pid: number, el: unknown) {
+  if (isLaserTrail(el)) {
+    laserTrails.set(pid, el)
+  } else {
+    laserTrails.delete(pid)
+    laserProgress.delete(pid)
+  }
+}
+
+watch(
+  () => props.peers,
+  (peers) => {
+    const active = new Set<number>()
+    for (const peer of peers) {
+      active.add(peer.pid)
+      if (peer.draft?.kind !== 'laser') continue
+      const trail = laserTrails.get(peer.pid)
+      if (!trail) continue
+      const { stroke, seq, points } = peer.draft
+      const prev = laserProgress.get(peer.pid)
+      const isNewStroke = !prev || prev.stroke !== stroke
+      const firstSeq = seq - points.length + 1
+      let started = isNewStroke
+      for (let i = 0; i < points.length; i += 1) {
+        const pointSeq = firstSeq + i
+        if (!isNewStroke && pointSeq <= prev.seq) continue
+        trail.add(points[i]!, started)
+        started = false
+      }
+      laserProgress.set(peer.pid, { stroke, seq })
+    }
+    for (const pid of laserProgress.keys()) {
+      if (!active.has(pid)) laserProgress.delete(pid)
+    }
+  },
+  { flush: 'post', immediate: true },
+)
 
 const shown = computed(() => {
   const byId = new Map(props.shapes.map((shape) => [shape.id, shape]))
@@ -125,19 +171,15 @@ const shown = computed(() => {
       <path
         v-else-if="peer.draft?.kind === 'freedraw'"
         class="peer-draft peer-draft-freedraw"
-        :d="pointsDraftPath(peer.draft)"
+        :d="freedrawDraftPath(peer.draft)"
         :stroke-width="peer.draft.strokeWidth ?? 3"
         :data-peer-draft="peer.pid"
       />
-      <g v-else-if="peer.draft?.kind === 'laser'" :data-peer-laser="peer.pid">
-        <path class="peer-laser-glow" :d="pointsDraftPath(peer.draft)" :stroke-width="10 / scale" />
-        <path
-          class="peer-laser-core"
-          :d="pointsDraftPath(peer.draft)"
-          :stroke-width="3 / scale"
-          :data-peer-draft="peer.pid"
-        />
-      </g>
+      <LaserTrail
+        :ref="(el) => setLaserTrail(peer.pid, el)"
+        :scale="scale"
+        :data-peer-laser="peer.pid"
+      />
       <rect
         v-if="outline"
         class="peer-outline"
@@ -176,22 +218,6 @@ const shown = computed(() => {
 
 .peer-draft-freedraw {
   stroke-dasharray: none;
-}
-
-.peer-laser-glow {
-  fill: none;
-  stroke: #ff0033;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.28;
-}
-
-.peer-laser-core {
-  fill: none;
-  stroke: #ff0033;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.95;
 }
 
 .peer-outline {

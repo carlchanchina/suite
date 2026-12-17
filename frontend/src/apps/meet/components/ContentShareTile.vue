@@ -8,15 +8,6 @@
       class="flex h-10 shrink-0 items-center gap-2 border-b border-outline-gray-1 px-3"
       :class="{ 'pointer-events-auto': isPinned }"
     >
-      <span
-        class="size-2 shrink-0 rounded-full bg-surface-green-6"
-        :title="
-          controller?.isSharer.value
-            ? __('Live in this call')
-            : __('Shared by {0}', [share.sharer_name])
-        "
-        aria-hidden="true"
-      />
       <span class="size-4 shrink-0 text-ink-gray-6" :class="icon" aria-hidden="true" />
       <span class="min-w-0 truncate text-base font-medium" :title="share.title">
         {{ share.title || __('Untitled') }}
@@ -45,33 +36,38 @@
         @click="togglePin"
       />
       <template v-if="isPinned && interactive">
-        <template v-if="!isFullscreen && followablePeers.length > 1">
-          <Dropdown :options="followOptions" placement="right">
-            <Button
-              size="sm"
-              :variant="followedPeer ? 'subtle' : 'ghost'"
-              icon-left="lucide-locate-fixed"
-              icon-right="lucide-chevron-down"
-              :label="followedPeer ? __('Following {0}', [followedPeer.name]) : __('Follow')"
-            />
+        <div
+          v-if="followablePeers.length"
+          class="flex items-center"
+          role="group"
+          :aria-label="__('Follow')"
+        >
+          <Tooltip v-for="peer in shownPeers" :key="peer.id" :text="followLabel(peer)">
+            <button
+              type="button"
+              class="flex rounded-full p-0.5"
+              :class="
+                peer.id === followedUser
+                  ? 'ring-2 ring-inset ring-outline-gray-5'
+                  : 'opacity-60 hover:opacity-100'
+              "
+              :aria-label="followLabel(peer)"
+              :aria-pressed="peer.id === followedUser"
+              @click="toggleFollow(peer.id)"
+            >
+              <MeetAvatar :image="peer.avatar" :label="peer.name" size="sm" />
+            </button>
+          </Tooltip>
+          <Dropdown v-if="hiddenPeers.length && !isFullscreen" :options="hiddenFollowOptions">
+            <button
+              type="button"
+              class="flex size-6 items-center justify-center rounded-full bg-surface-gray-2 text-xs text-ink-gray-6"
+              :aria-label="__('Follow someone else')"
+            >
+              +{{ hiddenPeers.length }}
+            </button>
           </Dropdown>
-        </template>
-        <Button
-          v-else-if="followedPeer"
-          size="sm"
-          variant="subtle"
-          icon-left="lucide-locate-fixed"
-          :label="__('Following {0}', [followedPeer.name])"
-          @click="followedUser = null"
-        />
-        <Button
-          v-else-if="followablePeers.length === 1"
-          size="sm"
-          variant="ghost"
-          icon-left="lucide-locate-fixed"
-          :label="__('Follow {0}', [followablePeers[0]!.name])"
-          @click="followedUser = followablePeers[0]!.id"
-        />
+        </div>
         <Button
           v-if="controller?.canStop.value"
           size="sm"
@@ -131,7 +127,7 @@
 
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core'
-import { Badge, Button } from 'frappe-ui'
+import { Badge, Button, Tooltip } from 'frappe-ui'
 import {
   computed,
   inject,
@@ -158,6 +154,7 @@ import { useContentShare, type ContentShare } from '../composables/useContentSha
 import { useE2EEState } from '../composables/useE2EEState'
 import { useMeetingContext } from '../composables/useMeetingContext'
 import { useMeetingStage } from '../composables/useMeetingStage'
+import MeetAvatar from './MeetAvatar.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -188,6 +185,7 @@ const ICONS = new Map([
   ['Drawing', 'lucide-pen-tool'],
 ])
 const icon = computed(() => ICONS.get(props.share.content_doctype) ?? 'lucide-file')
+type FollowablePeer = { id: string; name: string; avatar?: string | null }
 const followedUser = ref<string | null>(null)
 watch(
   () => props.share.name,
@@ -201,7 +199,7 @@ const localUserId = computed(() => {
   return local?.user_id ? String(local.user_id) : null
 })
 const followablePeers = computed(() => {
-  const byId = new Map<string, { id: string; name: string }>()
+  const byId = new Map<string, FollowablePeer>()
   if (!controller?.isSharer.value && props.share.sharer) {
     byId.set(props.share.sharer, { id: props.share.sharer, name: props.share.sharer_name })
   }
@@ -210,42 +208,45 @@ const followablePeers = computed(() => {
   for (const participant of Object.values(participants)) {
     if (!participant.user_id || participant.is_guest || participant.user_id === localUserId.value)
       continue
-    if (!byId.has(participant.user_id)) {
-      byId.set(participant.user_id, {
-        id: participant.user_id,
-        name: participant.user_name || participant.user_id,
-      })
-    }
+    const known = byId.get(participant.user_id)
+    byId.set(participant.user_id, {
+      id: participant.user_id,
+      name: known?.name || participant.user_name || participant.user_id,
+      avatar: participant.avatar,
+    })
   }
   return [...byId.values()]
 })
-const followedPeer = computed(
-  () => followablePeers.value.find((peer) => peer.id === followedUser.value) ?? null,
-)
 watch(followablePeers, (peers) => {
   if (followedUser.value && !peers.some((peer) => peer.id === followedUser.value)) {
     followedUser.value = null
   }
 })
-const followOptions = computed(() => {
-  const options = followablePeers.value.map((peer) => ({
-    icon: peer.id === followedUser.value ? 'lucide-check' : 'lucide-locate-fixed',
-    label: peer.name,
-    onClick: () => {
-      followedUser.value = peer.id === followedUser.value ? null : peer.id
-    },
-  }))
-  if (followedUser.value) {
-    options.push({
-      icon: 'lucide-x',
-      label: __('Stop following'),
-      onClick: () => {
-        followedUser.value = null
-      },
-    })
-  }
-  return options
+const SHOWN_PEERS = 3
+const shownPeers = computed(() => {
+  const peers = followablePeers.value
+  const shown = peers.slice(0, SHOWN_PEERS)
+  const followed = peers.find((peer) => peer.id === followedUser.value)
+  if (followed && !shown.includes(followed)) shown[SHOWN_PEERS - 1] = followed
+  return shown
 })
+const hiddenPeers = computed(() =>
+  followablePeers.value.filter((peer) => !shownPeers.value.includes(peer)),
+)
+const hiddenFollowOptions = computed(() =>
+  hiddenPeers.value.map((peer) => ({
+    label: peer.name,
+    onClick: () => toggleFollow(peer.id),
+  })),
+)
+function followLabel(peer: FollowablePeer) {
+  return peer.id === followedUser.value
+    ? __('Stop following {0}', [peer.name])
+    : __('Follow {0}', [peer.name])
+}
+function toggleFollow(id: string) {
+  followedUser.value = followedUser.value === id ? null : id
+}
 const isPinned = computed(() =>
   grid
     ? grid.pinnedTiles.value.some((tile) => tile.type === 'content' && tile.id === props.share.name)

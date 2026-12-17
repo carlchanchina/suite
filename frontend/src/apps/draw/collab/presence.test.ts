@@ -100,6 +100,8 @@ describe('live peer drawing drafts in presence', () => {
 
       draft.value = {
         kind: 'laser',
+        stroke: 1,
+        seq: 2,
         points: [
           { x: 1, y: 2 },
           { x: 20, y: 30 },
@@ -107,9 +109,6 @@ describe('live peer drawing drafts in presence', () => {
       }
       await nextTick()
       expect(host.querySelector('[data-peer-laser="7"]')).not.toBeNull()
-      expect(host.querySelector('path[data-peer-draft="7"]')?.getAttribute('d')).toBe(
-        'M 1 2 L 20 30',
-      )
 
       draft.value = null
       await nextTick()

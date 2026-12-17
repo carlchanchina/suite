@@ -249,7 +249,7 @@ describe('a shared document on the stage', () => {
     expect(root.querySelector('[inert]')).not.toBeNull()
   })
 
-  it('defaults to following the sharer and lets any signed-in editor be followed without redundant status text', async () => {
+  it('defaults to following the sharer and lets any signed-in participant be followed from their avatar', async () => {
     const { root } = mounted(shared(), {
       participants: {
         'ana@example.com': { user_id: 'ana@example.com', user_name: 'Ana' },
@@ -258,19 +258,52 @@ describe('a shared document on the stage', () => {
       },
     })
     await settle()
+    const follow = () => root.querySelector('[data-surface]')?.getAttribute('data-follow')
+    const avatar = (label: string) =>
+      root.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
     expect(root.textContent).not.toContain('is sharing')
     expect(root.textContent).not.toContain('Can edit')
-    expect(root.querySelector('[data-surface]')?.getAttribute('data-follow')).toBe(
-      'ana@example.com',
-    )
+    expect(root.textContent).not.toContain('Following')
+    expect(follow()).toBe('ana@example.com')
+    expect(avatar('Stop following Ana')?.getAttribute('aria-pressed')).toBe('true')
+    expect(avatar('Follow Guest')).toBeNull()
 
-    const followMenu = dropdownOptions.all.find((opts) => opts.some((o) => o.label === 'Bob'))!
-    expect(followMenu.map((o) => o.label)).toEqual(['Ana', 'Bob', 'Stop following'])
-    followMenu.find((o) => o.label === 'Bob')!.onClick()
+    avatar('Follow Bob')!.click()
+    await settle()
+    expect(follow()).toBe('bob@example.com')
+    expect(avatar('Follow Ana')?.getAttribute('aria-pressed')).toBe('false')
+
+    avatar('Stop following Bob')!.click()
+    await settle()
+    expect(follow()).toBe('')
+  })
+
+  it('keeps extra participants in a compact overflow menu and surfaces whoever is followed', async () => {
+    const people = ['Ana', 'Bob', 'Cy', 'Dee', 'Eve']
+    const { root } = mounted(shared(), {
+      participants: Object.fromEntries(
+        people.map((name) => {
+          const id = `${name.toLowerCase()}@example.com`
+          return [id, { user_id: id, user_name: name }]
+        }),
+      ),
+    })
+    await settle()
+    const shown = () =>
+      [...root.querySelectorAll('[role="group"] button[aria-pressed]')].map((b) =>
+        b.getAttribute('aria-label'),
+      )
+    expect(shown()).toEqual(['Stop following Ana', 'Follow Bob', 'Follow Cy'])
+    const overflow = root.querySelector('button[aria-label="Follow someone else"]')
+    expect(overflow?.textContent?.trim()).toBe('+2')
+
+    const menu = dropdownOptions.all.find((opts) => opts.some((o) => o.label === 'Eve'))!
+    expect(menu.map((o) => o.label)).toEqual(['Dee', 'Eve'])
+    menu.find((o) => o.label === 'Eve')!.onClick()
     await settle()
     expect(root.querySelector('[data-surface]')?.getAttribute('data-follow')).toBe(
-      'bob@example.com',
+      'eve@example.com',
     )
-    expect(root.querySelector('button[label="Following Bob"]')).not.toBeNull()
+    expect(shown()).toEqual(['Follow Ana', 'Follow Bob', 'Stop following Eve'])
   })
 })
