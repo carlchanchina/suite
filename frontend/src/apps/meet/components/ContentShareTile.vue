@@ -33,7 +33,7 @@
         <div
           v-if="followablePeers.length"
           class="flex shrink-0 items-center rounded-full text-sm font-medium"
-          :class="followedPeer ? 'bg-surface-blue-2 text-ink-blue-3' : 'bg-surface-gray-2'"
+          :class="followedPeer ? 'bg-surface-blue-2 text-ink-blue-5' : 'bg-surface-gray-2'"
         >
           <PopoverRoot v-model:open="pickerOpen">
             <PopoverTrigger as-child>
@@ -51,7 +51,7 @@
             <PopoverContent
               align="end"
               :side-offset="4"
-              class="pointer-events-auto z-50 rounded-6 border border-outline-gray-2 bg-surface-base shadow-lg"
+              class="pointer-events-auto z-50 rounded-6 border border-outline-gray-2 bg-surface-base text-ink-gray-8 shadow-lg"
             >
               <div class="max-h-64 w-56 overflow-y-auto p-1">
                 <button
