@@ -30,69 +30,16 @@
         @click="togglePin"
       />
       <template v-if="isPinned && interactive">
-        <PopoverRoot v-if="followablePeers.length" v-model:open="pickerOpen">
-          <PopoverTrigger as-child>
-            <button
-              type="button"
-              class="flex h-7 shrink-0 items-center gap-1.5 rounded px-2 text-base text-ink-gray-7 hover:bg-surface-gray-3"
-              :class="{ 'bg-surface-gray-2 text-ink-gray-8': followedPeer || pickerOpen }"
-              :aria-label="followText"
-            >
-              <MeetAvatar
-                v-if="followedPeer"
-                :image="followedPeer.avatar"
-                :label="followedPeer.name"
-                size="xs"
-              />
-              <span v-else class="lucide-eye size-4" aria-hidden="true" />
-              <span class="max-w-40 truncate">{{ followText }}</span>
-              <span class="lucide-chevron-down size-3.5 text-ink-gray-5" aria-hidden="true" />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="end"
-            :side-offset="4"
-            class="pointer-events-auto z-50 w-72 rounded-6 border border-outline-gray-2 bg-surface-base p-1 text-ink-gray-8 shadow-xl"
-          >
-            <p class="px-2 pb-1 pt-1.5 text-xs text-ink-gray-5">
-              {{ __('See what they see as they move') }}
-            </p>
-            <div class="max-h-64 overflow-y-auto">
-              <button
-                v-for="peer in followablePeers"
-                :key="peer.id"
-                type="button"
-                class="flex h-8 w-full items-center gap-2 rounded px-2 text-base hover:bg-surface-gray-2"
-                :aria-label="__('Follow {0}', [peer.name])"
-                :aria-pressed="peer.id === followedUser"
-                @click="selectPeer(peer.id)"
-              >
-                <MeetAvatar :image="peer.avatar" :label="peer.name" size="sm" />
-                <span class="min-w-0 truncate" :title="peer.name">{{ peer.name }}</span>
-                <span v-if="peer.id === share.sharer" class="shrink-0 text-sm text-ink-gray-5">
-                  {{ __('Sharing') }}
-                </span>
-                <span
-                  v-if="peer.id === followedUser"
-                  class="lucide-check ms-auto size-4 shrink-0"
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-            <template v-if="followedPeer">
-              <div class="mx-2 my-1 border-t border-outline-gray-1" />
-              <button
-                type="button"
-                class="flex h-8 w-full items-center gap-2 rounded px-2 text-base hover:bg-surface-gray-2"
-                :aria-label="__('Stop following {0}', [followedPeer.name])"
-                @click="selectPeer(null)"
-              >
-                <span class="lucide-eye-off size-4 text-ink-gray-6" aria-hidden="true" />
-                {{ __('Stop following') }}
-              </button>
-            </template>
-          </PopoverContent>
-        </PopoverRoot>
+        <button
+          v-if="followedPeer"
+          type="button"
+          class="grid size-7 shrink-0 place-items-center rounded-full ring-2 ring-outline-blue-3"
+          :aria-label="__('Stop following {0}', [followedPeer.name])"
+          :title="__('Following {0}. Click to stop.', [followedPeer.name])"
+          @click="followedUser = null"
+        >
+          <MeetAvatar :image="followedPeer.avatar" :label="followedPeer.name" size="sm" />
+        </button>
         <Button
           v-if="controller?.canStop.value"
           size="sm"
@@ -100,15 +47,7 @@
           :label="__('Stop sharing')"
           @click="controller.stop()"
         />
-        <Button
-          v-if="isFullscreen"
-          size="sm"
-          variant="ghost"
-          icon-left="lucide-minimize-2"
-          :label="__('Exit fullscreen')"
-          @click="toggleFullscreen"
-        />
-        <Dropdown v-else :options="moreOptions" placement="right">
+        <Dropdown :options="moreOptions" :portal-to="tile ?? undefined" align="end">
           <Button
             size="sm"
             variant="ghost"
@@ -157,8 +96,7 @@
 
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core'
-import { Badge, Button } from 'frappe-ui'
-import { PopoverContent, PopoverRoot, PopoverTrigger } from 'reka-ui'
+import { Badge, Button, type DropdownOption } from 'frappe-ui'
 import {
   computed,
   inject,
@@ -217,11 +155,6 @@ const ICONS = new Map([
 ])
 const icon = computed(() => ICONS.get(props.share.content_doctype) ?? 'lucide-file')
 type FollowablePeer = { id: string; name: string; avatar?: string | null }
-const pickerOpen = ref(false)
-function selectPeer(id: string | null) {
-  followedUser.value = id
-  pickerOpen.value = false
-}
 const followedUser = ref<string | null>(null)
 watch(
   () => props.share.name,
@@ -259,21 +192,16 @@ watch(followablePeers, (peers) => {
 const followedPeer = computed(() =>
   followablePeers.value.find((peer) => peer.id === followedUser.value),
 )
-const followText = computed(() =>
-  followedPeer.value
-    ? __('Following {0}', [followedPeer.value.name.split(' ')[0] || followedPeer.value.name])
-    : __('Follow'),
-)
 const isPinned = computed(() =>
   grid
     ? grid.pinnedTiles.value.some((tile) => tile.type === 'content' && tile.id === props.share.name)
     : props.pinned,
 )
 const moreOptions = computed(() => {
-  const options = [
+  const options: DropdownOption[] = [
     {
-      icon: 'lucide-maximize-2',
-      label: __('Fullscreen'),
+      icon: isFullscreen.value ? 'lucide-minimize-2' : 'lucide-maximize-2',
+      label: isFullscreen.value ? __('Exit fullscreen') : __('Fullscreen'),
       onClick: () => void toggleFullscreen(),
     },
     {
@@ -301,6 +229,29 @@ const moreOptions = computed(() => {
             onClick: () => void controller.setRole('edit'),
           },
     )
+  }
+  if (followablePeers.value.length) {
+    options.unshift({
+      icon: 'lucide-eye',
+      label: __('Follow'),
+      submenu: [
+        ...followablePeers.value.map((peer) => ({
+          label: peer.name,
+          description: peer.id === props.share.sharer ? __('Sharing') : undefined,
+          selected: peer.id === followedUser.value,
+          onClick: () => (followedUser.value = peer.id),
+        })),
+        ...(followedPeer.value
+          ? [
+              {
+                icon: 'lucide-eye-off',
+                label: __('Stop following'),
+                onClick: () => (followedUser.value = null),
+              },
+            ]
+          : []),
+      ],
+    })
   }
   return options
 })

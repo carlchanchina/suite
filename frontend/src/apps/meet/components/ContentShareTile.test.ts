@@ -39,19 +39,27 @@ vi.mock('@/apps/drive', async () => {
     },
   }
 })
+type MenuItem = {
+  label: string
+  selected?: boolean
+  onClick: () => void
+  submenu?: MenuItem[]
+}
+const dropdownPortal = vi.hoisted(() => ({ targets: new Array<unknown>() }))
 const dropdownOptions = vi.hoisted(() => ({
-  latest: new Array<{ label: string; onClick: () => void }>(),
+  latest: new Array<MenuItem>(),
 }))
 vi.mock('@/platform/feedback', async () => {
   const { defineComponent, h } = await import('vue')
   return {
     Dropdown: defineComponent({
-      props: ['options'],
+      props: ['options', 'portalTo'],
       setup(props, { slots }) {
         return () => {
           if (Array.isArray(props.options)) {
             dropdownOptions.latest = props.options
           }
+          dropdownPortal.targets.push(props.portalTo)
           return h('div', { 'data-dropdown': '' }, slots.default?.())
         }
       },
@@ -233,14 +241,12 @@ describe('a shared document on the stage', () => {
     action('Fullscreen').onClick()
     await settle()
     expect(requestFullscreen).toHaveBeenCalledTimes(1)
-    expect(root.querySelector('button[aria-label="More actions"]')).toBeNull()
-    const exitButton = root.querySelector<HTMLButtonElement>('button[label="Exit fullscreen"]')
-    expect(exitButton).not.toBeNull()
+    expect(root.querySelector('button[aria-label="More actions"]')).not.toBeNull()
 
-    exitButton!.click()
+    action('Exit fullscreen').onClick()
     await settle()
     expect(exitFullscreen).toHaveBeenCalledTimes(1)
-    expect(root.querySelector('button[aria-label="More actions"]')).not.toBeNull()
+    expect(action('Fullscreen')).toBeDefined()
 
     action('Unpin document').onClick()
     await settle()
@@ -248,7 +254,7 @@ describe('a shared document on the stage', () => {
     expect(root.querySelector('[inert]')).not.toBeNull()
   })
 
-  it('defaults to following the sharer and lets any signed-in participant be followed from the picker', async () => {
+  it('defaults to following the sharer and lets any signed-in participant be followed from the menu', async () => {
     const { root, participants } = mounted(shared(), {
       participants: {
         'ana@example.com': { user_id: 'ana@example.com', user_name: 'Ana' },
@@ -258,30 +264,28 @@ describe('a shared document on the stage', () => {
     })
     await settle()
     const follow = () => root.querySelector('[data-surface]')?.getAttribute('data-follow')
-    const button = (label: string) =>
-      root.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
-    expect(root.textContent).not.toContain('is sharing')
-    expect(root.textContent).not.toContain('Can edit')
-    expect(root.textContent).toContain('Following Ana')
+    const people = () => dropdownOptions.latest.find((o) => o.submenu)!.submenu!.map((o) => o.label)
+    const pick = (label: string) =>
+      dropdownOptions.latest
+        .find((o) => o.submenu)!
+        .submenu!.find((o) => o.label === label)!
+        .onClick()
+    expect(root.textContent).not.toContain('Following')
     expect(follow()).toBe('ana@example.com')
-    button('Following Ana')!.click()
-    await settle()
-    expect(button('Follow Guest')).toBeNull()
+    expect(people()).toEqual(['Ana', 'Bob', 'Stop following'])
 
-    button('Follow Bob')!.click()
+    pick('Bob')
     await settle()
     expect(follow()).toBe('bob@example.com')
-    expect(root.textContent).toContain('Following Bob')
-    expect(button('Stop following Bob')).toBeNull()
+    expect(
+      dropdownOptions.latest.find((o) => o.submenu)!.submenu!.find((o) => o.selected)!.label,
+    ).toBe('Bob')
 
-    button('Following Bob')!.click()
-    await settle()
-    button('Stop following Bob')!.click()
+    root.querySelector<HTMLButtonElement>('button[aria-label="Stop following Bob"]')!.click()
     await settle()
     expect(follow()).toBe('')
-    button('Follow')!.click()
-    await settle()
-    button('Follow Ana')!.click()
+    expect(people()).toEqual(['Ana', 'Bob'])
+    pick('Ana')
     await settle()
     expect(follow()).toBe('ana@example.com')
     delete participants.value['ana@example.com']
@@ -289,30 +293,14 @@ describe('a shared document on the stage', () => {
     expect(follow()).toBe('')
   })
 
-  it('lets the sharer follow even the last participant inside native fullscreen', async () => {
+  it('opens the menu inside the tile so it still works in native fullscreen', async () => {
     focus.controller.isSharer.value = true
-    const people = ['Bob', 'Cy', 'Dee', 'Eve']
     const { root } = mounted(shared(), {
-      participants: Object.fromEntries(
-        people.map((name) => {
-          const id = `${name.toLowerCase()}@example.com`
-          return [id, { user_id: id, user_name: name }]
-        }),
-      ),
+      participants: { 'eve@example.com': { user_id: 'eve@example.com', user_name: 'Eve' } },
     })
     await settle()
     const tile = root.querySelector('[data-content-share]')!
-    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: tile })
-    document.dispatchEvent(new Event('fullscreenchange'))
-    await settle()
+    expect(dropdownPortal.targets.at(-1)).toBe(tile)
     expect(tile.querySelector('[data-surface]')?.getAttribute('data-follow')).toBe('')
-    tile.querySelector<HTMLButtonElement>('button[aria-label="Follow"]')!.click()
-    await settle()
-    tile.querySelector<HTMLButtonElement>('button[aria-label="Follow Eve"]')!.click()
-    await settle()
-    expect(tile.querySelector('[data-surface]')?.getAttribute('data-follow')).toBe(
-      'eve@example.com',
-    )
-    expect(tile.textContent).toContain('Following Eve')
   })
 })
