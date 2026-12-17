@@ -126,6 +126,7 @@ patches:
       - .github/workflows/suite-ci.yml
       - .github/workflows/drive-backed-apps-e2e.yml
       - .github/workflows/meet-e2e.yml
+      - frontend/vite.config.ts
       - frontend/vitest.config.ts
       - frontend/src/router/index.ts
       - frontend/src/apps/sheets/runtime.ts
@@ -210,7 +211,7 @@ patches:
       - frontend/src/apps/writer/utils/exports.js
       - frontend/src/apps/writer/utils/index.js
       - suite/tests/test_zh_translations.py
-    why: "Suite 中文界面本地化（zh.po/zh.csv + Drive/Sheets/Writer 直接改写文案与翻译加载）与前端构建产物完整性门禁（scripts/build_and_verify.sh + verify_assets.py），以及为 fork 基线调整的 CI"
+    why: "Suite 中文界面本地化（zh.po/zh.csv + Drive/Sheets/Writer 直接改写文案与翻译加载）与前端构建产物完整性门禁（scripts/build_and_verify.sh + verify_assets.py）；Vite 本地 frappe-ui 子模块别名仅在 serve 生效，确保有/无子模块的构建产物一致；以及为 fork 基线调整的 CI"
     regression_tests:
       - scripts/build_and_verify.sh
       - scripts/verify_assets.py
@@ -223,13 +224,6 @@ patches:
   - id: suite-legacy-cleanup-and-upstream-compat
     commits: 624a166558..wekona/suite-baseline-20261205
     files:
-      - frontend/package.json
-      - yarn.lock
-      - frontend/src/assets/app-logos/studio.svg
-      - frontend/src/utils/appNavigation.ts
-      - frontend/src/utils/appNavigation.test.ts
-      - frontend/src/utils/documentTitle.ts
-      - frontend/src/apps/registry.ts
       - frontend/src/apps/drive/components/FileTypePreview/ImagePreview.vue
       - frontend/src/apps/drive/components/FileTypePreview/ImagePreview.test.ts
       - frontend/src/apps/sheets/components/SheetEditor/usePersistence.js
@@ -237,13 +231,9 @@ patches:
       - suite/patches.txt
       - suite/sheets/patches/v0_1/migrate_blob_to_cells.py
       - docs/GIT_UPSTREAM_WORKFLOW.md
-      - specs/document-studio/001-template-center.md
-      - specs/document-studio/002-ai-document-studio-v1.md
-      - specs/document-studio/univer-oss-poc.md
-    why: "非业务补丁：旧 Document Studio 摘除（bbe4f1c3d）后遗留的 studio 路由/导航/徽标/specs 残留，上游兼容修复（mail except 语法、ImagePreview 去掉自定义请求头、sheets randomUUID 兼容 HTTP、migrate_blob_to_cells 未定义变量 suite→sheets；同时纠正 bbe4f1c3d 遗留的 /studio 静态路由断言，使 staticRoutes.test.ts 回到基线），以及本 S1 Issue 清理的 @univerjs/* / react / react-dom / rxjs 残留依赖"
+    why: "非业务补丁：上游兼容修复（mail except 语法、ImagePreview 去掉自定义请求头、sheets randomUUID 兼容 HTTP、migrate_blob_to_cells 未定义变量 suite→sheets）与 Suite 上游工作流文档；旧文档工作台残留的导航、徽标、翻译与过期规格已由 P1-A remediation v1 清理"
     regression_tests:
-      - frontend/src/utils/appNavigation.test.ts
       - frontend/src/apps/drive/components/FileTypePreview/ImagePreview.test.ts
       - frontend/src/router/staticRoutes.test.ts
     upstream_pr: null
-    remove_when: "S2 清理 Studio 残留与无用兼容代码；依赖清单后续由独立 PR 维护"
+    remove_when: "剩余上游兼容修复在上游修复进入基线或 fork 不再需要时移除"

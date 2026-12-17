@@ -6,9 +6,11 @@ import frappeui from 'frappe-ui/vite'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// Local frappe-ui work: when the submodule is checked out, public component
-// imports resolve to its source instead of the pinned package, so edits show up
-// without a publish/reinstall. Same wiring as the mail app.
+// Local frappe-ui work: while developing with `vite serve`, when the submodule
+// is checked out, public component imports resolve to its source instead of
+// the pinned package, so edits show up without a publish/reinstall. Same wiring
+// as the mail app. Builds always resolve the pinned node_modules/frappe-ui so
+// local and isolated/CI builds share one module path and identical output.
 //
 // The find is anchored so ONLY the bare specifier is rewritten — `frappe-ui/vite`,
 // `frappe-ui/tailwind` and `frappe-ui/style.css` must keep resolving through node
@@ -73,7 +75,7 @@ const webserverPort = commonSiteConfig.webserver_port || 8000
 const frappeBackendUrl = `http://${defaultSite}:${webserverPort}`
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => ({
   define: {
     __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
     __SITE_NAME__: JSON.stringify(defaultSite),
@@ -140,7 +142,7 @@ export default defineConfig(({ mode }) => ({
         find: 'tailwind.config.js',
         replacement: path.resolve(__dirname, 'tailwind.config.js'),
       },
-      ...(fs.existsSync(frappeUIPath)
+      ...(command === 'serve' && fs.existsSync(frappeUIPath)
         ? [
             { find: /^frappe-ui$/, replacement: frappeUIPath },
             { find: /^frappe-ui\/experimental$/, replacement: frappeUIExperimentalPath },

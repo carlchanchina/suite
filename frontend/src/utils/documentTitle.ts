@@ -4,7 +4,6 @@ import mailLogo from '@/assets/app-logos/mail.svg'
 import meetLogo from '@/assets/app-logos/meet.png'
 import sheetsLogo from '@/assets/app-logos/sheets.svg'
 import slidesLogo from '@/assets/app-logos/slides.svg'
-import studioLogo from '@/assets/app-logos/studio.svg'
 import writerLogo from '@/assets/app-logos/writer.png'
 
 const APP_LOGOS: Record<string, string> = {
@@ -15,7 +14,6 @@ const APP_LOGOS: Record<string, string> = {
   Sheets: sheetsLogo,
   Slides: slidesLogo,
   Writer: writerLogo,
-  'Document Studio': studioLogo,
 }
 
 export function appDocumentTitle(pageTitle: string | undefined, appName: string) {

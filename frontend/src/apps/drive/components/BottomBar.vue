@@ -17,18 +17,13 @@ import LucideClock from '~icons/lucide/clock'
 import LucideHome from '~icons/lucide/home'
 import LucideStar from '~icons/lucide/star'
 import LucideBuilding2 from '~icons/lucide/building-2'
-import LucideSparkles from '~icons/lucide/sparkles'
 import { getRootSection } from '@/apps/drive/data/breadcrumbs'
 import { rootInfo } from '@/apps/drive/resources/files'
-import { studioEntryFromDrive } from '@/utils/appNavigation'
 
 export default {
   name: 'BottomBar',
   components: { MobileNav, MobileNavItem },
   computed: {
-    studioRoute() {
-      return studioEntryFromDrive(this.$route.fullPath)
-    },
     sidebarItems() {
       const first = getRootSection()
       return [
@@ -57,14 +52,6 @@ export default {
           route: { name: 'drive-Favourites' },
           icon: LucideStar,
           highlight: () => first.name === 'drive-Favourites',
-        },
-        {
-          // Same Drive → Studio trip as the desktop sidebar, with the current
-          // Drive location kept as return context.
-          label: __('Studio'),
-          route: this.studioRoute,
-          icon: LucideSparkles,
-          highlight: () => false,
         },
       ]
     },

@@ -46,7 +46,6 @@ Datetime,日期时间
 Default Value,默认值
 Describe a change to this worksheet…,描述要怎么改这张工作表……
 Description,说明
-Document Studio,文档工作台
 Document parsing,文档解析
 Documents,文档
 Draft a conclusion from real results — never invent data.,依据真实结果起草结论，绝不编造数据。
@@ -176,7 +175,6 @@ Spreadsheets,工作簿
 Standard,标准
 Standard interpretation,标准解读
 Status,状态
-Studio is the workbench · Drive is the file store · Frappe is the business source.,Studio 是工作台 · Drive 管文件 · Frappe 出业务数据。
 Summarise clause requirements into readable notes.,把条款要求整理成易读的说明。
 Target cell,目标单元格
 Template,模板
@@ -268,8 +266,6 @@ Switch to PDF to Word,改用 PDF 转 Word 在线编辑
 "Edit page content, annotations or redactions in Stirling on a downloaded copy, then upload the exported PDF back to Drive.",下载副本并在 Stirling 中修改页面内容、批注或涂黑，导出后传回此窗口即可保存为新的 Drive 文件。
 "External Stirling web editor is not configured on this site. You can convert this PDF to Word to edit text online, or ask an administrator to configure stirling_pdf_editor_url.",当前站点未配置外部 Stirling 网页编辑入口。您可先将 PDF 转为 Word 在线修改文字，或联系管理员配置 stirling_pdf_editor_url。
 Back to Drive,返回 Drive
-Tools,工具
-Studio,文档工作台
 Business & Knowledge,业务与知识
 Templates & Workbooks,模板与工作簿
 "Review OCR, structured extraction and source documents",审核 OCR、结构化提取结果与源文档

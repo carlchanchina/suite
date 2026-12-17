@@ -1,5 +1,5 @@
 /**
- * Single source of truth for the 8 suite apps.
+ * Single source of truth for the 7 suite apps.
  *
  * Both the router (one lazy route group per app, prefix preserved) and the
  * shell launcher (app switcher) read this list. A per-app port should NOT need
