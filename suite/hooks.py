@@ -241,10 +241,7 @@ on_login = [
     "suite.composition.access.on_login",
     "suite.mail.doctype.push_subscription.push_subscription.on_login",
 ]
-auth_hooks = [
-    "suite.drive.api.onlyoffice.authenticate_callback",
-    "suite.composition.access.authenticated_request",
-]
+auth_hooks = ["suite.composition.access.authenticated_request"]
 before_login = ["suite.composition.access.before_login"]
 
 scheduler_events = {
@@ -272,7 +269,6 @@ scheduler_events = {
         "suite.composition.admin_jobs.refresh_storage",
         "suite.drive.webdav.locks.purge_expired_locks",
         "suite.drive.jobs.purge_expired_downloads",
-        "suite.drive.extensions.pdf.service.expire_stale_jobs",
         "suite.mail.doctype.mail_exchange.mail_exchange.retry_stuck_mail_exchanges",
         "suite.calendar.doctype.calendar_exchange.calendar_exchange.retry_stuck_calendar_exchanges",
         "suite.mail.doctype.contacts_exchange.contacts_exchange.retry_stuck_contacts_exchanges",

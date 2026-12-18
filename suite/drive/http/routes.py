@@ -71,8 +71,6 @@ from suite.drive._core.errors import (
     DriveNotFound,
     rollback_savepoint,
 )
-from suite.drive.api import integration_settings, onlyoffice
-from suite.drive.extensions.pdf import service as pdf_service
 from suite.drive.http import shapes
 from suite.drive.webdav import settings as webdav_settings
 
@@ -1369,6 +1367,8 @@ def notifications_read(notifications: Given = None, all: Given = None) -> shapes
 @_route
 def integrations_get() -> shapes.IntegrationSettingsShape:
     """Read ONLYOFFICE and Stirling-PDF settings. A Drive admin only."""
+    from wekona_suite.api import integration_settings
+
     return integration_settings.get_settings()
 
 
@@ -1382,6 +1382,8 @@ def integrations_update(
     stirling_pdf_api_key: Given = None,
 ) -> shapes.Saved:
     """Save ONLYOFFICE and Stirling-PDF settings. A Drive admin only."""
+    from wekona_suite.api import integration_settings
+
     return integration_settings.save_settings(
         onlyoffice_server_url=shapes.text(onlyoffice_server_url, "onlyoffice_server_url"),
         onlyoffice_jwt_secret=shapes.text(onlyoffice_jwt_secret, "onlyoffice_jwt_secret"),
@@ -1399,6 +1401,8 @@ def integrations_update(
 @_route
 def integrations_test() -> shapes.StirlingHealth:
     """Check the saved Stirling-PDF connection. A Drive admin only."""
+    from wekona_suite.extensions.pdf import service as pdf_service
+
     return pdf_service.test_connection()
 
 
@@ -1406,6 +1410,8 @@ def integrations_test() -> shapes.StirlingHealth:
 @_route
 def pdf_capabilities() -> shapes.PdfCapabilities:
     """Whether Stirling-PDF tools are enabled for this site."""
+    from wekona_suite.extensions.pdf import service as pdf_service
+
     return pdf_service.capabilities()
 
 
@@ -1419,6 +1425,8 @@ def pdf_start_job(
     folder: Given = None,
 ) -> shapes.PdfJobStarted:
     """Queue a Stirling-PDF job over readable Drive files."""
+    from wekona_suite.extensions.pdf import service as pdf_service
+
     return pdf_service.start_job(
         operation=shapes.required_text(operation, "operation"),
         source_ids=shapes.required_text(source_ids, "source_ids"),
@@ -1432,6 +1440,8 @@ def pdf_start_job(
 @_route
 def pdf_get_job(job_name: Given = None) -> shapes.PdfJobShape:
     """Read one PDF job owned by the caller."""
+    from wekona_suite.extensions.pdf import service as pdf_service
+
     return pdf_service.get_job(shapes.required_text(job_name, "job_name"))
 
 
@@ -1439,6 +1449,8 @@ def pdf_get_job(job_name: Given = None) -> shapes.PdfJobShape:
 @_route
 def onlyoffice_config(entity_name: Given = None, editor_type: Given = None) -> shapes.OnlyOfficeConfigShape:
     """Build a signed ONLYOFFICE editor configuration for a readable Office file."""
+    from wekona_suite.api import onlyoffice
+
     return onlyoffice.get_config(
         shapes.required_text(entity_name, "entity_name"),
         shapes.text(editor_type, "editor_type") or "desktop",
