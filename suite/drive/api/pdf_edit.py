@@ -14,8 +14,9 @@ from suite.drive.extensions.pdf.edit import (
     begin,
     checkin,
     download,
+    open_document,
     validate_pdf,
     validate_url,
 )
 
-__all__ = ["availability", "begin", "checkin", "download"]
+__all__ = ["availability", "begin", "checkin", "download", "open_document"]

@@ -5,6 +5,7 @@ import json
 import secrets
 import time
 from types import SimpleNamespace
+from urllib.parse import quote
 
 import frappe
 from frappe.rate_limiter import rate_limit
@@ -19,7 +20,15 @@ MAX_BYTES = 32 * 1024 * 1024
 
 def _editor_url():
     url = frappe.conf.get("stirling_pdf_editor_url")
-    return validate_url(url) if url and _config()["enabled"] else None
+    if not url or not _config()["enabled"]:
+        return None
+    if "{host}" in url:
+        request = getattr(frappe.local, "request", None)
+        host = (getattr(request, "host", None) or "").split(":", 1)[0]
+        if not host:
+            return None
+        url = url.replace("{host}", host)
+    return validate_url(url)
 
 
 @frappe.whitelist(methods=["GET"])
@@ -70,7 +79,9 @@ def begin(file_id: str):
         },
         expires_in_sec=TTL,
     )
-    return {"ticket": token, "editor_url": url}
+    base = url.rstrip("/")
+    editor_url = f"{base}/_suite_stirling_open?ticket={token}&name={quote(source.file_name, safe='')}"
+    return {"ticket": token, "editor_url": editor_url}
 
 
 def _cache_key(ticket):
@@ -104,6 +115,15 @@ def _snapshot(session):
 
 @frappe.whitelist(methods=["POST"])
 def download(ticket: str):
+    _, session = _ticket(ticket)
+    source, data = _snapshot(session)
+    frappe.local.response_headers["Cache-Control"] = "private, no-store"
+    frappe.local.response.update(type="download", filename=source.file_name, filecontent=data)
+
+
+@frappe.whitelist(methods=["GET"])
+def open_document(ticket: str):
+    """GET handoff used by the same-origin Stirling bridge page (ticket-bound)."""
     _, session = _ticket(ticket)
     source, data = _snapshot(session)
     frappe.local.response_headers["Cache-Control"] = "private, no-store"
