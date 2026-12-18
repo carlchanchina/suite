@@ -11,6 +11,7 @@ catalog in step with the source without needing a bench, node_modules or gettext
 """
 
 import csv
+import json
 import re
 import unittest
 from pathlib import Path
@@ -22,6 +23,7 @@ CATALOG_FILES = (
     ROOT / "suite/drive/locale/zh.po",
     ROOT / "suite/translations/zh.csv",
 )
+I18N_PATCHES = ROOT / "frontend/i18n-patches.json"
 
 CALL_RE = re.compile(r"""__\(\s*(['"`])((?:\\.|(?!\1).)*)\1""", re.S)
 PLACEHOLDER_RE = re.compile(r"\{[A-Za-z0-9_]+\}")
@@ -92,19 +94,58 @@ def js_unescape(literal: str) -> str:
     return literal.replace("\\'", "'").replace('\\"', '"').replace("\\\\", "\\")
 
 
+def _collect_literals(source: str, origin: str, literals: dict[str, set[str]]) -> None:
+    for match in CALL_RE.finditer(source):
+        literal = js_unescape(match.group(2))
+        if not literal.strip():
+            continue
+        literals.setdefault(literal, set()).add(origin)
+
+
 def wrapped_literals() -> dict[str, set[str]]:
     literals: dict[str, set[str]] = {}
     for app in APPS:
         for path in sorted((ROOT / "frontend/src/apps" / app).rglob("*")):
             if path.suffix not in (".vue", ".js", ".ts"):
                 continue
-            text = path.read_text(encoding="utf-8")
-            for match in CALL_RE.finditer(text):
-                literal = js_unescape(match.group(2))
-                if not literal.strip():
-                    continue
-                literals.setdefault(literal, set()).add(str(path.relative_to(ROOT)))
+            source = path.read_text(encoding="utf-8")
+            _collect_literals(source, str(path.relative_to(ROOT)), literals)
+    if I18N_PATCHES.is_file():
+        manifest = json.loads(I18N_PATCHES.read_text(encoding="utf-8"))
+        for rel, replacements in manifest.get("files", {}).items():
+            for replacement in replacements:
+                _collect_literals(
+                    replacement.get("new", ""),
+                    f"{I18N_PATCHES.relative_to(ROOT)}#{rel}",
+                    literals,
+                )
     return literals
+
+
+class I18nSourcePatchManifest(unittest.TestCase):
+    def test_manifest_exists_and_uses_expected_shape(self):
+        self.assertTrue(I18N_PATCHES.is_file(), "frontend/i18n-patches.json is missing")
+        manifest = json.loads(I18N_PATCHES.read_text(encoding="utf-8"))
+        self.assertEqual(manifest.get("version"), 1)
+        self.assertIsInstance(manifest.get("files"), dict)
+        self.assertTrue(manifest["files"])
+
+    def test_every_patch_applies_exactly_once(self):
+        manifest = json.loads(I18N_PATCHES.read_text(encoding="utf-8"))
+        for rel, replacements in manifest["files"].items():
+            path = ROOT / rel
+            self.assertTrue(path.is_file(), f"manifest target missing: {rel}")
+            source = path.read_text(encoding="utf-8")
+            for index, replacement in enumerate(replacements):
+                old = replacement["old"]
+                self.assertTrue(old, f"{rel} #{index}: empty old text")
+                count = source.count(old)
+                self.assertEqual(
+                    count,
+                    1,
+                    f"{rel} #{index}: expected one match, found {count} — update i18n-patches.json",
+                )
+                source = source.replace(old, replacement["new"], 1)
 
 
 class ChineseCatalogCoversWrappedStrings(unittest.TestCase):

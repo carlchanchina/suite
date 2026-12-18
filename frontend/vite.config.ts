@@ -6,6 +6,8 @@ import frappeui from 'frappe-ui/vite'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+import { i18nPatchesPlugin } from './scripts/i18n-patches-plugin'
+
 // Local frappe-ui work: while developing with `vite serve`, when the submodule
 // is checked out, public component imports resolve to its source instead of
 // the pinned package, so edits show up without a publish/reinstall. Same wiring
@@ -85,6 +87,9 @@ export default defineConfig(({ mode, command }) => ({
   // ../suite/public/frontend -> exposed as /assets/suite/frontend).
   base: mode === 'production' ? '/assets/suite/frontend/' : '/',
   plugins: [
+    // Translation-only overlays for untouched upstream Vue/JS files live in
+    // frontend/i18n-patches.json instead of editing 55+ official files.
+    i18nPatchesPlugin(path.resolve(__dirname, '..')),
     // Noise-suppression worklet lives under suite/public/noise-suppression
     // (see scripts/copy-noise-suppression-assets.mjs + src/shims/...).
     // Do not reintroduce @workadventure/noise-suppression/vite — that path

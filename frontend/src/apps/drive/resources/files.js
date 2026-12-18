@@ -1,4 +1,3 @@
-import { translate as __ } from '@/boot/translation'
 import { createResource } from 'frappe-ui'
 import { toast } from '@/apps/drive/utils/toasts'
 import { openEntity } from '@/apps/drive/utils/files'
@@ -199,7 +198,7 @@ export const toggleFav = createResource({
     }
   },
   onSuccess() {
-    if (!toggleFav.params.entities) toast(__('All favourites cleared'))
+    if (!toggleFav.params.entities) toast('All favourites cleared')
     if (toggleFav.params.entities.length === 1) return
     if (toggleFav.params.entities[0].is_favourite === false)
       toast(__('{0} items unfavourited', [toggleFav.params.entities.length]))
@@ -219,7 +218,7 @@ export const toggleFav = createResource({
       })
       mutate(reverted, (el, { is_favourite }) => (el.is_favourite = is_favourite))
     }
-    toast.error(__('Failed to update favourite status'))
+    toast.error('Failed to update favourite status')
   },
 })
 
@@ -239,7 +238,7 @@ export const clearRecent = createResource({
     }
   },
   onError: () => {
-    toast.error(__('There was an error while clearing recents.'))
+    toast.error('There was an error while clearing recents.')
   },
 })
 
@@ -282,7 +281,7 @@ export const move = createResource({
   onSuccess(data) {
     toast(__('Moved to {0}', [data.file_name]), {
       action: {
-        label: __('Go'),
+        label: 'Go',
         onClick: () => openEntity({ name: data.name, is_folder: true }),
       },
     })
@@ -291,7 +290,7 @@ export const move = createResource({
     updateMoved(data.name)
   },
   onError(error) {
-    toast.error(error?.messages?.at(-1) || __('Could not move this file.'))
+    toast.error(error?.messages?.at(-1) || 'Could not move this file.')
   },
 })
 

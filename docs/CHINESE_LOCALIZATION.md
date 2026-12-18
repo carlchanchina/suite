@@ -265,3 +265,11 @@
 - 本轮补齐：对三个应用的全部 `__()` 字面量（864 条）与三份中文目录交叉核对，发现 22 条缺失译文（Drive PDF 工作台与 Office 转换设置、Sheets/Writer 源文档导入失败提示、Writer 导航栏等），已按既有术语基线补入 `suite/translations/zh.csv`（Frappe 直接读取该文件，无需 `.mo` 编译）。
 - 新增离线守卫测试 `suite/tests/test_zh_translations.py`：扫描 Drive / Sheets / Writer 的 `__('...')` 字面量，校验每条都有非空中文译文、占位符 `{n}` 不丢失、`zh.csv` 行格式与 msgid 不重复；无需 bench、node_modules 或 gettext 编译即可运行。
 - 验证：`python3 -m unittest suite.tests.test_zh_translations` 4 项通过；`git diff --name-status 624a166558..HEAD | grep ^M | wc -l` 保持不变（官方文件未改动）。
+
+### 2026-12-18：S2 官方前端翻译外置落地（编译期 i18n overlay）
+
+- 新增 `frontend/i18n-patches.json` + `frontend/scripts/i18n-patches-plugin.ts`：把原本散落在 83 个官方/混合前端文件里的 `__()` 包装与 `translate as __` 导入改为编译前内存注入；插件同时接入 `frontend/vite.config.ts` 与 `frontend/vitest.config.ts`。
+- 62 个纯翻译官方前端文件已恢复为上游基线（相对 `624a166558` 零差异）；其余 34 个带功能补丁的官方前端文件仅保留功能 diff，官方前端改动文件数由 96 降至 34，前端差异行数由约 1767 降至约 856（不含新增组件/测试）。
+- 新增 `frontend/src/test/i18nPatches.test.ts` 与 `suite/tests/test_zh_translations.py` 中的 manifest 应用校验：每条替换必须恰好命中一次；`PATCHES.yaml` 校验脚本同时保证 `frontend/i18n-patches.json` 登记在清单中。
+- 验证：`python3 -m unittest suite.tests.test_zh_translations` 6 项通过；前端完整 Vitest 236 个文件（2932 项通过、1 项跳过）通过；`npx vite build` 构建通过；PATCHES 校验与单测通过。
+- 维护方式：上游更新若导致 overlay 替换不再唯一命中，Vite/Vitest 构建与 `i18nPatches.test.ts` 会立即失败并指出文件名和条目，需更新 `frontend/i18n-patches.json`；不要再把 `__()` 包装直接写回官方文件。

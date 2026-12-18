@@ -16,7 +16,7 @@
       <!-- Mirrors Frappe Writer / Drive: two frappe-ui Selects side by side
            (access level + role) so the whole dialog speaks one consistent
            control + typography language instead of a mix of pills and badges. -->
-      <p class="sd-section-label">{{ __("General Access") }}</p>
+      <p class="sd-section-label">General Access</p>
       <div class="flex items-center justify-between gap-2">
         <Select
           :model-value="generalAccess"
@@ -36,7 +36,7 @@
       <div class="sd-divider" />
 
       <!-- ── Members ────────────────────────────────────────────────────────── -->
-      <p class="sd-section-label">{{ __("Members") }}</p>
+      <p class="sd-section-label">Members</p>
 
       <!-- Stage row: chips for users pending invite + free-text search input
            on the left; the role Select on the right applies to the whole
@@ -50,7 +50,7 @@
             <button
               type="button"
               class="sd-chip-x"
-              :aria-label="__('Remove')"
+              aria-label="Remove"
               @click.stop="removeChip(i)"
             >×</button>
           </div>
@@ -59,7 +59,7 @@
             type="text"
             class="sd-stage-input"
             :placeholder="staged.length ? '' : 'Add people...'"
-            :aria-label="__('Add people')"
+            aria-label="Add people"
             autocomplete="off"
             @input="e => onSearchInput(e.target.value)"
             @keydown.backspace="onStageBackspace"
@@ -127,19 +127,18 @@
         <Button
           variant="solid"
           size="sm"
-          :label="__('Invite')"
+          label="Invite"
           :loading="inviting"
           :disabled="!staged.length || inviting"
           @click="inviteStaged"
         />
-        <Button variant="outline" size="sm" icon-left="lucide-link-2" :label="__('Copy link')" @click="copyLink" />
+        <Button variant="outline" size="sm" icon-left="lucide-link-2" label="Copy link" @click="copyLink" />
       </div>
     </template>
   </Dialog>
 </template>
 
 <script setup>
-import { translate as __ } from '@/boot/translation'
 import { ref, computed, watch } from 'vue'
 import { Badge, Button, Dialog, Spinner, Avatar, Select } from 'frappe-ui'
 import { call } from '../../utils/api.js'
@@ -202,7 +201,7 @@ watch(() => props.ownerId, () => {
 // the user has read it.
 const errorMessage = ref('')
 function _flashError(err) {
-  const msg = (err && err.message) ? String(err.message) : __('Something went wrong')
+  const msg = (err && err.message) ? String(err.message) : 'Something went wrong'
   errorMessage.value = msg
   setTimeout(() => { if (errorMessage.value === msg) errorMessage.value = '' }, 5000)
 }
@@ -259,12 +258,12 @@ const generalAccess = ref('restricted')   // 'restricted' | 'all'
 const generalRole   = ref('0')            // '0' = Can view, '1' = Can edit
 
 const generalAccessOptions = [
-  { label: __('Restricted'),        value: 'restricted', icon: 'lucide-lock' },
-  { label: __('Accessible to all'), value: 'all',        icon: 'lucide-globe' },
+  { label: 'Restricted',        value: 'restricted', icon: 'lucide-lock' },
+  { label: 'Accessible to all', value: 'all',        icon: 'lucide-globe' },
 ]
 const generalRoleOptions = [
-  { label: __('Can view'), value: '0', icon: 'lucide-eye' },
-  { label: __('Can edit'), value: '1', icon: 'lucide-pencil' },
+  { label: 'Can view', value: '0', icon: 'lucide-eye' },
+  { label: 'Can edit', value: '1', icon: 'lucide-pencil' },
 ]
 
 // Serializes the two general-access handlers so a rapid restricted→all toggle
@@ -323,9 +322,9 @@ const loading = ref(false)
 const shares  = ref([])
 
 const memberRoleOptions = [
-  { label: __('Can view'),      value: '0',      icon: 'lucide-eye' },
-  { label: __('Can edit'),      value: '1',      icon: 'lucide-pencil' },
-  { label: __('Remove access'), value: 'remove', icon: 'lucide-trash-2' },
+  { label: 'Can view',      value: '0',      icon: 'lucide-eye' },
+  { label: 'Can edit',      value: '1',      icon: 'lucide-pencil' },
+  { label: 'Remove access', value: 'remove', icon: 'lucide-trash-2' },
 ]
 
 async function fetchShares() {
@@ -434,8 +433,8 @@ const pendingRole = ref('0')        // '0' = Can view, '1' = Can edit
 const inviting    = ref(false)
 
 const pendingRoleOptions = [
-  { label: __('Can view'), value: '0', icon: 'lucide-eye' },
-  { label: __('Can edit'), value: '1', icon: 'lucide-pencil' },
+  { label: 'Can view', value: '0', icon: 'lucide-eye' },
+  { label: 'Can edit', value: '1', icon: 'lucide-pencil' },
 ]
 
 function addChip(u) {

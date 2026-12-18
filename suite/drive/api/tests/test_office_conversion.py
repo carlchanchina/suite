@@ -7,7 +7,7 @@ permission/visibility regressions are caught against independent expectations.
 import json
 import unittest
 
-from suite.drive.api.office_conversion_rules import (
+from suite.drive.extensions.office.conversion_rules import (
     ConversionRuleError,
     clean_warnings,
     persisted_pair,

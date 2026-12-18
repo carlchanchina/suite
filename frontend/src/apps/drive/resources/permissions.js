@@ -1,4 +1,3 @@
-import { translate as __ } from '@/boot/translation'
 import { createResource } from 'frappe-ui'
 import { getAppSwitcherItems } from '@/apps/registry'
 import { toast } from '@/apps/drive/utils/toasts'
@@ -59,7 +58,7 @@ export const acceptInvite = createResource({
 
 export const rejectInvite = createResource({
   url: 'suite.drive.api.product.reject_invite',
-  onSuccess: () => toast(__('Removed invite')),
+  onSuccess: () => toast('Removed invite'),
 })
 
 export const isAdmin = createResource({

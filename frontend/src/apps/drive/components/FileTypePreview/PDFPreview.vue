@@ -1,10 +1,10 @@
 <template>
   <div v-if="isMobile" class="flex flex-col gap-3 w-96 h-full justify-between grow">
     <div v-if="toolsEnabled" class="flex flex-wrap gap-2 justify-center items-center">
-      <Button :label="__('Edit & process PDF')" @click="openWorkspace('pages')" />
-      <Button v-if="editEnabled" :label="__('Edit in Stirling')" @click="openWorkspace('stirling')" />
-      <Button :label="__('PDF to Word')" @click="openWorkspace('convert', 'word')" />
-      <Button :label="__('PDF to Excel')" @click="openWorkspace('convert', 'excel')" />
+      <Button label="Edit & process PDF" @click="openWorkspace('pages')" />
+      <Button v-if="editEnabled" label="Edit in Stirling" @click="openWorkspace('stirling')" />
+      <Button label="PDF to Word" @click="openWorkspace('convert', 'word')" />
+      <Button label="PDF to Excel" @click="openWorkspace('convert', 'excel')" />
     </div>
     <div class="flex gap-2 justify-center items-center">
       <Button @click="scale -= 0.25" :disabled="scale <= 0.25" label="-" />
@@ -16,9 +16,9 @@
       <canvas ref="canvasRef" :class="{ hidden: loading }" class="rounded-1" />
     </div>
     <div v-if="totalPages" class="flex gap-2 justify-center items-center">
-      <Button :label="__('Prev')" :disabled="currentPage <= 1" @click="currentPage--" />
+      <Button label="Prev" :disabled="currentPage <= 1" @click="currentPage--" />
       <span class="text-sm">{{ currentPage }} / {{ totalPages }}</span>
-      <Button :label="__('Next')" :disabled="currentPage >= totalPages" @click="currentPage++" />
+      <Button label="Next" :disabled="currentPage >= totalPages" @click="currentPage++" />
     </div>
   </div>
   <div v-else class="w-full h-full flex flex-col items-center">
@@ -29,7 +29,7 @@
       v-if="toolsEnabled"
       data-testid="pdf-action-rail"
       role="toolbar"
-      :aria-label="__('Edit & process PDF')"
+      aria-label="Edit & process PDF"
       class="flex items-center justify-end gap-2 w-full max-w-[80vw] pb-2"
     >
       <button
@@ -62,7 +62,6 @@
 </template>
 
 <script setup>
-import { translate as __ } from '@/boot/translation'
 import { ref, computed, watch, onMounted } from 'vue'
 import { Skeleton, Button, createResource } from 'frappe-ui'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
@@ -94,20 +93,20 @@ const editEnabled = computed(() => Boolean(editAvailability.data?.enabled))
 
 const actions = computed(() => {
   const list = [
-    { key: 'workspace', tab: 'pages', operation: '', label: __('Edit & process PDF'), icon: LucideFileCog },
+    { key: 'workspace', tab: 'pages', operation: '', label: 'Edit & process PDF', icon: LucideFileCog },
   ]
   if (editEnabled.value) {
     list.push({
       key: 'stirling',
       tab: 'stirling',
       operation: '',
-      label: __('Edit in Stirling'),
+      label: 'Edit in Stirling',
       icon: LucideExternalLink,
     })
   }
   list.push(
-    { key: 'word', tab: 'convert', operation: 'word', label: __('PDF to Word'), icon: LucideFileText },
-    { key: 'excel', tab: 'convert', operation: 'excel', label: __('PDF to Excel'), icon: LucideFileSpreadsheet }
+    { key: 'word', tab: 'convert', operation: 'word', label: 'PDF to Word', icon: LucideFileText },
+    { key: 'excel', tab: 'convert', operation: 'excel', label: 'PDF to Excel', icon: LucideFileSpreadsheet }
   )
   return list
 })

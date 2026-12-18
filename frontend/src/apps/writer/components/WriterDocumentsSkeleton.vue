@@ -18,22 +18,21 @@
 </template>
 
 <script setup>
-import { translate as __ } from '@/boot/translation'
 import { Skeleton } from 'frappe-ui'
 
 const groups = [
   {
-    label: __('Today'),
+    label: 'Today',
     headerWidth: '3rem',
     rows: [{ nameWidth: '55%' }, { nameWidth: '40%' }, { nameWidth: '62%' }],
   },
   {
-    label: __('Yesterday'),
+    label: 'Yesterday',
     headerWidth: '4.5rem',
     rows: [{ nameWidth: '48%' }, { nameWidth: '35%' }],
   },
   {
-    label: __('Last seven days'),
+    label: 'Last seven days',
     headerWidth: '6.5rem',
     rows: [{ nameWidth: '57%' }, { nameWidth: '44%' }, { nameWidth: '38%' }],
   },

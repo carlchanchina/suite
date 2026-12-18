@@ -1,18 +1,19 @@
-# carlchanchina/suite 根级补丁清单（S1：冻结膨胀 & 登记现状）
+# carlchanchina/suite 根级补丁清单（S1/S2：冻结膨胀、L3 抽离准备与补丁门禁）
 # 规范：wekona-workspace/docs/UPSTREAM-PATCH-POLICY.md；盘点：docs/governance/SUITE-COMPONENT-INVENTORY.md
 #
 # 本 fork 的上游基线是 frappe/suite 的 develop 合并点 624a166558（上游尚无该线的稳定 Tag，
 # 官方 v0.1.0 = 6eaba00bd 不是当前代码的祖先），因此 base_tag 直接锁定 merge-base SHA，
 # 并用 base_commit 固定完整 SHA；release 记录当前生产已锁定的部署 Tag
 # （wekona/suite-baseline-20261205 = 4ae1a3e33）。下次发布按规范另打 wekona-v* Tag。
-upstream: frappe/suite
-base_tag: 624a166558
-base_commit: 624a1665581051ca487a6c37f7e5d51b3ee67d05
-merge_base: 624a1665581051ca487a6c37f7e5d51b3ee67d05
-release: wekona/suite-baseline-20261205
+
+upstream: "frappe/suite"
+base_tag: "624a166558"
+base_commit: "624a1665581051ca487a6c37f7e5d51b3ee67d05"
+merge_base: "624a1665581051ca487a6c37f7e5d51b3ee67d05"
+release: "wekona/suite-baseline-20261205"
 patches:
   - id: suite-onlyoffice-and-office-conversion
-    commits: 624a166558..wekona/suite-baseline-20261205
+    commits: "624a166558..wekona/suite-baseline-20261205"
     files:
       - suite/drive/api/onlyoffice.py
       - suite/drive/api/office_conversion.py
@@ -51,7 +52,13 @@ patches:
       - frontend/src/apps/sheets/components/SheetEditor/useExportImport.js
       - docs/audits/ONLYOFFICE_DRIVE_2026-10-28.md
       - docs/audits/ONLYOFFICE_DRIVE_ACCEPTANCE_2026-10-29.md
-    why: "Drive 内 Office 原格式在线编辑（ONLYOFFICE Document Server）与上传 Office 文件转原生 Writer/Sheets 文档；上游无对应扩展点，需改 Drive 设置、预览、导航栏与保存回调"
+      - suite/drive/extensions/__init__.py
+      - suite/drive/extensions/host.py
+      - suite/drive/extensions/office/__init__.py
+      - suite/drive/extensions/office/onlyoffice.py
+      - suite/drive/extensions/office/conversion.py
+      - suite/drive/extensions/office/conversion_rules.py
+    why: "Drive 内 Office 原格式在线编辑（ONLYOFFICE Document Server）与上传 Office 文件转原生 Writer/Sheets 文档；实现已抽至 suite/drive/extensions/office（经 host 适配器访问 Drive），suite/drive/api/* 仅保留稳定 Frappe 端点门面，便于后续迁入私有 L3"
     regression_tests:
       - suite/drive/api/tests/test_onlyoffice.py
       - suite/drive/api/tests/test_office_conversion.py
@@ -64,7 +71,7 @@ patches:
     remove_when: "抽离至独立 L3 扩展（wekona_suite_ext）或上游提供 Drive 预览/保存回调与设置扩展点"
 
   - id: suite-stirling-pdf-workspace
-    commits: 624a166558..wekona/suite-baseline-20261205
+    commits: "624a166558..wekona/suite-baseline-20261205"
     files:
       - suite/drive/stirling_pdf/__init__.py
       - suite/drive/stirling_pdf/engine.py
@@ -100,7 +107,13 @@ patches:
       - docs/audits/DRIVE_MOBILE_PDF_2026-11-02.md
       - docs/audits/STIRLING_PDF_V1_ACCEPTANCE_2026-11-02.md
       - docs/superpowers/plans/2026-11-02-stirling-pdf-drive.md
-    why: "Drive 内 PDF 三合一工作台（编辑/合并拆分/转换）与 Drive PDF Job 队列，由服务端适配 Stirling-PDF 3.x 并复用 Drive 权限与存储；需要 Drive 上下文菜单子菜单、文件权限条件与设置项支持"
+      - suite/drive/extensions/pdf/__init__.py
+      - suite/drive/extensions/pdf/engine.py
+      - suite/drive/extensions/pdf/page_plan.py
+      - suite/drive/extensions/pdf/service.py
+      - suite/drive/extensions/pdf/edit.py
+      - suite/drive/extensions/pdf/workspace.py
+    why: "Drive 内 PDF 三合一工作台（编辑/合并拆分/转换）与 Drive PDF Job 队列，由服务端适配 Stirling-PDF 3.x 并复用 Drive 权限与存储；实现已抽至 suite/drive/extensions/pdf（经 host 适配器访问 Drive），suite/drive/api/* 仅保留稳定 Frappe 端点门面，便于后续迁入私有 L3"
     regression_tests:
       - suite/drive/api/tests/test_stirling_pdf.py
       - suite/drive/api/tests/test_stirling_pdf_live.py
@@ -116,7 +129,7 @@ patches:
     remove_when: "抽离至独立 L3 扩展或上游提供 Drive File Action / ContextMenu 扩展点"
 
   - id: suite-zh-localization-and-asset-gate
-    commits: 624a166558..wekona/suite-baseline-20261205
+    commits: "624a166558..wekona/suite-baseline-20261205"
     files:
       - suite/locale/zh.po
       - suite/locale/main.pot
@@ -131,102 +144,41 @@ patches:
       - .github/workflows/drive-backed-apps-e2e.yml
       - .github/workflows/meet-e2e.yml
       - frontend/vite.config.ts
-      - frontend/vitest.config.ts
       - frontend/src/router/index.ts
       - frontend/src/apps/sheets/runtime.ts
       - frontend/src/apps/sheets/runtime.test.ts
       - frontend/src/apps/drive/runtime.ts
       - frontend/src/apps/writer/runtime.ts
-      - frontend/src/apps/drive/components/BottomBar.vue
-      - frontend/src/apps/drive/components/DriveToolBar.vue
-      - frontend/src/apps/drive/components/ErrorPage.vue
       - frontend/src/apps/drive/components/FileRender.vue
       - frontend/src/apps/drive/components/FileRender.test.ts
-      - frontend/src/apps/drive/components/NewFolderDialog.vue
-      - frontend/src/apps/drive/components/NewLinkDialog.vue
-      - frontend/src/apps/drive/components/Sidebar.vue
-      - frontend/src/apps/drive/components/Settings/StorageSettings.vue
-      - frontend/src/apps/drive/components/SyncBreakdown.vue
-      - frontend/src/apps/drive/components/UploadTracker.vue
-      - frontend/src/apps/drive/pages/Attachments.vue
-      - frontend/src/apps/drive/pages/Documents.vue
-      - frontend/src/apps/drive/pages/Favourites.vue
-      - frontend/src/apps/drive/pages/Folder.vue
-      - frontend/src/apps/drive/pages/Notifications.vue
-      - frontend/src/apps/drive/pages/Personal.vue
-      - frontend/src/apps/drive/pages/Recents.vue
-      - frontend/src/apps/drive/pages/Signup.vue
-      - frontend/src/apps/drive/pages/Slides.vue
-      - frontend/src/apps/drive/pages/Trash.vue
       - frontend/src/apps/drive/resources/files.js
       - frontend/src/apps/drive/resources/permissions.js
-      - frontend/src/apps/drive/ui/drive/components/InfoDialog.vue
-      - frontend/src/apps/drive/ui/drive/components/MoveDialog.vue
-      - frontend/src/apps/drive/ui/drive/components/ShareDialog.vue
-      - frontend/src/apps/drive/ui/drive/components/TagInput/TagInput.vue
-      - frontend/src/apps/drive/ui/drive/js/resources.js
       - frontend/src/apps/drive/ui/drive/js/utils.js
       - frontend/src/apps/drive/utils/confirmActions.js
-      - frontend/src/apps/drive/utils/download.js
-      - frontend/src/apps/sheets/components/SheetEditor/AISettingsDialog.vue
-      - frontend/src/apps/sheets/components/SheetEditor/AskBar.vue
-      - frontend/src/apps/sheets/components/SheetEditor/CellHistoryPopover.vue
       - frontend/src/apps/sheets/components/SheetEditor/ChartDialog.vue
-      - frontend/src/apps/sheets/components/SheetEditor/ChartOverlay.vue
-      - frontend/src/apps/sheets/components/SheetEditor/ChartView.vue
-      - frontend/src/apps/sheets/components/SheetEditor/ColorPicker.vue
-      - frontend/src/apps/sheets/components/SheetEditor/FindReplace.vue
-      - frontend/src/apps/sheets/components/SheetEditor/LinkPreviewCard.vue
-      - frontend/src/apps/sheets/components/SheetEditor/NamedRangesDialog.vue
-      - frontend/src/apps/sheets/components/SheetEditor/PivotDialog.vue
-      - frontend/src/apps/sheets/components/SheetEditor/PivotFieldPicker.vue
-      - frontend/src/apps/sheets/components/SheetEditor/ShareDialog.vue
-      - frontend/src/apps/sheets/components/SheetEditor/SplitTextPopover.vue
-      - frontend/src/apps/sheets/components/SheetEditor/VersionHistory.vue
-      - frontend/src/apps/sheets/components/SheetEditor/VersionPreviewBanner.vue
       - frontend/src/apps/sheets/components/SheetEditor/index.vue
-      - frontend/src/apps/sheets/components/SheetEditor/toolbar.config.js
-      - frontend/src/apps/sheets/components/SheetEditor/usePivotIntegration.js
-      - frontend/src/apps/sheets/components/SheetEditor/useShortcuts.js
-      - frontend/src/apps/sheets/components/SheetEditor/useVersionHistory.js
       - frontend/src/apps/sheets/pages/Home.vue
-      - frontend/src/apps/sheets/pages/SheetEditor.vue
-      - frontend/src/apps/sheets/pages/Trash.vue
-      - frontend/src/apps/writer/components/CommentEditor.vue
-      - frontend/src/apps/writer/components/CoreEditor.vue
-      - frontend/src/apps/writer/components/DocumentList.vue
-      - frontend/src/apps/writer/components/ErrorPage.vue
-      - frontend/src/apps/writer/components/FloatingComments.vue
-      - frontend/src/apps/writer/components/Navbar.vue
-      - frontend/src/apps/writer/components/NewVersionDialog.vue
       - frontend/src/apps/writer/components/RemoveDialog.vue
-      - frontend/src/apps/writer/components/RoundedListView.vue
-      - frontend/src/apps/writer/components/SearchDialog.vue
-      - frontend/src/apps/writer/components/SpacingDialog.vue
-      - frontend/src/apps/writer/components/TemplateDialog.vue
       - frontend/src/apps/writer/components/ToC.vue
-      - frontend/src/apps/writer/components/VersionsSidebar.vue
-      - frontend/src/apps/writer/components/WriterDocumentsSkeleton.vue
-      - frontend/src/apps/writer/components/WriterSettings.vue
       - frontend/src/apps/writer/components/core-editor/menu-buttons.js
-      - frontend/src/apps/writer/composables/useYjs.ts
       - frontend/src/apps/writer/pages/Document.vue
-      - frontend/src/apps/writer/pages/WriterLayout.vue
-      - frontend/src/apps/writer/utils/exports.js
-      - frontend/src/apps/writer/utils/index.js
       - suite/tests/test_zh_translations.py
-    why: "Suite 中文界面本地化（zh.po/zh.csv + Drive/Sheets/Writer 直接改写文案与翻译加载）与前端构建产物完整性门禁（scripts/build_and_verify.sh + verify_assets.py）；Vite 本地 frappe-ui 子模块别名仅在 serve 生效，确保有/无子模块的构建产物一致；以及为 fork 基线调整的 CI"
+      - frontend/i18n-patches.json
+      - frontend/scripts/i18n-patches-plugin.ts
+      - frontend/src/test/i18nPatches.test.ts
+    why: "Suite 中文界面本地化（zh.po/zh.csv + 翻译加载）、官方前端翻译 overlay（frontend/i18n-patches.json 由 Vite/Vitest 插件在编译前注入，62 个纯翻译官方文件已恢复为上游基线，其余功能文件仅保留最小功能 diff）与前端构建产物完整性门禁（scripts/build_and_verify.sh + verify_assets.py）；Vite 本地 frappe-ui 子模块别名仅在 serve 生效，确保有/无子模块的构建产物一致；以及为 fork 基线调整的 CI"
     regression_tests:
       - scripts/build_and_verify.sh
       - scripts/verify_assets.py
       - frontend/src/apps/sheets/runtime.test.ts
       - frontend/src/apps/drive/components/FileRender.test.ts
       - suite/tests/test_zh_translations.py
+      - frontend/src/test/i18nPatches.test.ts
     upstream_pr: null
-    remove_when: "中文文案迁至独立 L3 翻译包或上游 Crowdin 中文译文；S2 将 118 个官方文件改动压缩到最小插槽"
+    remove_when: "中文文案迁至独立 L3 翻译包或上游 Crowdin 中文译文；i18n overlay 可由上游翻译或 L3 方案替代时移除"
 
   - id: suite-p1a-runtime-fixes
-    commits: 624a166558..wekona/p1a-remediation-v1
+    commits: "624a166558..wekona/p1a-remediation-v1"
     files:
       - frontend/src/apps/drive/ui/drive/components/InfoDialog.vue
       - frontend/src/apps/drive/ui/drive/components/InfoDialog.test.ts
@@ -242,7 +194,7 @@ patches:
     remove_when: "上游修复 InfoDialog emitter 注入与 RichTextKit styleClipboard 配置，或 fork 升级至包含修复的基线"
 
   - id: suite-legacy-cleanup-and-upstream-compat
-    commits: 624a166558..wekona/suite-baseline-20261205
+    commits: "624a166558..wekona/suite-baseline-20261205"
     files:
       - frontend/src/apps/drive/components/FileTypePreview/ImagePreview.vue
       - frontend/src/apps/drive/components/FileTypePreview/ImagePreview.test.ts
@@ -257,3 +209,16 @@ patches:
       - frontend/src/router/staticRoutes.test.ts
     upstream_pr: null
     remove_when: "剩余上游兼容修复在上游修复进入基线或 fork 不再需要时移除"
+
+  - id: suite-patch-governance
+    commits: "624a166558..HEAD"
+    files:
+      - PATCHES.yaml
+      - .github/scripts/validate_patches.py
+      - .github/scripts/test_validate_patches.py
+      - .github/workflows/patches-gate.yml
+    why: "PATCHES.yaml 校验脚本（stdlib 解析）与 PR 门禁：校验必填字段、文件归属唯一、登记文件存在且确实有改动、diff 全部文件已登记；同时跑 i18n overlay 清单校验"
+    regression_tests:
+      - .github/scripts/test_validate_patches.py
+    upstream_pr: null
+    remove_when: "不再维护 fork 补丁清单/CI 门禁时移除"

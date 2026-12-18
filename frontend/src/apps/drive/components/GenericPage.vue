@@ -36,7 +36,6 @@
     :entities="activeEntity ? [activeEntity] : selectedEntitities" />
 </template>
 <script setup>
-import { translate as __ } from '@/boot/translation'
 import ListView from '@/apps/drive/components/ListView.vue'
 import GridView from '@/apps/drive/components/GridView.vue'
 import DriveToolBar from '@/apps/drive/components/DriveToolBar.vue'
@@ -127,12 +126,12 @@ const sortId = computed(() => route.params.entityName || route.name)
 const inIframe = inject('inIframe', false)
 const DEFAULT_SORT = inIframe
   ? {
-    label: __('Name'),
+    label: 'Name',
     field: 'name',
     ascending: true,
   }
   : {
-    label: __('Modified'),
+    label: 'Modified',
     field: 'modified',
     ascending: false,
   }
@@ -526,14 +525,14 @@ const actionItems = computed(() => {
   if (route.name === 'drive-Trash') {
     return [
       {
-        label: __('Restore'),
+        label: 'Restore',
         icon: LucideRotateCcw,
         action: (entities) => confirmRestore(entities, { onSuccess: () => removeFromList(entities) }),
         multi: true,
         important: true,
       },
       {
-        label: __('Delete forever'),
+        label: 'Delete forever',
         icon: LucideTrash,
         action: (entities) => confirmDeleteForever(entities, { onSuccess: () => removeFromList(entities) }),
         isEnabled: () => route.name === 'drive-Trash',
@@ -545,7 +544,7 @@ const actionItems = computed(() => {
     return [
       ...pdfActions((operation, files) => { pdfDialog.value = { operation, files: [...files] } }, Boolean(pdfToolsConfig.data?.enabled)),
       {
-        label: __('Convert to Suite document'),
+        label: 'Convert to Suite document',
         icon: LucideRotateCcw,
         action: ([entity]) => requestConversion(entity),
         isEnabled: (e) => Boolean(e && detectConversionTarget(e)),

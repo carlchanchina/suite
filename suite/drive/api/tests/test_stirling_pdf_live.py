@@ -16,9 +16,9 @@ from unittest.mock import Mock, patch
 import frappe
 import pymupdf
 
-from suite.drive.api import stirling_pdf as api
+from suite.drive.extensions.pdf import service as api
 from suite.drive.api.tests.test_stirling_pdf import pdf, response
-from suite.drive.stirling_pdf.engine import Client
+from suite.drive.extensions.pdf.engine import Client
 from suite.drive.utils import get_user_folder
 from suite.drive.utils.files import FileManager
 
@@ -225,7 +225,7 @@ class TestStirlingPDFLive(unittest.TestCase):
                 session.request.side_effect = engine_reply
                 try:
                     isolation = frappe.db.sql("SELECT @@tx_isolation")[0][0]
-                    with patch("suite.drive.stirling_pdf.engine.requests.Session", return_value=session):
+                    with patch("suite.drive.extensions.pdf.engine.requests.Session", return_value=session):
                         api.execute_job(job_name)
                     frappe.db.commit()
                     self.assertEqual(frappe.db.sql("SELECT @@tx_isolation")[0][0], isolation)
@@ -286,7 +286,7 @@ class TestStirlingPDFLive(unittest.TestCase):
         session = Mock()
         session.request.side_effect = changed_usage
         try:
-            with patch("suite.drive.stirling_pdf.engine.requests.Session", return_value=session):
+            with patch("suite.drive.extensions.pdf.engine.requests.Session", return_value=session):
                 api.execute_job(name)
             frappe.db.commit()
             job = frappe.get_doc(api.DOCTYPE, name)

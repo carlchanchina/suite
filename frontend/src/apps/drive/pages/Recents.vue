@@ -5,14 +5,13 @@
     :show-sort="false"
     :empty="{
       icon: LucideClock,
-      title: __('No recent files'),
-      description: __('Try opening something to see it here.'),
+      title: 'No recent files',
+      description: 'Try opening something to see it here.',
     }"
   />
 </template>
 
 <script setup>
-import { translate as __ } from '@/boot/translation'
 import GenericPage from '@/apps/drive/components/GenericPage.vue'
 import { getRecents } from '@/apps/drive/resources/files'
 import LucideClock from '~icons/lucide/clock'

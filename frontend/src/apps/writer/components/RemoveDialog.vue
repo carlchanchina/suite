@@ -12,7 +12,6 @@
   </Dialog>
 </template>
 <script setup>
-import { translate as __ } from '@/boot/translation'
 import { ref, computed } from 'vue'
 import { createResource, Dialog, ErrorMessage, toast } from 'frappe-ui'
 
@@ -29,27 +28,27 @@ const dialogType = defineModel()
 const open = ref(true)
 
 const dialogData = computed(() => {
-  const itemString = props.entities.length === 1 ? __('an item') : __('{0} items', [props.entities.length])
+  const itemString = props.entities.length === 1 ? 'an item' : __('{0} items', [props.entities.length])
   const MAP = {
     restore: {
       title: __('Restore {0}', [itemString]),
       message: __('will be restored to {0}.', [
-        props.entities.length === 1 ? __('its original location') : __('their original locations')
+        props.entities.length === 1 ? 'its original location' : 'their original locations'
       ]),
       url: 'suite.drive.api.files.remove_or_restore',
       button: {
         variant: 'solid',
-        label: __('Restore'),
+        label: 'Restore',
         iconLeft: LucideRotateCcw,
       },
       toastMessage: __('Restored {0}.', [itemString]),
     },
     remove: {
       title: __('Move {0} to Trash', [itemString]),
-      message: __('will be moved to Trash.<br/><br/> Items in trash are deleted forever after 30 days.'),
+      message: 'will be moved to Trash.<br/><br/> Items in trash are deleted forever after 30 days.',
       url: 'suite.drive.api.files.remove_or_restore',
       button: {
-        label: __('Move to Trash'),
+        label: 'Move to Trash',
         theme: 'red',
         variant: 'subtle',
       },

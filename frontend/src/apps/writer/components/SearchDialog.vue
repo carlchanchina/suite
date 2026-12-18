@@ -8,7 +8,7 @@
               variant="ghost"
               v-model="searching"
               type="text"
-              :placeholder="__('Search through documents...')"
+              placeholder="Search through documents..."
               @keydown="
                 (e) => {
                   if (e.key === 'Enter') {
@@ -22,7 +22,7 @@
               <template #prefix><LucideSearch class="size-4 text-ink-gray-6" /></template>
               <template #suffix v-if="searching">
                 <span class="text-ink-gray-5 text-xs flex items-center gap-1"
-                  ><KeyboardShortcut combo="Enter" /> {{ __("to search") }}</span
+                  ><KeyboardShortcut combo="Enter" /> to search</span
                 >
               </template>
             </TextInput>
@@ -69,7 +69,6 @@
 </template>
 
 <script setup lang="ts">
-import { translate as __ } from '@/boot/translation'
 import { ref, computed, watch } from 'vue'
 import { Dialog, TextInput, debounce } from 'frappe-ui'
 import { search } from '@/apps/writer/resources'

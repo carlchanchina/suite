@@ -4,14 +4,13 @@
     :get-entities="getFolderContents"
     :empty="{
       icon: LucideFolderClosed,
-      title: __('Nothing here'),
-      description: __('Add files to this folder.'),
+      title: 'Nothing here',
+      description: 'Add files to this folder.',
     }"
   />
 </template>
 
 <script setup>
-import { translate as __ } from '@/boot/translation'
 import GenericPage from '@/apps/drive/components/GenericPage.vue'
 import { watch, computed, onUnmounted } from 'vue'
 import { createResource } from 'frappe-ui'

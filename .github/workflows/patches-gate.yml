@@ -1,0 +1,38 @@
+name: Suite Patch Gate
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  patches:
+    name: PATCHES Manifest Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Test PATCHES validator
+        run: python -m unittest discover .github/scripts -p 'test_validate_patches.py'
+
+      - name: Validate PATCHES.yaml against the fork diff
+        run: python .github/scripts/validate_patches.py
+
+      - name: Validate i18n source patch manifest
+        run: python -m unittest suite.tests.test_zh_translations

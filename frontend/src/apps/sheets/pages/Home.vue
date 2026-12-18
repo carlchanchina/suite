@@ -31,11 +31,11 @@
              localStorage so the user's choice survives reloads. Uses two
              Frappe UI Buttons inside a thin segmented frame; the active
              one switches to `subtle` so it inverts against the row. -->
-        <div class="home-viewtoggle" role="tablist" :aria-label="__('View mode')">
+        <div class="home-viewtoggle" role="tablist" aria-label="View mode">
           <Button
             :variant="viewMode === 'list' ? 'subtle' : 'ghost'"
             size="sm" icon="lucide-list"
-            :tooltip="__('List view')"
+            tooltip="List view"
             role="tab"
             :aria-selected="viewMode === 'list'"
             @click="setViewMode('list')"
@@ -43,7 +43,7 @@
           <Button
             :variant="viewMode === 'grid' ? 'subtle' : 'ghost'"
             size="sm" icon="lucide-grid-2x2"
-            :tooltip="__('Grid view')"
+            tooltip="Grid view"
             role="tab"
             :aria-selected="viewMode === 'grid'"
             @click="setViewMode('grid')"
@@ -53,10 +53,10 @@
              from the New Sheet CTA so a nav item isn't styled as a peer action. -->
         <Dropdown :options="overflowActions">
           <template #default="{ open }">
-            <Button :variant="open ? 'subtle' : 'ghost'" size="sm" icon="lucide-ellipsis-vertical" :tooltip="__('More')" />
+            <Button :variant="open ? 'subtle' : 'ghost'" size="sm" icon="lucide-ellipsis-vertical" tooltip="More" />
           </template>
         </Dropdown>
-        <Button variant="solid" @click="newSheet()">{{ __("New Sheet") }}</Button>
+        <Button variant="solid" @click="newSheet()">New Sheet</Button>
       </div>
     </div>
 
@@ -73,7 +73,7 @@
           size="sm"
           class="home-search"
           v-model="searchQuery"
-          :placeholder="__('Search sheets…')"
+          placeholder="Search sheets…"
         >
           <template #prefix>
             <FeatherIcon name="search" class="home-search-icon" />
@@ -94,9 +94,9 @@
          "No sheets yet" block can't masquerade as a successful result. -->
     <div v-else-if="loadError" class="home-body">
       <div class="home-empty">
-        <p class="home-empty-title">{{ __("Couldn't load sheets") }}</p>
+        <p class="home-empty-title">Couldn't load sheets</p>
         <p class="home-empty-sub">{{ loadError }}</p>
-        <Button variant="subtle" @click="fetchSheets()">{{ __("Retry") }}</Button>
+        <Button variant="subtle" @click="fetchSheets()">Retry</Button>
       </div>
     </div>
 
@@ -112,9 +112,9 @@
             <rect x="25" y="25" width="13" height="13" rx="2" fill="#e2e2e2"/>
           </svg>
         </div>
-        <p class="home-empty-title">{{ __("No sheets yet") }}</p>
-        <p class="home-empty-sub">{{ __("Create one to get started") }}</p>
-        <Button variant="solid" @click="newSheet()">{{ __("New Sheet") }}</Button>
+        <p class="home-empty-title">No sheets yet</p>
+        <p class="home-empty-sub">Create one to get started</p>
+        <Button variant="solid" @click="newSheet()">New Sheet</Button>
       </div>
     </div>
 
@@ -124,7 +124,7 @@
       <div v-if="!sheets.length" class="home-empty">
         <p class="home-empty-title">{{ filteredEmptyState.title }}</p>
         <p class="home-empty-sub">{{ filteredEmptyState.description }}</p>
-        <Button v-if="filteredEmptyState.button" variant="solid" @click="newSheet()">{{ __("New Sheet") }}</Button>
+        <Button v-if="filteredEmptyState.button" variant="solid" @click="newSheet()">New Sheet</Button>
       </div>
       <template v-else>
       <div class="home-grid">
@@ -159,13 +159,13 @@
             <div class="home-card-info">
               <span class="home-card-title">{{ sheet.title }}</span>
               <span class="home-card-date">
-                <template v-if="!isOwnedByMe(sheet)">{{ __("Shared ·") }} </template>{{ formatDate(sheet.modified) }}
+                <template v-if="!isOwnedByMe(sheet)">Shared · </template>{{ formatDate(sheet.modified) }}
               </span>
             </div>
             <div class="home-card-menu" @click.stop>
               <Dropdown :options="cardActions(sheet)" align="end">
                 <template #default="{ open }">
-                  <Button :variant="open ? 'subtle' : 'ghost'" size="sm" icon="lucide-ellipsis-vertical" :tooltip="__('Actions')" />
+                  <Button :variant="open ? 'subtle' : 'ghost'" size="sm" icon="lucide-ellipsis-vertical" tooltip="Actions" />
                 </template>
               </Dropdown>
             </div>
@@ -178,7 +178,7 @@
           variant="subtle"
           :loading="loadingMore"
           @click="loadMore"
-        >{{ __("Load more") }}</Button>
+        >Load more</Button>
         <span class="home-count">{{ sheets.length }} of {{ total }}</span>
       </div>
       </template>
@@ -231,7 +231,7 @@
                   :variant="open ? 'subtle' : 'ghost'"
                   size="sm"
                   icon="lucide-ellipsis-vertical"
-                  :tooltip="__('Actions')"
+                  tooltip="Actions"
                 />
               </template>
             </Dropdown>
@@ -247,23 +247,23 @@
         </template>
       </ListView>
       <div v-if="sheets.length" class="flex items-center justify-end gap-3 border-t border-outline-gray-2 pt-2">
-        <Button v-if="sheets.length < total" :label="__('Load More')" :loading="loadingMore" @click="loadMore" />
+        <Button v-if="sheets.length < total" label="Load More" :loading="loadingMore" @click="loadMore" />
         <div class="flex items-center gap-1 text-base text-ink-gray-5">
-          <span>{{ sheets.length }}</span><span>{{ __("of") }}</span><span>{{ total }}</span>
+          <span>{{ sheets.length }}</span><span>of</span><span>{{ total }}</span>
         </div>
       </div>
       </div>
     </div>
 
     <!-- Rename dialog -->
-    <Dialog v-model:open="showRenameDialog" :title="__('Rename sheet')" size="sm">
+    <Dialog v-model:open="showRenameDialog" title="Rename sheet" size="sm">
       <template #default>
-        <FormControl v-model="renameValue" :label="__('New title')" :placeholder="__('Untitled Sheet')" @keydown.enter="confirmRename" />
+        <FormControl v-model="renameValue" label="New title" placeholder="Untitled Sheet" @keydown.enter="confirmRename" />
       </template>
       <template #actions>
         <div class="flex flex-row-reverse gap-2">
-          <Button variant="solid" :loading="renaming" @click="confirmRename">{{ __("Rename") }}</Button>
-          <Button @click="showRenameDialog = false">{{ __("Cancel") }}</Button>
+          <Button variant="solid" :loading="renaming" @click="confirmRename">Rename</Button>
+          <Button @click="showRenameDialog = false">Cancel</Button>
         </div>
       </template>
     </Dialog>
@@ -271,7 +271,7 @@
     <!-- Delete confirm dialog -->
     <Dialog
       v-model:open="showDeleteDialog"
-      :title="__('Move to trash?')"
+      title="Move to trash?"
       size="sm"
     >
       <template #default>
@@ -287,8 +287,8 @@
             theme="red"
             :loading="deleting"
             @click="doDelete"
-          >{{ __("Move to trash") }}</Button>
-          <Button @click="showDeleteDialog = false">{{ __("Cancel") }}</Button>
+          >Move to trash</Button>
+          <Button @click="showDeleteDialog = false">Cancel</Button>
         </div>
       </template>
     </Dialog>
@@ -296,7 +296,6 @@
 </template>
 
 <script setup>
-import { translate as __ } from '@/boot/translation'
 import { ref, computed, h, onMounted, onScopeDispose, watch } from 'vue'
 import {
   Avatar, Badge, Button, Dialog, Spinner, FormControl, Dropdown, TabButtons, debounce } from 'frappe-ui'
@@ -337,7 +336,7 @@ const brandMenuOptions = computed(() => [
       settingsMenuOption,
       themeMenuOption,
       ...(sessionStore.isLoggedIn
-        ? [{ label: __('Log out'), icon: 'lucide-log-out', onClick: () => sessionStore.logout.submit() }]
+        ? [{ label: 'Log out', icon: 'lucide-log-out', onClick: () => sessionStore.logout.submit() }]
         : []),
     ],
   },
@@ -354,7 +353,7 @@ function newSheet() {
 // Top-level overflow menu (the ⋮ next to New Sheet). Just Trash for now; this
 // is the home for future home-level destinations (Shared, Settings, …).
 const overflowActions = [
-  { label: __('Trash'), icon: 'lucide-trash-2', onClick: () => router.push({ name: 'sheets-trash' }) },
+  { label: 'Trash', icon: 'lucide-trash-2', onClick: () => router.push({ name: 'sheets-trash' }) },
 ]
 
 const unregisterPaletteGroups = root.registerPaletteGroups('sheets-home', [
@@ -362,7 +361,7 @@ const unregisterPaletteGroups = root.registerPaletteGroups('sheets-home', [
     commands: [
       {
         id: 'sheets-new-sheet',
-        label: __('New sheet'),
+        label: 'New sheet',
         enterHint: 'create sheet',
         icon: 'lucide-plus',
         keywords: ['create', 'spreadsheet'],
@@ -449,7 +448,7 @@ function ownerInitials(sheet) {
 // Dropdown trigger directly.
 const listColumns = [
   {
-    label: __('Name'),
+    label: 'Name',
     key: 'title',
     width: 3,
     prefix: () =>
@@ -459,7 +458,7 @@ const listColumns = [
       }),
   },
   {
-    label: __('Owner'),
+    label: 'Owner',
     key: 'owner',
     width: 1,
     getLabel: ({ row }) => shortOwner(row),
@@ -467,7 +466,7 @@ const listColumns = [
       h(Avatar, { label: ownerInitials(row), size: 'xs', shape: 'circle' }),
   },
   {
-    label: __('Last Modified'),
+    label: 'Last Modified',
     key: 'modified',
     width: 1,
     getLabel: ({ row }) => formatDate(row.modified),
@@ -476,9 +475,9 @@ const listColumns = [
 ]
 
 const ownerTabs = [
-  { label: __('All'), value: 'all' },
-  { label: __('My sheets'), value: 'mine' },
-  { label: __('Shared with me'), value: 'shared' },
+  { label: 'All', value: 'all' },
+  { label: 'My sheets', value: 'mine' },
+  { label: 'Shared with me', value: 'shared' },
 ]
 
 // The direction a column sorts by when it first becomes active: dates read
@@ -506,18 +505,18 @@ const isTrueEmpty = computed(
 const filteredEmptyState = computed(() => {
   const q = searchQuery.value.trim()
   if (q) {
-    return { title: __('No matches for "{0}"', [q]), description: __('Try a different name.') }
+    return { title: __('No matches for "{0}"', [q]), description: 'Try a different name.' }
   }
   if (ownerTab.value === 'shared') {
     return {
-      title: __('Nothing shared with you yet'),
-      description: __('Sheets others share with you show up here.'),
+      title: 'Nothing shared with you yet',
+      description: 'Sheets others share with you show up here.',
     }
   }
   return {
-    title: __("You don't own any sheets yet"),
-    description: __('Create one to get started.'),
-    button: { label: __('New Sheet'), variant: 'solid', onClick: () => newSheet() },
+    title: "You don't own any sheets yet",
+    description: 'Create one to get started.',
+    button: { label: 'New Sheet', variant: 'solid', onClick: () => newSheet() },
   }
 })
 
@@ -561,11 +560,11 @@ watch(
 function cardActions(sheet) {
   const actions = []
   if (isOwnedByMe(sheet)) {
-    actions.push({ label: __('Rename'), icon: 'lucide-edit-2', onClick: () => openRenameDialog(sheet) })
+    actions.push({ label: 'Rename', icon: 'lucide-edit-2', onClick: () => openRenameDialog(sheet) })
   }
-  actions.push({ label: __('Duplicate'), icon: 'lucide-copy', onClick: () => duplicate(sheet) })
+  actions.push({ label: 'Duplicate', icon: 'lucide-copy', onClick: () => duplicate(sheet) })
   if (isOwnedByMe(sheet)) {
-    actions.push({ label: __('Delete'), icon: 'lucide-trash-2', onClick: () => confirmDelete(sheet) })
+    actions.push({ label: 'Delete', icon: 'lucide-trash-2', onClick: () => confirmDelete(sheet) })
   }
   return actions
 }
@@ -614,13 +613,13 @@ async function fetchSheets({ append = false, background = false } = {}) {
     console.error('list_sheets failed:', err)
     if (append || background) {
       // Keep what's already on screen; surface the failure via the badge.
-      _flashError(err?.message || (append ? __('Load more failed') : __('Could not sort sheets')))
+      _flashError(err?.message || (append ? 'Load more failed' : 'Could not sort sheets'))
     } else {
       // A failed reset must not leave the previous filter's rows rendered
       // under the new tab/sort/search — clear and show the error surface.
       sheets.value = []
       total.value = 0
-      loadError.value = err?.message || __('Something went wrong. Check your connection and retry.')
+      loadError.value = err?.message || 'Something went wrong. Check your connection and retry.'
     }
   } finally {
     if (token === reqToken) {
@@ -662,7 +661,7 @@ async function doDelete() {
     showDeleteDialog.value = false
   } catch (err) {
     console.error('Delete failed:', err)
-    _flashError(err?.message || __('Delete failed'))
+    _flashError(err?.message || 'Delete failed')
   } finally {
     deleting.value = false
   }
@@ -698,7 +697,7 @@ async function duplicate(sheet) {
     // Surface the failure instead of silently swallowing — keeps "nothing
     // happened" from being indistinguishable from server errors.
     console.error('Duplicate failed:', err)
-    _flashError(err?.message || __('Duplicate failed'))
+    _flashError(err?.message || 'Duplicate failed')
   }
 }
 </script>

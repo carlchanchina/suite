@@ -1,4 +1,3 @@
-import { translate as __ } from '@/boot/translation'
 import { ref }          from 'vue'
 import { parseCellId }  from '../../utils/cells.js'
 import { unpackSheet }  from '../../utils/sheet-codec.js'
@@ -222,7 +221,7 @@ export function useVersionHistory({
       history.push()
       await _refreshVersions()
     } catch (err) {
-      vhError.value = err.message || __('Restore failed')
+      vhError.value = err.message || 'Restore failed'
     } finally {
       vhRestoring.value = false
     }
@@ -281,7 +280,7 @@ export function useVersionHistory({
       history.push()
       await _refreshVersions()
     } catch (err) {
-      vhError.value = err.message || __('Restore failed')
+      vhError.value = err.message || 'Restore failed'
     } finally {
       vhRestoring.value = false
     }

@@ -4,6 +4,8 @@ import path from "node:path"
 import vue from "@vitejs/plugin-vue"
 import { defineConfig } from "vitest/config"
 
+import { i18nPatchesPlugin } from "./scripts/i18n-patches-plugin"
+
 /**
  * node_modules is allowed through its REAL path, not `${__dirname}/node_modules`.
  *
@@ -25,7 +27,7 @@ const nodeModulesDir = (() => {
 })()
 
 export default defineConfig({
-	plugins: [vue()],
+	plugins: [i18nPatchesPlugin(path.resolve(__dirname, "..")), vue()],
 	resolve: {
 		alias: {
 			"@": path.resolve(__dirname, "src"),

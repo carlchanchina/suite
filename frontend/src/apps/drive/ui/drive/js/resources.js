@@ -1,4 +1,3 @@
-import { translate as __ } from '@/boot/translation'
 import { createResource, toast } from 'frappe-ui'
 import { openEntity } from './utils'
 
@@ -14,13 +13,13 @@ export const move = createResource({
   onSuccess(data) {
     toast.success('Moved to ' + data.file_name, {
       action: {
-        label: __('Go to folder'),
+        label: 'Go to folder',
         onClick: () => openEntity({ name: data.name, is_folder: true }),
       },
     })
   },
   onError() {
-    toast.error(__('Could not move this file.'))
+    toast.error('Could not move this file.')
   },
 })
 
@@ -56,6 +55,6 @@ export const rename = createResource({
     }
   },
   onError(error) {
-    toast.error(error.messages?.at(-1) || __('Could not rename this file.'))
+    toast.error(error.messages?.at(-1) || 'Could not rename this file.')
   },
 })

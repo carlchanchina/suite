@@ -4,10 +4,10 @@
       v-model="onlyUnread"
       :options="[
         {
-          label: __('Unread'),
+          label: 'Unread',
           value: true,
         },
-        { label: __('All'), value: false },
+        { label: 'All', value: false },
       ]"
     />
     <div class="flex items-center gap-2">
@@ -59,12 +59,11 @@
   <NoFilesSection
     v-else
     :icon="LucideInbox"
-    :title="__('No notifications')"
+    title="No notifications"
     description="Updates about your files will show up here."
   />
 </template>
 <script setup>
-import { translate as __ } from '@/boot/translation'
 import { ref, watch } from 'vue'
 import { formatTimeAgo } from '@vueuse/core'
 import { createResource, Avatar, TabButtons, Button } from 'frappe-ui'

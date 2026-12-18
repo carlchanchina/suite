@@ -9,7 +9,7 @@ from zipfile import ZipFile
 import pymupdf as fitz
 import requests
 
-from suite.drive.stirling_pdf.engine import (
+from suite.drive.extensions.pdf.engine import (
     Client,
     EngineError,
     operation_request,
@@ -146,7 +146,7 @@ class TestDrivePDFPermissions(TestCase):
         from types import SimpleNamespace
         from unittest.mock import patch
 
-        from suite.drive.api import stirling_pdf as service
+        from suite.drive.extensions.pdf import service
 
         self.service = service
         self.fake = SimpleNamespace(
@@ -289,7 +289,7 @@ class TestDrivePDFStorage(TestCase):
         from types import SimpleNamespace
         from unittest.mock import patch
 
-        from suite.drive.api import stirling_pdf as service
+        from suite.drive.extensions.pdf import service
         from suite.drive.utils.files import FileManager, storage_key
 
         original = pdf("FICTIONAL SOURCE - NEVER OVERWRITE")
@@ -399,7 +399,7 @@ class TestPDFJobWorker(TestCase):
         from types import SimpleNamespace
         from unittest.mock import patch
 
-        from suite.drive.api import stirling_pdf as service
+        from suite.drive.extensions.pdf import service
 
         job = SimpleNamespace(
             name="job-1",

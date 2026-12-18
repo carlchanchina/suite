@@ -20,13 +20,12 @@
         </div>
         <div class="text-xs text-ink-gray-6">Edited {{ item.relativeModified }}</div>
       </button>
-      <span v-if="loading" class="text-xs text-ink-gray-5 p-1">{{ __("Loading...") }}</span>
+      <span v-if="loading" class="text-xs text-ink-gray-5 p-1">Loading...</span>
     </div>
   </div>
 </template>
 
 <script>
-import { translate as __ } from '@/boot/translation'
 export default {
   props: {
     items: {

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { translate as __ } from '@/boot/translation'
 import { computed, h, nextTick, ref, useTemplateRef } from 'vue'
 import {
   TagsInputRoot,
@@ -45,7 +44,7 @@ const filteredOptions = computed(() => {
     {
       type: 'custom',
       key: 'add-email',
-      label: __('Add email'),
+      label: 'Add email',
       // enabled once the typed text becomes a valid email
       disabled: !isEmail(query.value),
       condition: ({ query }: { query: string }) => {
@@ -132,7 +131,7 @@ function removeTag(tag: string) {
         @update:modelValue="addTag"
         :open-on-click="false"
         variant="ghost"
-        :empty-text="__('No users found')"
+        empty-text="No users found"
         @update:query="query = $event"
       >
         <template #item-label="{ item, query: typed }">

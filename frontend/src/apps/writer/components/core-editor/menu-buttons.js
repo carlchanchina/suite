@@ -1,4 +1,3 @@
-import { translate as __ } from '@/boot/translation'
 import { h, defineAsyncComponent } from 'vue'
 import ManageFont from '@/apps/writer/components/ManageFont.vue'
 import DropdownMenuGroup from '@/apps/writer/components/core-editor/DropdownMenuGroup.vue'
@@ -40,7 +39,7 @@ const SpacingDialogAsync = defineAsyncComponent(() =>
 )
 
 const Underline = {
-  label: __('Underline'),
+  label: 'Underline',
   icon: 'lucide-underline',
   action: (e) => e.chain().focus().toggleUnderline().run(),
   isActive: (e) => e.isActive('underline'),
@@ -48,28 +47,28 @@ const Underline = {
 }
 
 const TaskListItem = {
-  label: __('Task List'),
+  label: 'Task List',
   icon: 'lucide-list-checks',
   action: (e) => e.chain().focus().toggleTaskList().run(),
   isActive: (e) => e.isActive('taskList'),
 }
 
 const TableOfContentsItem = {
-  label: __('Table of Contents'),
+  label: 'Table of Contents',
   icon: 'lucide-table-of-contents',
   action: (e) => { e.commands.insertTableOfContentsNode(); return true },
   isAvailable: (e) => typeof e.commands.insertTableOfContentsNode === 'function',
 }
 
 const DedentList = {
-  label: __('Dedent'),
+  label: 'Dedent',
   icon: 'lucide-indent-decrease',
   action: (e) => e.chain().focus().liftListItem('listItem').run(),
   isAvailable: (e) => e.can().liftListItem('listItem'),
 }
 
 const IndentList = {
-  label: __('Indent'),
+  label: 'Indent',
   icon: 'lucide-indent-increase',
   action: (e) => e.chain().focus().sinkListItem('listItem').run(),
   isAvailable: (e) => e.can().sinkListItem('listItem'),
@@ -77,51 +76,51 @@ const IndentList = {
 
 // Dropdown group items
 const headingItems = [
-  { ...Paragraph, label: __('Paragraph') },
-  { ...H1, label: __('Heading 1') },
-  { ...H2, label: __('Heading 2') },
-  { ...H3, label: __('Heading 3') },
-  { ...H4, label: __('Heading 4') },
+  { ...Paragraph, label: 'Paragraph' },
+  { ...H1, label: 'Heading 1' },
+  { ...H2, label: 'Heading 2' },
+  { ...H3, label: 'Heading 3' },
+  { ...H4, label: 'Heading 4' },
 ]
 const alignItems = [
-  { ...AlignLeft, label: __('Align Left') },
-  { ...AlignCenter, label: __('Align Center') },
-  { ...AlignRight, label: __('Align Right') },
+  { ...AlignLeft, label: 'Align Left' },
+  { ...AlignCenter, label: 'Align Center' },
+  { ...AlignRight, label: 'Align Right' },
 ]
 
 export function buildMenuButtons({ editor, settings, isPainting, openSettings }) {
   return [
     // Heading type selector — dropdown group
     {
-      label: __('Heading'),
+      label: 'Heading',
       icon: LucideHeading,
       component: h(DropdownMenuGroup, {
         items: headingItems,
         defaultIcon: LucideHeading,
-        defaultLabel: __('Heading'),
+        defaultLabel: 'Heading',
       }),
       action: () => {},
     },
     Separator,
-    { ...Bold, label: __('Bold') },
-    { ...Italic, label: __('Italic') },
+    { ...Bold, label: 'Bold' },
+    { ...Italic, label: 'Italic' },
     Underline,
-    { ...Strike, label: __('Strike') },
-    { ...InsertLink, label: __('Link') },
-    { ...FontColor, label: __('Font Color') },
+    { ...Strike, label: 'Strike' },
+    { ...InsertLink, label: 'Link' },
+    { ...FontColor, label: 'Font Color' },
     // Alignment — dropdown group
     {
-      label: __('Align'),
+      label: 'Align',
       icon: LucideAlignLeft,
       component: h(DropdownMenuGroup, {
         items: alignItems,
         defaultIcon: LucideAlignLeft,
-        defaultLabel: __('Align'),
+        defaultLabel: 'Align',
       }),
       action: () => {},
     },
     {
-      label: __('Paint Styles'),
+      label: 'Paint Styles',
       icon: LucidePaintRoller,
       isActive: () => isPainting.value,
       action: (e) => {
@@ -130,7 +129,7 @@ export function buildMenuButtons({ editor, settings, isPainting, openSettings })
       },
     },
     {
-      label: __('Clear formatting'),
+      label: 'Clear formatting',
       icon: LucideBrushCleaning,
       isActive: () => false,
       action: (e) => {
@@ -141,7 +140,7 @@ export function buildMenuButtons({ editor, settings, isPainting, openSettings })
     },
     Separator,
     {
-      label: __('FontOptions'),
+      label: 'FontOptions',
       component: h(ManageFont, {
         editor,
         font_size: +settings.font_size || 15,
@@ -150,26 +149,26 @@ export function buildMenuButtons({ editor, settings, isPainting, openSettings })
       action: () => {},
     },
     Separator,
-    { ...BulletList, label: __('Bullet List') },
-    { ...OrderedList, label: __('Ordered List') },
+    { ...BulletList, label: 'Bullet List' },
+    { ...OrderedList, label: 'Ordered List' },
     TaskListItem,
-    { ...Blockquote, label: __('Blockquote') },
-    { ...InlineCode, label: __('Code') },
+    { ...Blockquote, label: 'Blockquote' },
+    { ...InlineCode, label: 'Code' },
     Separator,
-    { ...InsertImage, label: __('Image / Gallery') },
-    { ...InsertVideo, label: __('Video') },
-    { ...InsertIframe, label: __('Embed') },
+    { ...InsertImage, label: 'Image / Gallery' },
+    { ...InsertVideo, label: 'Video' },
+    { ...InsertIframe, label: 'Embed' },
     Separator,
-    { ...InsertTable, label: __('Table') },
+    { ...InsertTable, label: 'Table' },
     TableOfContentsItem,
     Separator,
     {
-      label: __('Page Break'),
+      label: 'Page Break',
       icon: LucideForm,
       action: (e) => e.commands.setPageBreak(),
     },
     {
-      label: __('Custom Spacing'),
+      label: 'Custom Spacing',
       icon: LucideAlignVerticalSpacingAround,
       component: h(SpacingDialogAsync, {
         settings,
@@ -180,7 +179,7 @@ export function buildMenuButtons({ editor, settings, isPainting, openSettings })
     },
     {
       icon: LucideSettings,
-      label: __('Settings'),
+      label: 'Settings',
       action: openSettings,
     },
     Separator,

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { translate as __ } from '@/boot/translation'
 import { computed, onScopeDispose, provide } from 'vue'
 import { FrappeUIProvider } from 'frappe-ui'
 import { useRoute, useRouter } from 'vue-router'
@@ -36,7 +35,7 @@ const unregisterPaletteGroups = useRootStore().registerPaletteGroups('writer-lay
       commands: [
         {
           id: 'writer-new-document',
-          label: __('New document'),
+          label: 'New document',
           enterHint: 'create document',
           icon: 'lucide-plus',
           keywords: ['create', 'writer'],

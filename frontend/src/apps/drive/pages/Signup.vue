@@ -22,7 +22,7 @@
             <form class="flex flex-col gap-4">
               <FormControl
                 v-model="email"
-                :label="__('Email')"
+                label="Email"
                 type="email"
                 placeholder="johndoe@mail.com"
                 autocomplete="email"
@@ -34,7 +34,7 @@
                 <div class="flex gap-4">
                   <FormControl
                     v-model="first_name"
-                    :label="__('First Name')"
+                    label="First Name"
                     type="text"
                     placeholder="Robin"
                     autocomplete="off"
@@ -42,7 +42,7 @@
                   />
                   <FormControl
                     v-model="last_name"
-                    :label="__('Last Name')"
+                    label="Last Name"
                     type="text"
                     placeholder="Hood"
                     autocomplete="off"
@@ -50,14 +50,14 @@
                 </div>
                 <FormControl
                   v-model="password"
-                  :label="__('Password')"
+                  label="Password"
                   type="password"
                   autocomplete="new-password"
                   required
                 />
                 <FormControl
                   v-model="confirm_password"
-                  :label="__('Confirm Password')"
+                  label="Confirm Password"
                   type="password"
                   autocomplete="new-password"
                   required
@@ -70,7 +70,7 @@
                       class="text-ink-gray-9 underline"
                       href="https://frappecloud.com/policies"
                       target="_blank"
-                    >{{ __("Terms and Policies") }}</a>
+                    >Terms and Policies</a>
                   </span>
                 </label>
                 <ErrorMessage
@@ -94,7 +94,7 @@
               <template v-else-if="otpRequested">
                 <FormControl
                   v-model="otp"
-                  :label="__('Verification code')"
+                  label="Verification code"
                   type="text"
                   placeholder="123456"
                   :disabled="verifyOTP.loading"
@@ -153,7 +153,7 @@
 
             <p class="mt-4 text-center text-xs text-ink-gray-6">
               Already have an account?
-              <a class="text-ink-gray-9 hover:underline" :href="loginUrl">{{ __("Log in") }}</a>
+              <a class="text-ink-gray-9 hover:underline" :href="loginUrl">Log in</a>
             </p>
           </div>
         </div>
@@ -163,7 +163,6 @@
 </template>
 
 <script setup>
-import { translate as __ } from '@/boot/translation'
 import { createResource, ErrorMessage, FormControl, Button } from "frappe-ui"
 import { ref, onMounted, computed } from "vue"
 import FrappeDriveLogo from "@/apps/drive/components/FrappeDriveLogo.vue"
@@ -230,7 +229,7 @@ const sendOTP = createResource({
     otpRequested.value = true
     otpResendCountdown.value = 30
     account_request.value = data.message || data
-    toast(__("Verification code sent to your email"))
+    toast("Verification code sent to your email")
   },
 })
 

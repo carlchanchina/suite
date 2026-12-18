@@ -3,9 +3,9 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-from suite.drive.api import pdf_edit
+from suite.drive.extensions.pdf import edit as pdf_edit
 from suite.drive.api.tests.test_stirling_pdf import pdf
-from suite.drive.stirling_pdf.engine import EngineError
+from suite.drive.extensions.pdf.engine import EngineError
 
 
 class TestPdfEdit(TestCase):

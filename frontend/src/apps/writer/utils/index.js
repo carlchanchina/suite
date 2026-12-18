@@ -1,4 +1,3 @@
-import { translate as __ } from '@/boot/translation'
 import router from '@/apps/writer/router'
 
 import { formatSize } from '@/apps/writer/utils/format'
@@ -435,7 +434,7 @@ export function downloadZippedHTML(editor, foldername, settings = {}) {
     {
       loading: 'Preparing download...',
       success: 'Download completed!',
-      error: __('Download failed'),
+      error: 'Download failed',
     },
   )
 }

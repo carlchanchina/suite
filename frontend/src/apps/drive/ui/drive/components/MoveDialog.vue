@@ -53,7 +53,7 @@
                           node.children.push({
                             parent: node.value,
                             value: null,
-                            label: __('New folder'),
+                            label: 'New folder',
                           })
                           if (!expanded) toggle()
                         }
@@ -82,7 +82,7 @@
         </Tabs>
         <div class="flex items-center justify-between border-t border-outline-gray-1 pt-4">
           <div class="flex items-center my-auto justify-start">
-            <p class="text-sm text-ink-gray-5 pr-1 shrink-0">{{ __("Moving to:") }}</p>
+            <p class="text-sm text-ink-gray-5 pr-1 shrink-0">Moving to:</p>
             <Dropdown v-if="dropDownBreadcrumbs.length" class="h-7" :options="dropDownBreadcrumbs">
               <Button variant="ghost">
                 <LucideEllipsis class="size-3.5" />
@@ -124,7 +124,6 @@
   </Dialog>
 </template>
 <script setup>
-import { translate as __ } from '@/boot/translation'
 import { watch, computed, h, ref, reactive } from 'vue'
 
 import {
@@ -182,7 +181,7 @@ function lastMoveParent() {
 }
 const tree = reactive({
   name: '',
-  label: __('Home'),
+  label: 'Home',
   children: [],
   options: {
     isCollapsed: true,
@@ -195,8 +194,8 @@ const breadcrumbs = ref([{ name: '', file_name: 'Home' }])
 
 // iconLeft, not icon: `icon` makes an icon-only trigger and drops the label.
 const tabs = computed(() => [
-  { label: __('Home'), value: 'home', iconLeft: h(LucideHome, { class: 'size-4' }) },
-  { label: __('Site'), value: 'site', iconLeft: h(LucideBuilding2, { class: 'size-4' }) },
+  { label: 'Home', value: 'home', iconLeft: h(LucideHome, { class: 'size-4' }) },
+  { label: 'Site', value: 'site', iconLeft: h(LucideBuilding2, { class: 'size-4' }) },
 ])
 
 const folderContents = createResource({
@@ -311,7 +310,7 @@ const createFolder = createResource({
     createdNode.value = null
   },
   onError() {
-    toast.error(__('There is already a folder with this name here.'))
+    toast.error('There is already a folder with this name here.')
   },
 })
 

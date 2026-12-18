@@ -5,9 +5,9 @@ from unittest.mock import Mock, patch
 
 import pymupdf
 
-from suite.drive.api import pdf_workspace
-from suite.drive.stirling_pdf.engine import EngineError, operation_request
-from suite.drive.stirling_pdf.page_plan import combine_preview, edit_pages
+from suite.drive.extensions.pdf import workspace as pdf_workspace
+from suite.drive.extensions.pdf.engine import EngineError, operation_request
+from suite.drive.extensions.pdf.page_plan import combine_preview, edit_pages
 
 
 def sample_pdf():

@@ -20,14 +20,14 @@
       <!-- Page-specific primary actions (e.g. "convert to native" when a DOCX/XLSX is open). -->
       <slot name="actions" />
       <template v-if="!isLoggedIn && !inIframe">
-        <Button variant="outline" @click="redirectLogin">{{ __("Sign In") }}</Button>
-        <Button class="hidden md:block" variant="solid" :label="__('Try out Drive')"
+        <Button variant="outline" @click="redirectLogin">Sign In</Button>
+        <Button class="hidden md:block" variant="solid" label="Try out Drive"
           @click="open('https://frappecloud.com/dashboard/signup?product=drive')" />
       </template>
       <Dropdown v-else-if="defaultActions" :options="defaultActions" align="end" :button="{
         variant: 'ghost',
         icon: LucideMoreHorizontal,
-        label: __('Entity actions'),
+        label: 'Entity actions',
       }" />
       <Dropdown v-if="
         ['drive-Folder', 'drive-Home'].includes($route.name) &&
@@ -39,11 +39,11 @@
       " :button="{
           variant: 'solid',
           id: 'create-button',
-          label: __('Create'),
+          label: 'Create',
           iconLeft: h(LucidePlus, { class: 'size-4' }),
         }" :options="newEntityOptions" align="end" />
       <Button v-else-if="$route.name === 'drive-Documents' || $route.name === 'drive-Presentations'" id="create-button"
-        :label="__('Create')" variant="solid" :icon-left="h(LucidePlus, { class: 'size-4' })"
+        label="Create" variant="solid" :icon-left="h(LucidePlus, { class: 'size-4' })"
         @click="newExternal($route.name === 'drive-Documents' ? 'Document' : 'Presentation')" />
       <Button v-if="button" :disabled="!button.entities.data?.length" :theme="button.theme || 'gray'"
         @click="button.onClick">
@@ -57,7 +57,6 @@
   </nav>
 </template>
 <script setup>
-import { translate as __ } from '@/boot/translation'
 import EntityDialogs from '@/apps/drive/components/EntityDialogs.vue'
 import { Button, Dropdown } from 'frappe-ui'
 import EditableBreadcrumbs from '@/apps/drive/components/EditableBreadcrumbs.vue'
@@ -342,32 +341,32 @@ const button = computed(() => possibleButtons.find((k) => k.route == route.name)
 
 const newEntityOptions = computed(() => [
   {
-    group: __('Create'),
+    group: 'Create',
     options: dynamicList([
       {
-        label: __('Document'),
+        label: 'Document',
         icon: LucideFilePlus2,
         onClick: () => newExternal('Document'),
       },
       {
-        label: __('Presentation'),
+        label: 'Presentation',
         icon: LucideGalleryVerticalEnd,
         onClick: () => newExternal('Presentation'),
         cond: isPrivate.value && apps.data?.find?.((k) => k.name === 'slides'),
       },
       {
-        label: __('Spreadsheet'),
+        label: 'Spreadsheet',
         icon: LucideSheet,
         onClick: () => newExternal('Spreadsheet'),
         cond: isPrivate.value && apps.data?.find?.((k) => k.name === 'sheets'),
       },
       {
-        label: __('Folder'),
+        label: 'Folder',
         icon: LucideFolderPlus,
         onClick: () => openListDialog('f'),
       },
       {
-        label: __('Link'),
+        label: 'Link',
         icon: LucideLink,
         onClick: () => openListDialog('l'),
       },
@@ -377,12 +376,12 @@ const newEntityOptions = computed(() => [
     group: 'Upload',
     options: [
       {
-        label: __('Upload File'),
+        label: 'Upload File',
         icon: LucideFileUp,
         onClick: () => emitter.emit('uploadFile'),
       },
       {
-        label: __('Upload Folder'),
+        label: 'Upload Folder',
         icon: LucideFolderUp,
         onClick: () => emitter.emit('uploadFolder'),
       },

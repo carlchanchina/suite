@@ -40,7 +40,6 @@
   </FrappeUIProvider>
 </template>
 <script setup>
-import { translate as __ } from '@/boot/translation'
 import Sidebar from '@/apps/drive/components/Sidebar.vue'
 import FDialogs from '@/apps/drive/components/FDialogs.vue'
 import BottomBar from '@/apps/drive/components/BottomBar.vue'
@@ -80,7 +79,7 @@ const unregisterPaletteGroups = root.registerPaletteGroups('drive-layout', () =>
   const commands = [
     {
       id: 'drive-settings',
-      label: __('Settings'),
+      label: 'Settings',
       shortcut: 'Mod+Shift+Comma',
       enterHint: 'open settings',
       icon: 'lucide-settings',
@@ -95,19 +94,19 @@ const unregisterPaletteGroups = root.registerPaletteGroups('drive-layout', () =>
     commands.push(
       {
         id: 'drive-new-folder',
-        label: __('New folder'),
+        label: 'New folder',
         enterHint: 'create folder',
         icon: 'lucide-folder-plus',
-        description: __('Create in the current Drive folder'),
+        description: 'Create in the current Drive folder',
         keywords: ['create'],
         run: () => emitter.emit('newFolder'),
       },
       {
         id: 'drive-upload-file',
-        label: __('Upload file'),
+        label: 'Upload file',
         enterHint: 'upload file',
         icon: 'lucide-file-up',
-        description: __('Upload to the current Drive folder'),
+        description: 'Upload to the current Drive folder',
         keywords: ['create', 'add'],
         run: () => emitter.emit('uploadFile'),
       },

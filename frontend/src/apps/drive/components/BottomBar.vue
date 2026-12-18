@@ -11,7 +11,6 @@
   </MobileNav>
 </template>
 <script>
-import { translate as __ } from '@/boot/translation'
 import { MobileNav, MobileNavItem } from 'frappe-ui'
 import LucideClock from '~icons/lucide/clock'
 import LucideHome from '~icons/lucide/home'
@@ -28,19 +27,19 @@ export default {
       const first = getRootSection()
       return [
         {
-          label: __('Home'),
+          label: 'Home',
           route: { name: 'drive-Home' },
           icon: LucideHome,
           highlight: () => first.name === 'drive-Home',
         },
         {
-          label: __('Recents'),
+          label: 'Recents',
           route: { name: 'drive-Recents' },
           icon: LucideClock,
           highlight: () => first.name === 'drive-Recents',
         },
         {
-          label: __('Everyone'),
+          label: 'Everyone',
           route: rootInfo.data
             ? { name: 'drive-Folder', params: { entityName: rootInfo.data.root } }
             : { name: 'drive-Home' },
@@ -48,7 +47,7 @@ export default {
           highlight: () => first.name === rootInfo.data?.root,
         },
         {
-          label: __('Favourites'),
+          label: 'Favourites',
           route: { name: 'drive-Favourites' },
           icon: LucideStar,
           highlight: () => first.name === 'drive-Favourites',

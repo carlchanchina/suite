@@ -18,14 +18,14 @@
         () => {
           document.doc.settings.lock = null
           editor.commands.focus()
-          toast(__('Unlocked document temporarily.'))
+          toast('Unlocked document temporarily.')
         }
       " />
       <Button v-if="document.doc?.settings?.lock === null" :icon="LucideLockOpen" variant="outline" @click="
         () => {
           document.doc.settings.lock = true
           editor.commands.blur()
-          toast(__('Locked document.'))
+          toast('Locked document.')
         }
       " />
     </template>
@@ -67,7 +67,6 @@
 </template>
 
 <script setup>
-import { translate as __ } from '@/boot/translation'
 import Navbar from '@/apps/writer/components/Navbar.vue'
 import ErrorPage from '@/apps/writer/components/ErrorPage.vue'
 import {
@@ -157,7 +156,7 @@ const unregisterPaletteGroups = useRootStore().registerPaletteGroups(
         commands: [
           {
             id: 'writer-settings',
-            label: __('Document settings'),
+            label: 'Document settings',
             icon: 'lucide-settings',
             keywords: ['document', 'preferences'],
             run: () => (showSettings.value = true),
@@ -219,7 +218,7 @@ let toasted
 watch(isOldSchema, (v) => {
   if (document.value?.doc?.settings && file.doc.write && v && !toasted) {
     toast({
-      title: __('This document uses an old schema. Collaborative editing is disabled.'),
+      title: 'This document uses an old schema. Collaborative editing is disabled.',
       type: 'warning',
       duration: 8000,
     })
@@ -257,7 +256,7 @@ const stopImportWatch = watch(editor, async (ed) => {
     router.replace({ query: q })
   } catch (e) {
     console.error(e)
-    toast({ title: __('Failed to import the source document.'), type: 'error' })
+    toast({ title: 'Failed to import the source document.', type: 'error' })
   }
 })
 </script>

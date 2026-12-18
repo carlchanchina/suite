@@ -1,15 +1,14 @@
-import { translate as __ } from '@/boot/translation'
 import { dialog, call, toast } from 'frappe-ui'
 import { useTimeAgo } from '@vueuse/core'
 import { getTrash, toggleFav, clearRecent, clearTrash } from '@/apps/drive/resources/files.js'
 import { sortEntities } from '@/apps/drive/utils/files.js'
 
 function itemString(entities) {
-  return entities.length === 1 ? __('an item') : __('{0} items', [entities.length])
+  return entities.length === 1 ? 'an item' : __('{0} items', [entities.length])
 }
 
 function entityLabel(entities) {
-  return entities.length > 1 ? __('These items') : `"${entities[0].file_name}"`
+  return entities.length > 1 ? 'These items' : `"${entities[0].file_name}"`
 }
 
 function entityNames(entities) {
@@ -21,9 +20,9 @@ export function confirmRestore(entities, { onSuccess } = {}) {
   dialog.confirm({
     title: __('Restore {0}', [label]),
     message: __('{0} will be restored to {1}.', [entityLabel(entities),
-      entities.length === 1 ? __('its original location') : __('their original locations')
+      entities.length === 1 ? 'its original location' : 'their original locations'
     ]),
-    confirmLabel: __('Restore'),
+    confirmLabel: 'Restore',
     onConfirm: async () => {
       await call('suite.drive.api.files.remove_or_restore', {
         entity_names: entityNames(entities),
@@ -41,7 +40,7 @@ export function confirmRemove(entities, { onSuccess } = {}) {
   dialog.confirm({
     title: __('Move {0} to Trash', [label]),
     message: __('{0} will be moved to Trash. Items in trash are deleted forever after 30 days.', [entityLabel(entities)]),
-    confirmLabel: __('Move to Trash'),
+    confirmLabel: 'Move to Trash',
     theme: 'red',
     onConfirm: async () => {
       await call('suite.drive.api.files.remove_or_restore', {
@@ -71,7 +70,7 @@ export function confirmDeleteForever(entities, { onSuccess } = {}) {
   dialog.danger({
     title: __('Delete {0}', [label]),
     message: __('{0} will be deleted — you can no longer access it. This is an irreversible action.', [entityLabel(entities)]),
-    confirmLabel: __('Delete forever'),
+    confirmLabel: 'Delete forever',
     onConfirm: async () => {
       await call('suite.drive.api.files.delete_entities', {
         entity_names: entityNames(entities),
@@ -84,9 +83,9 @@ export function confirmDeleteForever(entities, { onSuccess } = {}) {
 
 export function confirmClearRecents() {
   dialog.confirm({
-    title: __('Are you sure?'),
-    message: __('All your recently viewed files will be cleared.'),
-    confirmLabel: __('Clear'),
+    title: 'Are you sure?',
+    message: 'All your recently viewed files will be cleared.',
+    confirmLabel: 'Clear',
     onConfirm: async () => {
       await clearRecent.submit()
     },
@@ -95,9 +94,9 @@ export function confirmClearRecents() {
 
 export function confirmClearFavourites() {
   dialog.confirm({
-    title: __('Are you sure?'),
-    message: __('All your favourite items will be cleared.'),
-    confirmLabel: __('Clear'),
+    title: 'Are you sure?',
+    message: 'All your favourite items will be cleared.',
+    confirmLabel: 'Clear',
     onConfirm: async () => {
       await toggleFav.submit()
     },
@@ -106,9 +105,9 @@ export function confirmClearFavourites() {
 
 export function confirmClearTrash() {
   dialog.danger({
-    title: __('Clear your Trash'),
-    message: __('All items in your Trash will be deleted forever. This is an irreversible process.'),
-    confirmLabel: __('Delete'),
+    title: 'Clear your Trash',
+    message: 'All items in your Trash will be deleted forever. This is an irreversible process.',
+    confirmLabel: 'Delete',
     onConfirm: async () => {
       await clearTrash.submit()
     },

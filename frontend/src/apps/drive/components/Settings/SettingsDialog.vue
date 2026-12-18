@@ -3,7 +3,6 @@
 </template>
 
 <script setup lang="ts">
-import { translate as __ } from '@/boot/translation'
 import { computed, markRaw, ref, watch } from 'vue'
 import {
   ChartBar,
@@ -33,16 +32,16 @@ if (!webdavConfig.data) webdavConfig.fetch()
 const groups = computed<SettingsGroup[]>(() => [
   {
     id: 'drive',
-    label: __('Drive'),
+    label: 'Drive',
     items: [
       {
-        label: __('Statistics'),
+        label: 'Statistics',
         value: 'statistics',
         icon: ChartBar,
         component: markRaw(StorageSettings),
       },
       {
-        label: __('External Access'),
+        label: 'External Access',
         value: 'webdav',
         icon: HardDrive,
         component: markRaw(WebDAVSettings),
@@ -51,7 +50,7 @@ const groups = computed<SettingsGroup[]>(() => [
       {
         // User-level preference: must stay visible to every Drive user, not
         // only to administrators (the Storage tab is admin-gated).
-        label: __('Office Conversion'),
+        label: 'Office Conversion',
         value: 'conversion',
         icon: RefreshCw,
         component: markRaw(OfficeConversionSettings),
@@ -60,11 +59,11 @@ const groups = computed<SettingsGroup[]>(() => [
   },
   {
     id: 'drive-administration',
-    label: __('Administration'),
+    label: 'Administration',
     condition: () => Boolean(isAdmin.data?.is_admin),
     items: [
       {
-        label: __('Storage'),
+        label: 'Storage',
         value: 'storage',
         icon: CloudCog,
         component: markRaw(BackendSettings),

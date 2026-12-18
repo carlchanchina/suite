@@ -12,7 +12,7 @@ from zipfile import ZipFile
 import jwt
 from werkzeug.wrappers import Request
 
-from suite.drive.api import onlyoffice
+from suite.drive.extensions.office import onlyoffice
 
 SECRET = "onlyoffice-unit-test-secret-at-least-32-bytes"
 

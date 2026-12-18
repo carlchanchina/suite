@@ -24,7 +24,6 @@
 </template>
 
 <script setup>
-import { translate as __ } from '@/boot/translation'
 import {
   Editor,
   EditorContent,
@@ -88,6 +87,6 @@ const bubbleItems = [
   InlineCode,
   Blockquote,
   Separator,
-  { type: 'group', label: __('List'), icon: 'lucide-list', items: [BulletList, OrderedList] },
+  { type: 'group', label: 'List', icon: 'lucide-list', items: [BulletList, OrderedList] },
 ]
 </script>
