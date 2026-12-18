@@ -16,6 +16,8 @@ interface SttManagerOptions {
 	sttServerUrl?: string;
 	/** Bearer token sent to the STT server, when it requires authentication */
 	sttApiKey?: string;
+	/** Optional model ID for OpenAI-compatible gateways (e.g. Pathway /openai/v1/realtime?model=...) */
+	sttModel?: string;
 	/** Use mock client in development when no STT server is configured */
 	allowMockFallback?: boolean;
 	sttClient?: ISttClient;
@@ -68,7 +70,7 @@ export class SttManager {
 		} else if (options.sttServerUrl) {
 			const url = options.sttServerUrl.trim();
 			loggers.stt.info('Using STT server: %s', url);
-			this.sttClient = new SttClient(url, options.sttApiKey);
+			this.sttClient = new SttClient(url, options.sttApiKey, options.sttModel);
 		} else if (options.allowMockFallback) {
 			loggers.stt.warn('No STT server URL configured. Using mock client.');
 			this.sttClient = new MockSttClient();

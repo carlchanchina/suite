@@ -36,6 +36,7 @@ export interface SFUConfig {
 	stt: {
 		serverUrl?: string;
 		apiKey?: string;
+		model?: string;
 		allowMockFallback: boolean;
 	};
 	logging: {
@@ -345,6 +346,7 @@ export function loadConfig(
 		stt: {
 			serverUrl: optional(env, 'STT_SERVER_URL'),
 			apiKey: optional(env, 'STT_API_KEY'),
+			model: optional(env, 'STT_MODEL'),
 			allowMockFallback: mode === 'development',
 		},
 		logging: { level: logLevel },

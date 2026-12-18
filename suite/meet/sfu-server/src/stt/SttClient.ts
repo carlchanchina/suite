@@ -104,6 +104,7 @@ function isRealtimeServerMessage(
 export class SttClient implements ISttClient {
 	private serverUrl: string;
 	private apiKey?: string;
+	private model?: string;
 	private available = false;
 	private supportsSessionPing = false;
 	private healthCheckInFlight = false;
@@ -113,9 +114,10 @@ export class SttClient implements ISttClient {
 	private readonly healthCheckIntervalMs = 10_000;
 	private destroyed = false;
 
-	constructor(serverUrl: string, apiKey?: string) {
+	constructor(serverUrl: string, apiKey?: string, model?: string) {
 		this.serverUrl = serverUrl.replace(/\/$/, '');
 		this.apiKey = apiKey?.trim() || undefined;
+		this.model = model?.trim() || undefined;
 		this.checkHealth();
 		this.startHealthCheckLoop();
 	}
@@ -135,13 +137,38 @@ export class SttClient implements ISttClient {
 			() => controller.abort(),
 			HEALTH_CHECK_TIMEOUT_MS,
 		);
-		fetch(`${this.serverUrl}/health`, {
+		const healthUrl = this.model
+			? `${this.serverUrl}/v1/models`
+			: `${this.serverUrl}/health`;
+		fetch(healthUrl, {
 			headers: this.authHeaders(),
 			signal: controller.signal,
 		})
-			.then((res) => {
+			.then(async (res) => {
 				if (this.destroyed) return;
-				if (res.ok) {
+				let healthy = res.ok;
+				if (healthy && this.model) {
+					try {
+						const body: unknown = await res.json();
+						if (
+							typeof body === 'object' &&
+							body !== null &&
+							'data' in body &&
+							Array.isArray(body.data)
+						) {
+							healthy = body.data.some(
+								(entry) =>
+									typeof entry === 'object' &&
+									entry !== null &&
+									'id' in entry &&
+									entry.id === this.model,
+							);
+						}
+					} catch {
+						// Non-JSON 200 OK from a custom proxy still counts as reachable.
+					}
+				}
+				if (healthy) {
 					this.supportsSessionPing =
 						res.headers?.get('X-STT-Session-Ping') === '1';
 					const recovered = !this.available;
@@ -225,6 +252,9 @@ export class SttClient implements ISttClient {
 		const wsBase = this.serverUrl
 			.replace(/^http:/, 'ws:')
 			.replace(/^https:/, 'wss:');
+		if (this.model) {
+			return `${wsBase}/v1/realtime?model=${encodeURIComponent(this.model)}`;
+		}
 		return `${wsBase}/v1/realtime`;
 	}
 }
