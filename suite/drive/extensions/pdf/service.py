@@ -28,6 +28,10 @@ from suite.drive.extensions.pdf.engine import OPERATIONS, Client, EngineError, o
 
 DOCTYPE = "Drive PDF Job"
 MAX_INPUTS = 20
+# Pass a dotted path (not the callable) to frappe.enqueue: RQ deserializes job
+# data before the worker enters the site context, so importing this module at
+# unpickle time would evaluate Drive's module-level frappe.qb.DocType calls.
+EXECUTE_JOB_METHOD = "suite.drive.extensions.pdf.service.execute_job"
 
 
 def _config():
@@ -225,7 +229,7 @@ def start_job(operation: str, source_ids, options=None, output_name: str = "", f
     )
     job.insert(ignore_permissions=True)
     frappe.enqueue(
-        execute_job,
+        EXECUTE_JOB_METHOD,
         queue="long",
         timeout=1200,
         enqueue_after_commit=True,

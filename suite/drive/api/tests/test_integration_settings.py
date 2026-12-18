@@ -2,9 +2,10 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import TestCase
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from suite.drive.api import integration_settings
+from suite.drive.patches import migrate_integration_settings
 
 
 class Settings(dict):
@@ -94,3 +95,148 @@ class TestDriveIntegrationSettings(TestCase):
             integration_settings.get_settings()
         with self.assertRaises(PermissionError):
             integration_settings.save_settings(onlyoffice_server_url="https://office.example")
+
+
+class FakeMigrationDB:
+    def __init__(self, old_values, current):
+        self.old_values = old_values
+        self.current = current
+        self.writes = []
+
+    def sql(self, query, params):
+        if "field IN %s" in query:
+            fields = params[1]
+            return [(field, value) for field, value in self.old_values.items() if field in fields]
+        field = params[1]
+        return [(self.old_values[field],)] if field in self.old_values else []
+
+    def get_single_value(self, doctype, field):
+        return self.current.get(field)
+
+    def set_single_value(self, doctype, field, value, update_modified=True):
+        self.current[field] = value
+        self.writes.append((field, value, update_modified))
+
+
+class TestMigrateIntegrationSettings(TestCase):
+    def run_migration(self, old_values, current, new_passwords=None, old_passwords=None):
+        self.db = FakeMigrationDB(old_values, current)
+
+        def decrypt(doctype, name, fieldname, raise_exception=False):
+            if doctype == migrate_integration_settings.NEW_DOCTYPE:
+                return (new_passwords or {}).get(fieldname)
+            return (old_passwords or {}).get(fieldname)
+
+        with (
+            patch.object(
+                migrate_integration_settings,
+                "frappe",
+                SimpleNamespace(db=self.db),
+            ),
+            patch.object(
+                migrate_integration_settings,
+                "get_decrypted_password",
+                side_effect=decrypt,
+            ),
+            patch.object(migrate_integration_settings, "set_encrypted_password") as store_password,
+        ):
+            migrate_integration_settings.execute()
+        return store_password
+
+    def test_copies_legacy_values_and_writes_password_masks(self):
+        current = {
+            "onlyoffice_server_url": "",
+            "stirling_pdf_enabled": 0,
+            "stirling_pdf_server_url": "",
+            "onlyoffice_jwt_secret": None,
+            "stirling_pdf_api_key": None,
+        }
+        store_password = self.run_migration(
+            old_values={
+                "onlyoffice_server_url": "http://office.old:8086",
+                "stirling_pdf_enabled": "1",
+                "stirling_pdf_server_url": "http://pdf.old:8081/",
+            },
+            current=current,
+            old_passwords={
+                "onlyoffice_jwt_secret": "jwt-secret",
+                "stirling_pdf_api_key": "stirling-key",
+            },
+        )
+        self.assertEqual(current["onlyoffice_server_url"], "http://office.old:8086")
+        self.assertEqual(current["stirling_pdf_enabled"], 1)
+        self.assertEqual(current["stirling_pdf_server_url"], "http://pdf.old:8081/")
+        self.assertEqual(current["onlyoffice_jwt_secret"], "*" * len("jwt-secret"))
+        self.assertEqual(current["stirling_pdf_api_key"], "*" * len("stirling-key"))
+        self.assertEqual(
+            store_password.call_args_list,
+            [
+                call(
+                    migrate_integration_settings.NEW_DOCTYPE,
+                    migrate_integration_settings.NEW_DOCTYPE,
+                    "jwt-secret",
+                    "onlyoffice_jwt_secret",
+                ),
+                call(
+                    migrate_integration_settings.NEW_DOCTYPE,
+                    migrate_integration_settings.NEW_DOCTYPE,
+                    "stirling-key",
+                    "stirling_pdf_api_key",
+                ),
+            ],
+        )
+
+    def test_preserves_new_values_and_repairs_missing_mask(self):
+        current = {
+            "onlyoffice_server_url": "http://office.new:8086",
+            "stirling_pdf_enabled": 1,
+            "stirling_pdf_server_url": "http://pdf.new:8081/",
+            "onlyoffice_jwt_secret": None,
+            "stirling_pdf_api_key": "****",
+        }
+        store_password = self.run_migration(
+            old_values={
+                "onlyoffice_server_url": "http://office.old:8086",
+                "stirling_pdf_enabled": "0",
+                "stirling_pdf_server_url": "http://pdf.old:8081/",
+            },
+            current=current,
+            new_passwords={
+                "onlyoffice_jwt_secret": "existing-jwt",
+                "stirling_pdf_api_key": "existing-key",
+            },
+            old_passwords={
+                "onlyoffice_jwt_secret": "stale-jwt",
+                "stirling_pdf_api_key": "stale-key",
+            },
+        )
+        self.assertEqual(current["onlyoffice_server_url"], "http://office.new:8086")
+        self.assertEqual(current["stirling_pdf_enabled"], 1)
+        self.assertEqual(current["stirling_pdf_server_url"], "http://pdf.new:8081/")
+        self.assertEqual(current["onlyoffice_jwt_secret"], "*" * len("existing-jwt"))
+        self.assertEqual(current["stirling_pdf_api_key"], "****")
+        store_password.assert_not_called()
+
+    def test_does_not_enable_from_legacy_zero_and_uses_raw_password_fallback(self):
+        current = {
+            "onlyoffice_server_url": "",
+            "stirling_pdf_enabled": 0,
+            "stirling_pdf_server_url": "",
+            "onlyoffice_jwt_secret": None,
+            "stirling_pdf_api_key": None,
+        }
+        store_password = self.run_migration(
+            old_values={
+                "stirling_pdf_enabled": "0",
+                "stirling_pdf_api_key": "raw-legacy-key",
+            },
+            current=current,
+        )
+        self.assertEqual(current["stirling_pdf_enabled"], 0)
+        self.assertEqual(current["stirling_pdf_api_key"], "*" * len("raw-legacy-key"))
+        store_password.assert_called_once_with(
+            migrate_integration_settings.NEW_DOCTYPE,
+            migrate_integration_settings.NEW_DOCTYPE,
+            "raw-legacy-key",
+            "stirling_pdf_api_key",
+        )

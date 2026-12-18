@@ -177,7 +177,7 @@ class TestDrivePDFPermissions(TestCase):
         self.folder = Mock(is_folder=True, status="Active")
         self.fake.get_doc.side_effect = lambda kind, name: self.file if name == "source-1" else self.folder
 
-    def test_queued_worker_receives_the_pdf_job_identifier(self):
+    def test_queued_worker_is_enqueued_by_dotted_path_and_receives_job_id(self):
         import inspect
         from unittest.mock import patch
 
@@ -199,7 +199,10 @@ class TestDrivePDFPermissions(TestCase):
         queued = enqueue_signature.bind(*call.args, **call.kwargs)
         worker_arguments = queued.arguments.get("kwargs", {})
         worker = queued.arguments["method"]
-        inspect.signature(worker).bind(**worker_arguments)
+        self.assertIsInstance(worker, str)
+        self.assertEqual(worker, self.service.EXECUTE_JOB_METHOD)
+        self.assertEqual(worker, "suite.drive.extensions.pdf.service.execute_job")
+        inspect.signature(self.service.execute_job).bind(**worker_arguments)
         self.assertIn("pdf-job-1", worker_arguments.values())
 
     def test_no_read_permission_denied_before_loading_source(self):
