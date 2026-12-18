@@ -1267,3 +1267,72 @@ def patch(value, name: str) -> dict:
 
 def _refuse(name: str) -> None:
     frappe.throw(_("Drive argument {0} is invalid").format(name), frappe.ValidationError)
+
+
+class IntegrationSettingsShape(TypedDict):
+    """ONLYOFFICE and Stirling-PDF settings visible to a Drive admin."""
+
+    onlyoffice_server_url: str
+    onlyoffice_jwt_secret: str
+    stirling_pdf_enabled: bool
+    stirling_pdf_server_url: str
+    stirling_pdf_api_key: str
+    stirling_pdf_api_key_configured: bool
+
+
+class IntegrationSettingsPatch(TypedDict, total=False):
+    """The subset of integration settings a save request may update."""
+
+    onlyoffice_server_url: str
+    onlyoffice_jwt_secret: str
+    stirling_pdf_enabled: bool | int
+    stirling_pdf_server_url: str
+    stirling_pdf_api_key: str
+
+
+class Saved(TypedDict):
+    saved: bool
+
+
+class StirlingHealth(TypedDict):
+    version: str
+    status: str
+
+
+class PdfCapabilities(TypedDict):
+    enabled: bool
+
+
+class PdfJobRequest(TypedDict):
+    operation: str
+    source_ids: str
+    output_name: NotRequired[str]
+    folder: NotRequired[str]
+    options: NotRequired[str]
+
+
+class PdfJobStarted(TypedDict):
+    name: str
+    status: str
+
+
+class PdfJobOutput(TypedDict):
+    name: str
+    file_name: str
+
+
+class PdfJobShape(TypedDict):
+    name: str
+    status: str
+    error: str | None
+    outputs: list[PdfJobOutput]
+
+
+class OnlyOfficeConfigQuery(TypedDict, total=False):
+    entity_name: str
+    editor_type: str
+
+
+class OnlyOfficeConfigShape(TypedDict):
+    serverUrl: str
+    config: dict

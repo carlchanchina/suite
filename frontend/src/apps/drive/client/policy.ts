@@ -149,6 +149,9 @@ export const mutationEffects = new Map<string, Effects | 'none'>(
         },
       },
     },
+    integrations_update: 'none',
+    integrations_test: 'none',
+    pdf_start_job: 'none',
     site_settings_patch: {
       invalidates: ['site_settings_get', 'settings_get', 'webdav_get'],
       optimisticReads: {

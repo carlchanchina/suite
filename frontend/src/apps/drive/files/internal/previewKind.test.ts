@@ -49,14 +49,23 @@ describe('preview kind', () => {
     expect(file('renamed.pdf', 'application/zip')).toEqual({ kind: 'none' })
   })
 
-  it("shows other files' preview image, or nothing", () => {
+  it('opens Office documents in the office editor', () => {
     expect(
       file(
         'deck.pptx',
         'application/vnd.openxmlformats-officedocument.presentationml.presentation',
         true,
       ),
-    ).toEqual({ kind: 'image' })
+    ).toEqual({ kind: 'office' })
+    expect(file('report.DOCX', 'application/octet-stream')).toEqual({ kind: 'office' })
+    expect(
+      file('sheet.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+    ).toEqual({ kind: 'office' })
+    expect(file('legacy.xls', 'application/vnd.ms-excel')).toEqual({ kind: 'office' })
+  })
+
+  it("shows other files' preview image, or nothing", () => {
+    expect(file('scan.bin', 'application/octet-stream', true)).toEqual({ kind: 'image' })
     expect(file('archive.zip', 'application/zip')).toEqual({ kind: 'none' })
     expect(file('blob.constructor', 'application/octet-stream')).toEqual({ kind: 'none' })
   })

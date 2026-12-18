@@ -19,6 +19,12 @@ import type {
   GrantPatchOutput,
   GrantRotateInput,
   GrantRotateOutput,
+  IntegrationsGetInput,
+  IntegrationsGetOutput,
+  IntegrationsTestInput,
+  IntegrationsTestOutput,
+  IntegrationsUpdateInput,
+  IntegrationsUpdateOutput,
   LinkUnlockInput,
   LinkUnlockOutput,
   NodeActivityInput,
@@ -103,6 +109,14 @@ import type {
   NotificationsReadNotificationNamesOutput,
   NotificationsUnreadCountInput,
   NotificationsUnreadCountOutput,
+  OnlyofficeConfigInput,
+  OnlyofficeConfigOutput,
+  PdfCapabilitiesInput,
+  PdfCapabilitiesOutput,
+  PdfGetJobInput,
+  PdfGetJobOutput,
+  PdfStartJobInput,
+  PdfStartJobOutput,
   RootEmptyTrashInput,
   RootEmptyTrashOutput,
   RootPatchRootArchiveInput,
@@ -5388,3 +5402,247 @@ export const operationWebdavGet: Validators<WebdavGetInput, WebdavGetOutput> = {
     )
   },
 }
+
+export const operationIntegrationsGet: Validators<IntegrationsGetInput, IntegrationsGetOutput> = {
+  validateInput(value: unknown): asserts value is IntegrationsGetInput {
+    assertSchema(
+      value,
+      { type: 'object', properties: {}, required: [], additionalProperties: false, $defs: {} },
+      'integrations_get input',
+    )
+  },
+  validateOutput(value: unknown): asserts value is IntegrationsGetOutput {
+    assertSchema(
+      value,
+      {
+        description: 'ONLYOFFICE and Stirling-PDF settings visible to a Drive admin.',
+        properties: {
+          onlyoffice_server_url: { title: 'Onlyoffice Server Url', type: 'string' },
+          onlyoffice_jwt_secret: { title: 'Onlyoffice Jwt Secret', type: 'string' },
+          stirling_pdf_enabled: { title: 'Stirling Pdf Enabled', type: 'boolean' },
+          stirling_pdf_server_url: { title: 'Stirling Pdf Server Url', type: 'string' },
+          stirling_pdf_api_key: { title: 'Stirling Pdf Api Key', type: 'string' },
+          stirling_pdf_api_key_configured: {
+            title: 'Stirling Pdf Api Key Configured',
+            type: 'boolean',
+          },
+        },
+        required: [
+          'onlyoffice_server_url',
+          'onlyoffice_jwt_secret',
+          'stirling_pdf_enabled',
+          'stirling_pdf_server_url',
+          'stirling_pdf_api_key',
+          'stirling_pdf_api_key_configured',
+        ],
+        title: 'IntegrationSettingsShape',
+        type: 'object',
+      },
+      'integrations_get output',
+    )
+  },
+}
+
+export const operationIntegrationsUpdate: Validators<
+  IntegrationsUpdateInput,
+  IntegrationsUpdateOutput
+> = {
+  validateInput(value: unknown): asserts value is IntegrationsUpdateInput {
+    assertSchema(
+      value,
+      {
+        type: 'object',
+        properties: {
+          onlyoffice_server_url: { title: 'Onlyoffice Server Url', type: 'string' },
+          onlyoffice_jwt_secret: { title: 'Onlyoffice Jwt Secret', type: 'string' },
+          stirling_pdf_enabled: {
+            anyOf: [{ type: 'boolean' }, { type: 'integer' }],
+            title: 'Stirling Pdf Enabled',
+          },
+          stirling_pdf_server_url: { title: 'Stirling Pdf Server Url', type: 'string' },
+          stirling_pdf_api_key: { title: 'Stirling Pdf Api Key', type: 'string' },
+        },
+        required: [],
+        additionalProperties: false,
+        $defs: {},
+      },
+      'integrations_update input',
+    )
+  },
+  validateOutput(value: unknown): asserts value is IntegrationsUpdateOutput {
+    assertSchema(
+      value,
+      {
+        properties: { saved: { title: 'Saved', type: 'boolean' } },
+        required: ['saved'],
+        title: 'Saved',
+        type: 'object',
+      },
+      'integrations_update output',
+    )
+  },
+}
+
+export const operationIntegrationsTest: Validators<IntegrationsTestInput, IntegrationsTestOutput> =
+  {
+    validateInput(value: unknown): asserts value is IntegrationsTestInput {
+      assertSchema(
+        value,
+        { type: 'object', properties: {}, required: [], additionalProperties: false, $defs: {} },
+        'integrations_test input',
+      )
+    },
+    validateOutput(value: unknown): asserts value is IntegrationsTestOutput {
+      assertSchema(
+        value,
+        {
+          properties: {
+            version: { title: 'Version', type: 'string' },
+            status: { title: 'Status', type: 'string' },
+          },
+          required: ['version', 'status'],
+          title: 'StirlingHealth',
+          type: 'object',
+        },
+        'integrations_test output',
+      )
+    },
+  }
+
+export const operationPdfCapabilities: Validators<PdfCapabilitiesInput, PdfCapabilitiesOutput> = {
+  validateInput(value: unknown): asserts value is PdfCapabilitiesInput {
+    assertSchema(
+      value,
+      { type: 'object', properties: {}, required: [], additionalProperties: false, $defs: {} },
+      'pdf_capabilities input',
+    )
+  },
+  validateOutput(value: unknown): asserts value is PdfCapabilitiesOutput {
+    assertSchema(
+      value,
+      {
+        properties: { enabled: { title: 'Enabled', type: 'boolean' } },
+        required: ['enabled'],
+        title: 'PdfCapabilities',
+        type: 'object',
+      },
+      'pdf_capabilities output',
+    )
+  },
+}
+
+export const operationPdfStartJob: Validators<PdfStartJobInput, PdfStartJobOutput> = {
+  validateInput(value: unknown): asserts value is PdfStartJobInput {
+    assertSchema(
+      value,
+      {
+        type: 'object',
+        properties: {
+          operation: { title: 'Operation', type: 'string' },
+          source_ids: { title: 'Source Ids', type: 'string' },
+          output_name: { title: 'Output Name', type: 'string' },
+          folder: { title: 'Folder', type: 'string' },
+          options: { title: 'Options', type: 'string' },
+        },
+        required: ['operation', 'source_ids'],
+        additionalProperties: false,
+        $defs: {},
+      },
+      'pdf_start_job input',
+    )
+  },
+  validateOutput(value: unknown): asserts value is PdfStartJobOutput {
+    assertSchema(
+      value,
+      {
+        properties: {
+          name: { title: 'Name', type: 'string' },
+          status: { title: 'Status', type: 'string' },
+        },
+        required: ['name', 'status'],
+        title: 'PdfJobStarted',
+        type: 'object',
+      },
+      'pdf_start_job output',
+    )
+  },
+}
+
+export const operationPdfGetJob: Validators<PdfGetJobInput, PdfGetJobOutput> = {
+  validateInput(value: unknown): asserts value is PdfGetJobInput {
+    assertSchema(
+      value,
+      {
+        type: 'object',
+        properties: { job_name: { type: 'string' } },
+        required: ['job_name'],
+        additionalProperties: false,
+        $defs: {},
+      },
+      'pdf_get_job input',
+    )
+  },
+  validateOutput(value: unknown): asserts value is PdfGetJobOutput {
+    assertSchema(
+      value,
+      {
+        $defs: {
+          PdfJobOutput: {
+            properties: {
+              name: { title: 'Name', type: 'string' },
+              file_name: { title: 'File Name', type: 'string' },
+            },
+            required: ['name', 'file_name'],
+            title: 'PdfJobOutput',
+            type: 'object',
+          },
+        },
+        properties: {
+          name: { title: 'Name', type: 'string' },
+          status: { title: 'Status', type: 'string' },
+          error: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Error' },
+          outputs: { items: { $ref: '#/$defs/PdfJobOutput' }, title: 'Outputs', type: 'array' },
+        },
+        required: ['name', 'status', 'error', 'outputs'],
+        title: 'PdfJobShape',
+        type: 'object',
+      },
+      'pdf_get_job output',
+    )
+  },
+}
+
+export const operationOnlyofficeConfig: Validators<OnlyofficeConfigInput, OnlyofficeConfigOutput> =
+  {
+    validateInput(value: unknown): asserts value is OnlyofficeConfigInput {
+      assertSchema(
+        value,
+        {
+          type: 'object',
+          properties: {
+            entity_name: { title: 'Entity Name', type: 'string' },
+            editor_type: { title: 'Editor Type', type: 'string' },
+          },
+          required: [],
+          additionalProperties: false,
+          $defs: {},
+        },
+        'onlyoffice_config input',
+      )
+    },
+    validateOutput(value: unknown): asserts value is OnlyofficeConfigOutput {
+      assertSchema(
+        value,
+        {
+          properties: {
+            serverUrl: { title: 'Serverurl', type: 'string' },
+            config: { additionalProperties: true, title: 'Config', type: 'object' },
+          },
+          required: ['serverUrl', 'config'],
+          title: 'OnlyOfficeConfigShape',
+          type: 'object',
+        },
+        'onlyoffice_config output',
+      )
+    },
+  }

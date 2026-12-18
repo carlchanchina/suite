@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useEventListener, useMediaQuery } from '@vueuse/core'
 import { Button, Spinner, TabButtons } from 'frappe-ui'
-import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter, type RouteLocationPathRaw } from 'vue-router'
 
 import { api, useInfiniteQuery, useMutation, useQuery } from '@/api'
@@ -17,7 +17,9 @@ import { announceTrash } from '../changeToast'
 import DocumentHeader from '../document/DocumentHeader.vue'
 import DocumentMenu from '../document/DocumentMenu.vue'
 import { starAction } from '../document/header'
+import { getPdfCapabilities } from '../integrations/api'
 import { nodeActions } from '../nodeActions'
+import PDFToolsDialog from '../pdf/PDFToolsDialog.vue'
 import { readPresentationPreference, resolvePresentation } from '../presentation'
 import { copyLink } from '../share/shareFormat'
 import { useTrashActions } from '../trash/useTrashActions'
@@ -26,6 +28,7 @@ import { uploadTargetOf } from '../uploads/queue'
 import { keepImages, releaseImages } from './imageCache'
 import { arrowsStep, escapeLeaves } from './keys'
 import { rememberShown } from './lastShown'
+import OfficePreview from './OfficePreview.vue'
 import PdfPreview from './PdfPreview.vue'
 import PreviewFailed from './PreviewFailed.vue'
 import PreviewFallback from './PreviewFallback.vue'
@@ -376,6 +379,24 @@ watch(
 )
 onBeforeUnmount(releaseImages)
 const pagerLoading = computed(() => !!folder.value && siblings.status === 'pending')
+const pdfToolsEnabled = ref(false)
+const pdfDialogOpen = ref(false)
+const pdfCandidates = computed(() =>
+  files.value
+    .filter((row) => row.kind === 'file' && /\.pdf$/i.test(row.title))
+    .map((row) => ({ name: row.name, title: row.title })),
+)
+onMounted(async () => {
+  try {
+    pdfToolsEnabled.value = (await getPdfCapabilities()).enabled
+  } catch {
+    pdfToolsEnabled.value = false
+  }
+})
+async function refreshAfterPdf() {
+  await siblings.refetch()
+  await file.value.refreshPreview()
+}
 </script>
 
 <template>
@@ -438,6 +459,14 @@ const pagerLoading = computed(() => !!folder.value && siblings.status === 'pendi
             @click="show(next)"
           />
         </div>
+        <Button
+          v-if="pdfToolsEnabled && preview.kind === 'pdf' && !empty"
+          variant="ghost"
+          icon="lucide-file-text"
+          :tooltip="__('PDF tools')"
+          :aria-label="__('PDF tools')"
+          @click="pdfDialogOpen = true"
+        />
         <Button
           v-if="(opensAsSheet || sheetLoading) && preview.kind === 'text' && !empty && !narrow"
           :class="sheetLoading && 'invisible'"
@@ -526,6 +555,13 @@ const pagerLoading = computed(() => !!folder.value && siblings.status === 'pendi
         :title="session.title.value"
         @failed="loadFailed()"
       />
+      <OfficePreview
+        v-else-if="preview.kind === 'office'"
+        :key="session.nodeId"
+        :node="session.nodeId"
+        :title="session.title.value"
+        :download="downloadUrl"
+      />
       <PreviewFallback
         v-else-if="opensAsSheet"
         :title="__('No preview')"
@@ -548,5 +584,14 @@ const pagerLoading = computed(() => !!folder.value && siblings.status === 'pendi
         :download="downloadUrl"
       />
     </div>
+    <PDFToolsDialog
+      v-if="pdfDialogOpen"
+      v-model:open="pdfDialogOpen"
+      :node="session.nodeId"
+      :title="session.title.value"
+      :folder="parent"
+      :candidates="pdfCandidates"
+      @completed="refreshAfterPdf"
+    />
   </div>
 </template>

@@ -19,6 +19,7 @@ export type PreviewKind =
   | { kind: 'audio' }
   | { kind: 'video' }
   | { kind: 'pdf' }
+  | { kind: 'office' }
   | { kind: 'text'; language: TextLanguage }
   | { kind: 'none' }
 
@@ -84,16 +85,36 @@ const VIEWER_EXTENSIONS = new Map<string, ViewerKind>([
   ['pdf', 'pdf'],
 ])
 
+const OFFICE_EXTENSIONS = new Set([
+  'docx',
+  'doc',
+  'odt',
+  'rtf',
+  'xlsx',
+  'xls',
+  'ods',
+  'pptx',
+  'ppt',
+  'odp',
+])
+
 const UNSNIFFED = 'application/octet-stream'
 
 export function previewKind({ title, mime, hasPreview }: PreviewedFile): PreviewKind {
   const type = (mime ?? '').toLowerCase()
+  const endpoint = officeExtension(title)
+  if (endpoint) return { kind: 'office' }
   const viewer =
     viewerKind(type) ?? (type === '' || type === UNSNIFFED ? viewerByName(title) : null)
   if (viewer) return { kind: viewer }
   const language = textLanguage(title, type)
   if (language) return { kind: 'text', language }
   return hasPreview ? { kind: 'image' } : { kind: 'none' }
+}
+
+function officeExtension(title: string): string | null {
+  const extension = titleExtension(title)?.toLowerCase() ?? ''
+  return OFFICE_EXTENSIONS.has(extension) ? extension : null
 }
 
 function viewerKind(type: string): ViewerKind | null {

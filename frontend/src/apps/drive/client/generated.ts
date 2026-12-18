@@ -3336,6 +3336,199 @@ const operationWebdavGet: QueryRef<WebdavGetInput, WebdavGetOutput, WebdavGetErr
   loadValidators: async () => (await import('./validators')).operationWebdavGet,
 }
 
+export type IntegrationsGetInput = Record<string, never>
+
+export type IntegrationsGetOutput = {
+  onlyoffice_server_url: string
+  onlyoffice_jwt_secret: string
+  stirling_pdf_enabled: boolean
+  stirling_pdf_server_url: string
+  stirling_pdf_api_key: string
+  stirling_pdf_api_key_configured: boolean
+}
+
+export type IntegrationsGetError = 'DriveForbidden'
+
+const operationIntegrationsGet: QueryRef<
+  IntegrationsGetInput,
+  IntegrationsGetOutput,
+  IntegrationsGetError
+> = {
+  id: 'integrations_get',
+  owner: 'drive',
+  kind: 'query',
+  publicName: 'integrations.getSettings',
+  method: 'GET',
+  path: 'integrations',
+  prefix: '/api/suite/drive/',
+  pathParams: [],
+  nodeParams: [],
+  entity: null,
+  errors: ['DriveForbidden'],
+  loadValidators: async () => (await import('./validators')).operationIntegrationsGet,
+}
+
+export type IntegrationsUpdateInput = {
+  onlyoffice_server_url?: string
+  onlyoffice_jwt_secret?: string
+  stirling_pdf_enabled?: boolean | number
+  stirling_pdf_server_url?: string
+  stirling_pdf_api_key?: string
+}
+
+export type IntegrationsUpdateOutput = { saved: boolean }
+
+export type IntegrationsUpdateError = 'DriveForbidden'
+
+const operationIntegrationsUpdate: MutationRef<
+  IntegrationsUpdateInput,
+  IntegrationsUpdateOutput,
+  IntegrationsUpdateError
+> = {
+  id: 'integrations_update',
+  owner: 'drive',
+  kind: 'mutation',
+  publicName: 'integrations.updateSettings',
+  method: 'PATCH',
+  path: 'integrations',
+  prefix: '/api/suite/drive/',
+  pathParams: [],
+  nodeParams: [],
+  entity: null,
+  errors: ['DriveForbidden'],
+  loadValidators: async () => (await import('./validators')).operationIntegrationsUpdate,
+}
+
+export type IntegrationsTestInput = Record<string, never>
+
+export type IntegrationsTestOutput = { version: string; status: string }
+
+export type IntegrationsTestError = 'DriveForbidden'
+
+const operationIntegrationsTest: MutationRef<
+  IntegrationsTestInput,
+  IntegrationsTestOutput,
+  IntegrationsTestError
+> = {
+  id: 'integrations_test',
+  owner: 'drive',
+  kind: 'mutation',
+  publicName: 'integrations.testStirling',
+  method: 'POST',
+  path: 'integrations/test',
+  prefix: '/api/suite/drive/',
+  pathParams: [],
+  nodeParams: [],
+  entity: null,
+  errors: ['DriveForbidden'],
+  loadValidators: async () => (await import('./validators')).operationIntegrationsTest,
+}
+
+export type PdfCapabilitiesInput = Record<string, never>
+
+export type PdfCapabilitiesOutput = { enabled: boolean }
+
+export type PdfCapabilitiesError = never
+
+const operationPdfCapabilities: QueryRef<
+  PdfCapabilitiesInput,
+  PdfCapabilitiesOutput,
+  PdfCapabilitiesError
+> = {
+  id: 'pdf_capabilities',
+  owner: 'drive',
+  kind: 'query',
+  publicName: 'pdf.capabilities',
+  method: 'GET',
+  path: 'pdf/capabilities',
+  prefix: '/api/suite/drive/',
+  pathParams: [],
+  nodeParams: [],
+  entity: null,
+  errors: [],
+  loadValidators: async () => (await import('./validators')).operationPdfCapabilities,
+}
+
+export type PdfStartJobInput = {
+  operation: string
+  source_ids: string
+  output_name?: string
+  folder?: string
+  options?: string
+}
+
+export type PdfStartJobOutput = { name: string; status: string }
+
+export type PdfStartJobError = 'DriveForbidden' | 'DriveConflict'
+
+const operationPdfStartJob: MutationRef<PdfStartJobInput, PdfStartJobOutput, PdfStartJobError> = {
+  id: 'pdf_start_job',
+  owner: 'drive',
+  kind: 'mutation',
+  publicName: 'pdf.startJob',
+  method: 'POST',
+  path: 'pdf/jobs',
+  prefix: '/api/suite/drive/',
+  pathParams: [],
+  nodeParams: [],
+  entity: null,
+  errors: ['DriveForbidden', 'DriveConflict'],
+  loadValidators: async () => (await import('./validators')).operationPdfStartJob,
+}
+
+export type PdfGetJobOutputPdfJobOutput = { name: string; file_name: string }
+
+export type PdfGetJobInput = { job_name: string }
+
+export type PdfGetJobOutput = {
+  name: string
+  status: string
+  error: string | null
+  outputs: Array<PdfGetJobOutputPdfJobOutput>
+}
+
+export type PdfGetJobError = 'DriveForbidden' | 'DriveNotFound'
+
+const operationPdfGetJob: QueryRef<PdfGetJobInput, PdfGetJobOutput, PdfGetJobError> = {
+  id: 'pdf_get_job',
+  owner: 'drive',
+  kind: 'query',
+  publicName: 'pdf.getJob',
+  method: 'GET',
+  path: 'pdf/jobs/{job_name}',
+  prefix: '/api/suite/drive/',
+  pathParams: ['job_name'],
+  nodeParams: [],
+  entity: null,
+  errors: ['DriveForbidden', 'DriveNotFound'],
+  loadValidators: async () => (await import('./validators')).operationPdfGetJob,
+}
+
+export type OnlyofficeConfigInput = { entity_name?: string; editor_type?: string }
+
+export type OnlyofficeConfigOutput = { serverUrl: string; config: { [key: string]: unknown } }
+
+export type OnlyofficeConfigError = 'DriveForbidden' | 'DriveNotFound'
+
+const operationOnlyofficeConfig: QueryRef<
+  OnlyofficeConfigInput,
+  OnlyofficeConfigOutput,
+  OnlyofficeConfigError
+> = {
+  id: 'onlyoffice_config',
+  owner: 'drive',
+  kind: 'query',
+  publicName: 'onlyoffice.getConfig',
+  method: 'GET',
+  path: 'onlyoffice/config',
+  prefix: '/api/suite/drive/',
+  pathParams: [],
+  nodeParams: [],
+  entity: null,
+  errors: ['DriveForbidden', 'DriveNotFound'],
+  loadValidators: async () => (await import('./validators')).operationOnlyofficeConfig,
+}
+
 export const api = {
   nodes: {
     createFolder: operationNodeCreateCreateFolder,
@@ -3432,5 +3625,18 @@ export const api = {
   },
   webdav: {
     get: operationWebdavGet,
+  },
+  integrations: {
+    getSettings: operationIntegrationsGet,
+    updateSettings: operationIntegrationsUpdate,
+    testStirling: operationIntegrationsTest,
+  },
+  pdf: {
+    capabilities: operationPdfCapabilities,
+    startJob: operationPdfStartJob,
+    getJob: operationPdfGetJob,
+  },
+  onlyoffice: {
+    getConfig: operationOnlyofficeConfig,
   },
 } as const

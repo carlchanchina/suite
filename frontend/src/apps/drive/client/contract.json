@@ -12655,6 +12655,401 @@
       "nodeParams": [],
       "stream": false,
       "bytes": false
+    },
+    {
+      "id": "integrations_get",
+      "kind": "query",
+      "publicName": "integrations.getSettings",
+      "page": null,
+      "envelope": "data",
+      "method": "GET",
+      "path": "integrations",
+      "pathParams": [],
+      "query": null,
+      "body": null,
+      "output": {
+        "description": "ONLYOFFICE and Stirling-PDF settings visible to a Drive admin.",
+        "properties": {
+          "onlyoffice_server_url": {
+            "title": "Onlyoffice Server Url",
+            "type": "string"
+          },
+          "onlyoffice_jwt_secret": {
+            "title": "Onlyoffice Jwt Secret",
+            "type": "string"
+          },
+          "stirling_pdf_enabled": {
+            "title": "Stirling Pdf Enabled",
+            "type": "boolean"
+          },
+          "stirling_pdf_server_url": {
+            "title": "Stirling Pdf Server Url",
+            "type": "string"
+          },
+          "stirling_pdf_api_key": {
+            "title": "Stirling Pdf Api Key",
+            "type": "string"
+          },
+          "stirling_pdf_api_key_configured": {
+            "title": "Stirling Pdf Api Key Configured",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "onlyoffice_server_url",
+          "onlyoffice_jwt_secret",
+          "stirling_pdf_enabled",
+          "stirling_pdf_server_url",
+          "stirling_pdf_api_key",
+          "stirling_pdf_api_key_configured"
+        ],
+        "title": "IntegrationSettingsShape",
+        "type": "object"
+      },
+      "errors": [
+        "DriveForbidden"
+      ],
+      "entity": null,
+      "nodeParams": [],
+      "stream": false,
+      "bytes": false
+    },
+    {
+      "id": "integrations_update",
+      "kind": "mutation",
+      "publicName": "integrations.updateSettings",
+      "page": null,
+      "envelope": "data",
+      "method": "PATCH",
+      "path": "integrations",
+      "pathParams": [],
+      "query": null,
+      "body": {
+        "description": "The subset of integration settings a save request may update.",
+        "properties": {
+          "onlyoffice_server_url": {
+            "title": "Onlyoffice Server Url",
+            "type": "string"
+          },
+          "onlyoffice_jwt_secret": {
+            "title": "Onlyoffice Jwt Secret",
+            "type": "string"
+          },
+          "stirling_pdf_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Stirling Pdf Enabled"
+          },
+          "stirling_pdf_server_url": {
+            "title": "Stirling Pdf Server Url",
+            "type": "string"
+          },
+          "stirling_pdf_api_key": {
+            "title": "Stirling Pdf Api Key",
+            "type": "string"
+          }
+        },
+        "title": "IntegrationSettingsPatch",
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "saved": {
+            "title": "Saved",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "saved"
+        ],
+        "title": "Saved",
+        "type": "object"
+      },
+      "errors": [
+        "DriveForbidden"
+      ],
+      "entity": null,
+      "nodeParams": [],
+      "stream": false,
+      "bytes": false
+    },
+    {
+      "id": "integrations_test",
+      "kind": "mutation",
+      "publicName": "integrations.testStirling",
+      "page": null,
+      "envelope": "data",
+      "method": "POST",
+      "path": "integrations/test",
+      "pathParams": [],
+      "query": null,
+      "body": {
+        "additionalProperties": false,
+        "description": "The body of a write that takes nothing but its path: `{}`.",
+        "properties": {},
+        "title": "Empty",
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "status"
+        ],
+        "title": "StirlingHealth",
+        "type": "object"
+      },
+      "errors": [
+        "DriveForbidden"
+      ],
+      "entity": null,
+      "nodeParams": [],
+      "stream": false,
+      "bytes": false
+    },
+    {
+      "id": "pdf_capabilities",
+      "kind": "query",
+      "publicName": "pdf.capabilities",
+      "page": null,
+      "envelope": "data",
+      "method": "GET",
+      "path": "pdf/capabilities",
+      "pathParams": [],
+      "query": null,
+      "body": null,
+      "output": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "PdfCapabilities",
+        "type": "object"
+      },
+      "errors": [],
+      "entity": null,
+      "nodeParams": [],
+      "stream": false,
+      "bytes": false
+    },
+    {
+      "id": "pdf_start_job",
+      "kind": "mutation",
+      "publicName": "pdf.startJob",
+      "page": null,
+      "envelope": "data",
+      "method": "POST",
+      "path": "pdf/jobs",
+      "pathParams": [],
+      "query": null,
+      "body": {
+        "properties": {
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          },
+          "source_ids": {
+            "title": "Source Ids",
+            "type": "string"
+          },
+          "output_name": {
+            "title": "Output Name",
+            "type": "string"
+          },
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          },
+          "options": {
+            "title": "Options",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation",
+          "source_ids"
+        ],
+        "title": "PdfJobRequest",
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "status"
+        ],
+        "title": "PdfJobStarted",
+        "type": "object"
+      },
+      "errors": [
+        "DriveForbidden",
+        "DriveConflict"
+      ],
+      "entity": null,
+      "nodeParams": [],
+      "stream": false,
+      "bytes": false
+    },
+    {
+      "id": "pdf_get_job",
+      "kind": "query",
+      "publicName": "pdf.getJob",
+      "page": null,
+      "envelope": "data",
+      "method": "GET",
+      "path": "pdf/jobs/{job_name}",
+      "pathParams": [
+        "job_name"
+      ],
+      "query": null,
+      "body": null,
+      "output": {
+        "$defs": {
+          "PdfJobOutput": {
+            "properties": {
+              "name": {
+                "title": "Name",
+                "type": "string"
+              },
+              "file_name": {
+                "title": "File Name",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "file_name"
+            ],
+            "title": "PdfJobOutput",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "outputs": {
+            "items": {
+              "$ref": "#/$defs/PdfJobOutput"
+            },
+            "title": "Outputs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "error",
+          "outputs"
+        ],
+        "title": "PdfJobShape",
+        "type": "object"
+      },
+      "errors": [
+        "DriveForbidden",
+        "DriveNotFound"
+      ],
+      "entity": null,
+      "nodeParams": [],
+      "stream": false,
+      "bytes": false
+    },
+    {
+      "id": "onlyoffice_config",
+      "kind": "query",
+      "publicName": "onlyoffice.getConfig",
+      "page": null,
+      "envelope": "data",
+      "method": "GET",
+      "path": "onlyoffice/config",
+      "pathParams": [],
+      "query": {
+        "properties": {
+          "entity_name": {
+            "title": "Entity Name",
+            "type": "string"
+          },
+          "editor_type": {
+            "title": "Editor Type",
+            "type": "string"
+          }
+        },
+        "title": "OnlyOfficeConfigQuery",
+        "type": "object"
+      },
+      "body": null,
+      "output": {
+        "properties": {
+          "serverUrl": {
+            "title": "Serverurl",
+            "type": "string"
+          },
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          }
+        },
+        "required": [
+          "serverUrl",
+          "config"
+        ],
+        "title": "OnlyOfficeConfigShape",
+        "type": "object"
+      },
+      "errors": [
+        "DriveForbidden",
+        "DriveNotFound"
+      ],
+      "entity": null,
+      "nodeParams": [],
+      "stream": false,
+      "bytes": false
     }
   ]
 }
