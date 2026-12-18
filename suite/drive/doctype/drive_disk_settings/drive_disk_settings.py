@@ -22,17 +22,12 @@ class DriveDiskSettings(Document):
         enabled: DF.Check
         endpoint_url: DF.Data | None
         flat: DF.Check
-        onlyoffice_jwt_secret: DF.Password | None
-        onlyoffice_server_url: DF.Data | None
         preview_size: DF.Int
         quota: DF.Int
         root_folder: DF.Data | None
         signature_version: DF.Data | None
         thumbnail_prefix: DF.Data | None
         webdav_allowed_methods: DF.SmallText | None
-        stirling_pdf_enabled: DF.Check
-        stirling_pdf_server_url: DF.Data | None
-        stirling_pdf_api_key: DF.Password | None
         webdav_enabled: DF.Check
     # end: auto-generated types
 

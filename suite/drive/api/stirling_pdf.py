@@ -23,7 +23,7 @@ MAX_INPUTS = 20
 
 
 def _config():
-    settings = frappe.get_single("Drive Disk Settings")
+    settings = frappe.get_single("Drive Integration Settings")
 
     def value(key, default=None):
         if key in frappe.conf:
@@ -86,12 +86,12 @@ def save_settings(enabled: bool, server_url: str, api_key: str | None = None):
             frappe.throw(frappe._(str(error)))
     if frappe.utils.cint(enabled) and not server_url:
         frappe.throw(frappe._("Stirling-PDF server URL is required"))
-    settings = frappe.get_single("Drive Disk Settings")
+    settings = frappe.get_single("Drive Integration Settings")
     settings.stirling_pdf_enabled = frappe.utils.cint(enabled)
     settings.stirling_pdf_server_url = server_url
     if api_key and api_key != "********":
         settings.stirling_pdf_api_key = api_key
-    settings.save()
+    settings.save(ignore_permissions=True)
     return {"saved": True}
 
 

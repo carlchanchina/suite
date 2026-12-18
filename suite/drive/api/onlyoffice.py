@@ -40,7 +40,7 @@ READ_PATH = "/api/method/suite.drive.api.onlyoffice.read_file"
 
 
 def _settings():
-    settings = frappe.get_single("Drive Disk Settings")
+    settings = frappe.get_single("Drive Integration Settings")
     url = (settings.get("onlyoffice_server_url") or "").strip().rstrip("/")
     secret = settings.get_password("onlyoffice_jwt_secret") if settings.get("onlyoffice_jwt_secret") else ""
     return url, secret

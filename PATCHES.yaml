@@ -17,14 +17,18 @@ patches:
       - suite/drive/api/onlyoffice.py
       - suite/drive/api/office_conversion.py
       - suite/drive/api/office_conversion_rules.py
+      - suite/drive/api/integration_settings.py
+      - suite/drive/doctype/drive_integration_settings/__init__.py
+      - suite/drive/doctype/drive_integration_settings/drive_integration_settings.json
+      - suite/drive/doctype/drive_integration_settings/drive_integration_settings.py
+      - suite/drive/patches/migrate_integration_settings.py
+      - suite/drive/api/tests/test_integration_settings.py
       - suite/drive/api/files.py
       - suite/drive/api/tests/test_onlyoffice.py
       - suite/drive/api/tests/test_office_conversion.py
       - suite/drive/doctype/drive_conversion_job/__init__.py
       - suite/drive/doctype/drive_conversion_job/drive_conversion_job.json
       - suite/drive/doctype/drive_conversion_job/drive_conversion_job.py
-      - suite/drive/doctype/drive_disk_settings/drive_disk_settings.json
-      - suite/drive/doctype/drive_disk_settings/drive_disk_settings.py
       - suite/drive/webdav/put.py
       - suite/hooks.py
       - frontend/src/apps/drive/components/FileTypePreview/MSOfficePreview.vue
@@ -51,6 +55,7 @@ patches:
     regression_tests:
       - suite/drive/api/tests/test_onlyoffice.py
       - suite/drive/api/tests/test_office_conversion.py
+      - suite/drive/api/tests/test_integration_settings.py
       - frontend/src/apps/drive/components/FileTypePreview/MSOfficePreview.test.ts
       - frontend/src/apps/drive/components/ConvertToNativeButton.test.ts
       - frontend/src/apps/drive/utils/officeConversion.test.js
@@ -67,7 +72,6 @@ patches:
       - suite/drive/api/stirling_pdf.py
       - suite/drive/api/pdf_edit.py
       - suite/drive/api/pdf_workspace.py
-      - suite/drive/api/product.py
       - suite/drive/utils/files.py
       - suite/drive/utils/overrides.py
       - suite/drive/doctype/drive_pdf_job/__init__.py

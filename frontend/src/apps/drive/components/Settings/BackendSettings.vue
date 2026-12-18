@@ -82,9 +82,9 @@
         :label="__('Update')"
         variant="solid"
         :disabled="!edited"
-        :loading="updateSettings.isLoading"
+        :loading="updateSettings.isLoading || saveOfficeSettings.isLoading"
         class="mt-4"
-        @click="updateSettings.submit()"
+        @click="submitSettings"
       />
     </div>
   </AppSettingsBody>
@@ -92,7 +92,7 @@
 
 <script setup>
 import { translate as __ } from '@/boot/translation'
-import { ref, reactive, watch, markRaw } from 'vue'
+import { ref, reactive, watch, markRaw, onMounted } from 'vue'
 import {
   FormControl,
   Button,
@@ -108,6 +108,7 @@ import StirlingPDFSettings from './StirlingPDFSettings.vue'
 import SyncBreakdown from '@/apps/drive/components/SyncBreakdown.vue'
 
 const edited = ref(false)
+const loaded = ref(false)
 
 const generalSettings = reactive({
   root_folder: '',
@@ -125,12 +126,10 @@ const onlyofficeSettings = reactive({
   onlyoffice_jwt_secret: '',
 })
 
-let count = 0
 watch(
   [generalSettings, s3Settings, onlyofficeSettings],
   () => {
-    if (count > 0) edited.value = true
-    else count++
+    if (loaded.value) edited.value = true
   },
   {
     deep: true,
@@ -144,26 +143,46 @@ function confirmSync() {
   })
 }
 
-getDiskSettings.fetch(null, {
-  onSuccess: (data) => {
-    delete data.aws_secret
-    delete data.onlyoffice_jwt_secret
-    for (const [key, value] of Object.entries(data)) {
-      if (key in generalSettings) generalSettings[key] = value
-      if (key in s3Settings) s3Settings[key] = value
-      if (key in onlyofficeSettings) onlyofficeSettings[key] = value
-    }
-    generalSettings.backend_type = data.enabled ? 's3' : 'disk'
-  },
+const officeSettings = createResource({
+  url: 'suite.drive.api.integration_settings.get_settings',
+  method: 'GET',
+})
+
+const saveOfficeSettings = createResource({
+  url: 'suite.drive.api.integration_settings.save_settings',
+  method: 'POST',
+})
+
+onMounted(async () => {
+  const [disk, office] = await Promise.all([
+    getDiskSettings.fetch(),
+    officeSettings.fetch(),
+  ])
+  delete disk.aws_secret
+  for (const [key, value] of Object.entries(disk)) {
+    if (key in generalSettings) generalSettings[key] = value
+    if (key in s3Settings) s3Settings[key] = value
+  }
+  generalSettings.backend_type = disk.enabled ? 's3' : 'disk'
+  onlyofficeSettings.onlyoffice_server_url = office.onlyoffice_server_url || ''
+  loaded.value = true
+  edited.value = false
 })
 
 const updateSettings = createResource({
   url: 'suite.drive.api.product.disk_settings',
   method: 'PUT',
-  makeParams: () => ({ ...generalSettings, ...s3Settings, ...onlyofficeSettings }),
-  onSuccess() {
-    edited.value = false
-    toast.success(__('Settings updated successfully'))
-  },
+  makeParams: () => ({ ...generalSettings, ...s3Settings }),
 })
+
+async function submitSettings() {
+  await updateSettings.submit()
+  await saveOfficeSettings.submit({
+    onlyoffice_server_url: onlyofficeSettings.onlyoffice_server_url,
+    onlyoffice_jwt_secret: onlyofficeSettings.onlyoffice_jwt_secret,
+  })
+  onlyofficeSettings.onlyoffice_jwt_secret = ''
+  edited.value = false
+  toast.success(__('Settings updated successfully'))
+}
 </script>
