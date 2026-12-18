@@ -203,7 +203,13 @@ def _output_name(operation, source, name, index=0, count=1):
 
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=5, seconds=60)
-def start_job(operation: str, source_ids, options=None, output_name: str = "", folder: str | None = None):
+def start_job(
+    operation: str,
+    source_ids: str,
+    options: str | None = None,
+    output_name: str = "",
+    folder: str | None = None,
+):
     config = _config()
     if not config["enabled"]:
         frappe.throw(frappe._("PDF tools are not enabled"))
